@@ -6,8 +6,8 @@ Using the **Great Library of the Abyss** (Celestial Atlas + Forbidden Chronicles
 - **Project Name:** **Celestial Path**
 - **Repository:** `alkimiya-works/celestial-path`
 - **Target Game:** *Crimson Desert* **2.06.1** (`CrimsonDesert.exe` `1.0.0.3850`, SHA-256 `08d72c2b...76a4f954`)
-- **Status (2026-12-11):** **Phase 2 (PoC #1) Live-Verified** — next milestone: **Phase 2.5 (PoC #1.5)**
-- **Related Documents:** [README.md](README.md), [AGENTS.md](AGENTS.md), [ACTIVE_WORK.json](ACTIVE_WORK.json), [RESEARCH.md](RESEARCH.md), [reports/spike-2026-12-11.md](reports/spike-2026-12-11.md), [reports/phase1-static-analysis-2026-12-11.md](reports/phase1-static-analysis-2026-12-11.md), [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md)
+- **Status (2026-12-12):** **Phase 2.5 (PoC #1.5) Live-Verified** — next milestone: **Phase 3 (PoC #2, Issue `#4`)**
+- **Related Documents:** [README.md](README.md), [AGENTS.md](AGENTS.md), [ACTIVE_WORK.json](ACTIVE_WORK.json), [RESEARCH.md](RESEARCH.md), [reports/spike-2026-12-11.md](reports/spike-2026-12-11.md), [reports/phase1-static-analysis-2026-12-11.md](reports/phase1-static-analysis-2026-12-11.md), [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md), [reports/poc1-5-live-verification-2026-12-12.md](reports/poc1-5-live-verification-2026-12-12.md)
 
 ---
 
@@ -132,11 +132,12 @@ Each phase closes only after **offline static/build verification -> user approva
 - **Live Result (`0.1.3-poc1`, 104/104 gates, 7 hooks):** Full 4-way outdoor round-trip in Hernand Village (`1 -> 300 -> 1 -> 200 -> 1`) passed with 0 crashes, 0 freezes, 0 error prompts, 0 vanilla NPCs inside instances, merchant trade restored on return, and `NullOwnerGuard (0x5764A0)` cleanly blocking 3 unload-race NULL derefs alongside `CharacterCreator.asi`.
 - Artifacts: [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md), [source/CelestialPath.c](source/CelestialPath.c)
 
-### Phase 2.5 — PoC #1.5: Standalone DX12 Dear ImGui Atlas UI + DMM Trigger Item (Next)
+### Phase 2.5 — PoC #1.5: Standalone DX12 Dear ImGui Atlas UI + DMM Trigger Item (Live-Verified 2026-12-12)
 - **Goal:** Implement a standalone DX12 `Present`/SwapChain hook + Dear ImGui rendering a high-resolution star-chart texture (DX12 SRV) and `ImDrawList` interactive Atlas canvas, triggered via an official DMM custom item ("Celestial Astrolabe", `itemuseinfo 1009309` clone, `knowledge_info=0`) suppressing `SkillTreePanel`.
-- **Exit Criteria:** Using the item from inventory/quickslot opens/closes the Atlas UI without consuming the item, clicking a node launches `Field 200`/`300`, ReShade/DLSS FG/`CrimsonModMenu` coexist cleanly, and removing the DMM item mod loads the save cleanly.
+- **Live Result (`0.2.3-poc1.5`, 123/123 gates, 9 engine hooks + DX12 overlay):** Verified at `5120x2160` HDR (`fmt=24`, `uiScale=2.00`) alongside Streamline DLSS FG, ReShade, `CrimsonModMenu`, `CrimsonSurvival`, and `CharacterCreator`. `Celestial Astrolabe` (`997001`/`997011`) opens the Atlas without consuming the item, auto-closes Inventory (`UiPhaseManager::RequestMenu 0x769AB0`), pauses the game natively while open (`UiControlManager::GetMenuTimeScale 0x3A7A3D0`), executes immediate `Field 1 <-> Field 200` transitions (`184–223 ms` `CrossFieldTransfer`, `errNo=0`), and vanishes cleanly on uninstall with zero save damage.
+- Artifacts: [reports/poc1-5-live-verification-2026-12-12.md](reports/poc1-5-live-verification-2026-12-12.md), [source/overlay_dx12.cpp](source/overlay_dx12.cpp), [source/dmm/CelestialAstrolabe.field.json](source/dmm/CelestialAstrolabe.field.json)
 
-### Phase 3 — PoC #2: Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop
+### Phase 3 — PoC #2: Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop (Next)
 - **Goal:** Inside `RoguelikeField(200)`, spawn multi-enemy packs (5–10+ actors) plus a twisted-ally faction variant; verify navmesh pathing, combat, kill detection, immediate `RemoveChild` reclamation, boss spawn, and ground loot (`_isLootable=1`) / direct reward delivery. Benchmark child-actor pool limits vs `TrocTrSpawnMiniGameCharacterReq`.
 - **Exit Criteria:** Complete one end-to-end cycle: `pack purge -> boss spawn -> boss kill -> loot claim -> safe hub return`.
 
@@ -183,8 +184,8 @@ Each phase closes only after **offline static/build verification -> user approva
 | CP-Q9 | Default gate/bridge/stronghold phase states under `_disableGamePlayTrigger=1`? | **Verify during tileset curation (Phase 3–4).** |
 | CP-Q10 | Player death behavior under `_disableInstantRevive=1` and N-portal retry flow? | **Phase 3–4.** |
 | CP-Q11 | Cleanest Umbra completion check keys? | **Resolved (1E):** Quest `1000726`, Knowledge `1000562` / `1001079` (with INI override toggle). |
-| CP-Q12 | Overlay UI backend compatible with ReShade/RenoDX/DLSS FG? | **Decided (2026-12-11); live test in Phase 2.5 (PoC #1.5):** Standalone DX12 Dear ImGui + DX12 SRV textures + `ImDrawList`. |
-| CP-Q13 | In-game item trigger for custom overlay UI? | **Decided (2026-12-11); live test in Phase 2.5 (PoC #1.5):** Official DMM custom Astrolabe item (`itemuseinfo 1009309` clone, `knowledge_info=0`) + `0xD8B9F0` / `0x2E35610` hooks. |
+| CP-Q12 | Overlay UI backend compatible with ReShade/RenoDX/DLSS FG? | **Live-Verified (Phase 2.5 PoC #1.5, 2026-12-12):** Standalone DX12 Dear ImGui v1.91.9 + embedded `1344x756` DX12 SRV texture + `ImDrawList` coexists cleanly at `5120x2160` HDR with Streamline DLSS FG, ReShade, and third-party ASI mods. |
+| CP-Q13 | In-game item trigger for custom overlay UI? | **Live-Verified (Phase 2.5 PoC #1.5, 2026-12-12):** Official DMM `Celestial Astrolabe` (`997001`/`997011`, `knowledge_info=0`) + `OpenUIAck (0xD8B9F0)` + `UiPhaseManager::RequestMenu (0x769AB0)` auto-close + `GetMenuTimeScale (0x3A7A3D0)` world pause; clean save load verified on uninstall. |
 
 ---
 
@@ -200,6 +201,7 @@ Each phase closes only after **offline static/build verification -> user approva
 | 2026-12-11 | Locked **standalone DX12 Dear ImGui + DX12 SRV textures + `ImDrawList`** and **official DMM Astrolabe item (`itemuseinfo 1009309` clone, `knowledge_info=0`)** | `bsx/ui.h` limits `BSX.Overlay.UI/1` to 11 form widgets / 32 max / no textures or canvas. A standalone `knowledge_info=0` DMM item vanishes cleanly on uninstall while delivering native inventory/quickslot immersion. |
 | 2026-12-11 | **PoC #1 Passed Live Verification** — locked `RoguelikeField(200)` as primary mapping field, `BossRushField(300)` as hardcore/boss option, and `MoveField (0x3019440)` promotion + `SendActorAppear (0x2F43AC0)` OOM breaker + `LookupCompByType (0x5764A0)` NULL guard as permanent core | Full `1 -> 300 -> 1 -> 200 -> 1` outdoor round-trip succeeded cleanly in Hernand Village with zero crashes, zero NPC leakage, and restored merchant interaction. |
 | 2026-12-11 | Published repository at `alkimiya-works/celestial-path` under an **English-only repo & Conventional Commits** standard | Standardizes docs, reports, code, commits, PRs, and GitHub Issues for clean long-term maintenance and Orca task integration. |
+| 2026-12-12 | **PoC #1.5 Passed Live Verification (`0.2.3-poc1.5`)** — locked standalone DX12 ImGui + embedded SRV star-chart + DMM Astrolabe (`997001`/`997011`) + native `GetMenuTimeScale (0x3A7A3D0)` pause + `UiPhaseManager::RequestMenu (0x769AB0)` auto-close | Proven at `5120x2160` HDR alongside DLSS FG & ReShade; immediate `184–223 ms` `Field 1 <-> 200` transitions from Inventory and clean vanilla save load after uninstall. |
 
 ---
 
@@ -210,8 +212,8 @@ Each phase closes only after **offline static/build verification -> user approva
 | Phase 0 — Concept & 2.06.1 Baseline | **Completed** (2026-12-11) | `data/2.06.1/baseline_2026-12-11.json`, `reports/spike-2026-12-11.md` |
 | Phase 1 — Core Static Analysis (1A–1F) | **Completed** (2026-12-11) | `reports/phase1-static-analysis-2026-12-11.md`, `phase1_findings.json`, `phase1_troc_sites.json` |
 | Phase 2 — PoC #1 Instance Round-Trip | **Live-Verified** (2026-12-11) | `0.1.3-poc1` (104/104 gates, 7 hooks), `1 -> 300 -> 1 -> 200 -> 1` passed, `reports/poc1-live-verification-2026-12-11.md` |
-| Phase 2.5 — PoC #1.5 DX12 ImGui + DMM Item | **Next (Ready)** | High-res star-chart SRV + `ImDrawList` + `1009309` DMM Astrolabe item + ReShade/DLSS FG check |
-| Phase 3 — PoC #2 Packs, Hostility & Loot | Planned | `Field 200` multi-pack spawn, scoped `RelQuery` hostility, kill/boss/loot cycle |
+| Phase 2.5 — PoC #1.5 DX12 ImGui + DMM Item | **Live-Verified** (2026-12-12) | `0.2.3-poc1.5` (123/123 gates, 9 engine hooks + DX12), HDR 5K2K + DLSS FG/ReShade + Astrolabe + native pause + auto-close, `reports/poc1-5-live-verification-2026-12-12.md` |
+| Phase 3 — PoC #2 Packs, Hostility & Loot | **Next (Ready)** | `Field 200` multi-pack spawn, scoped `RelQuery` hostility, kill/boss/loot cycle (Issue `#4`) |
 | Phase 4 — Alpha MVP Mapping Loop | Planned | 5–8 curated tilesets, Tiers 1–5, modifiers, objectives, external profile |
 | Phase 5 — Expansion & Polish | Planned | Full Atlas tree, 15–20+ tilesets, audio/lore polish, patch automation |
 

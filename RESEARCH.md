@@ -97,16 +97,20 @@ Detailed disassembly evidence is recorded in [reports/phase1-static-analysis-202
 | `TrocTrVaryStatCheatReq` | `0x2DE52B0` | `0x3097A90` | **LIVE** | `u32 + u32 + u8 + u32 + u8 + u8` (15B) |
 | `TrocTrKillCheatReq` | `0x2DE5670` | `0x3098AA0` | **LIVE** | `u32 + u32` (8B) |
 
-### 4.3 In-Game Item Use -> Custom Overlay UI Pipeline (1F — Confirmed)
+### 4.3 In-Game Item Use, Overlay UI, Native Pause & Menu Auto-Close (Live-Verified in PoC #1.5 `0.2.3-poc1.5`)
 - **Native `OpenUI` Action (`itemuseinfo`, `tag = 0x11`):**
   - `0008/0.pamt :: itemuseinfo` contains 14 vanilla rows with `tag = 0x11` (`ItemUseAction_OpenUI`).
   - **`1009309` `Abyss_Artifact_item_use_0`** (42B) has **0 conditions**, is **non-consumed**, and opens `"SkillTreePanel"` (`1009310` identical; `1007118..1007129` open `"KnowledgePanel2"`).
-- **Verified Hook Points (All LIVE):**
-  1. **`TrocTrProcessUseItemOpenUIAck::Slot2` (`0xD8B9F0`, client ACK):** Payload `u32 actorKey`, `u32 itemUseInfoKey` -> `ItemUseInfoManager` (`0x73F7A10`) -> verifies `byte [action+0x18] == 0x11` at `0xD8BC4F` -> calls `OpenUI` (`0x769380`). Cleanest point to suppress `SkillTreePanel` and trigger the custom Atlas overlay for our DMM Astrolabe item.
-  2. **`TrocTrUseItemReq::Slot2` (`0x2E35610`, CDAL 342, server request):** 38B wire payload with **`u32 itemKey` at `+0x0C`** (`actorKey` 4B, `itemNo` 8B, `itemKey` 4B, `slotNo` 2B, `whereType` 2B, `count` 8B, `param1` 4B, `flag1` 1B, `param2` 4B, `flag2` 1B). Returning `*errOut = 0` before workers `0x2F93E50` / `0x2F1C1E0` intercepts any vanilla or custom item without consumption.
-  3. **`UsableItem::Use` (`0xB46390`, CDAL 126, client pre-send):** Looks up `ItemWrapper` (`word [+8]`=`itemKey`) via `0x243E6F0` before sending `TrocTrUseItemReq` via `0xD6EC40`. (`TrocTrUseItemByItemInfoReq::Slot2` `0x2E35FF0`, CDAL 5154, worker `0x2F88370` is also LIVE.)
-- **Selected UI Backend:** **Standalone DX12 `Present`/SwapChain hook + Dear ImGui + DX12 SRV high-resolution star-chart textures + `ImDrawList`** (`BSX.Overlay.UI/1` excluded because `bsx/ui.h` caps panels to 32 basic form widgets with no custom texture/canvas support).
-- **Trigger Item Policy:** Official DMM custom item ("Celestial Astrolabe", cloning `itemuseinfo 1009309` with `knowledge_info=0, knowledge_obtain_type=0`), while keeping all Atlas progression and rolled map items inside `%LOCALAPPDATA%\CelestialPath\`.
+- **Verified Hook Points & Native Engine UI Controls:**
+  1. **`TrocTrProcessUseItemOpenUIAck::Slot2` (`0xD8B9F0`, client ACK — Live-Verified):** Payload `u32 actorKey`, `u32 itemUseInfoKey` -> `ItemUseInfoManager` (`0x73F7A10`) -> verifies `byte [action+0x18] == 0x11` at `0xD8BC4F` -> calls `OpenUI` (`0x769380`). Intercepts `Celestial Astrolabe` (`iteminfo 997001`, `itemuseinfo 997011`), suppresses `SkillTreePanel`, and opens the Celestial Atlas overlay.
+  2. **`UiControlManager::GetMenuTimeScale` (`0x3A7A3D0`, CDAL 323 — Live-Verified):** Called exclusively from `FrameTimer::Update (0xC699B0)` at `0xC69B00` and `0xC69B96`, which drives `[UiControlManager + 0x31380]` (`SmoothedMenuTimeScale`) and scales `GameDelta` while keeping `FrameLoop::Update` and DX12 `Present` running at full speed. Returning `0.0f` while the Atlas overlay is open pauses the game world natively.
+  3. **`UiPhaseManager::RequestMenu` (`0x769AB0`, CDAL 620 — Live-Verified):** `UiPhaseManager*` lives at `[ClientApp(0x73F0D20) + 0x20]`, with `phase` at `+0x30` (`4` = `ingame-global`), `curScreen` at `+0x32`, and 18 active screen flags at `+0x41..+0x52` (`0x0D` = `mainmenu/ingamemenu` including Inventory/Equipment/WorldMap/Skills; `0x0E` = `ingamemenu`; `0x0F`/`0x11` = gameplay HUD). Calling `RequestMenu(mgr, 0x0D/0x0E, 0)` cleanly closes Inventory behind the Atlas (`0x22000 -> 0x20000`) and eliminates the ~3 s stall before `CrossFieldTransfer`.
+  4. **`TrocTrUseItemReq::Slot2` (`0x2E35610`, CDAL 342, server request — Static):** 38B wire payload with `u32 itemKey` at `+0x0C`; available if server-side item interception is needed in future phases.
+  5. **`UsableItem::Use` (`0xB46390`, CDAL 126, client pre-send — Static):** Looks up `ItemWrapper` (`word [+8]`=`itemKey`) via `0x243E6F0` before sending `TrocTrUseItemReq` via `0xD6EC40`.
+- **Verified DX12 Overlay Architecture (`source/overlay_dx12.cpp`):**
+  - Standalone DX12 `Present`/`Present1`/`ResizeBuffers`/`ResizeBuffers1`/`ExecuteCommandLists` hooks resolved dynamically via `GetModuleHandleW` after the first `FrameLoop::Update` tick (zero load-time `d3d12.dll`/`dxgi.dll` PE imports).
+  - Dear ImGui `v1.91.9` compiled with `-DWIDL_EXPLICIT_AGGREGATE_RETURNS` on Zig `0.17.1` (`x86_64-windows-gnu`), embedded `1344x756` star-chart PNG decoded via WIC `IWICStream` into a DX12 SRV (`16:9` aspect-locked), `user32.dll` `SetCursorPos`/`ClipCursor` unlock (**never hook `ShowCursor`** — causes an infinite cursor-hide loop), and `height/1080` DPI scaling (`5120x2160` HDR `fmt=24` verified alongside Streamline DLSS FG and ReShade).
+- **Trigger Item Policy (Live-Verified):** Official DMM package `source/dmm/CelestialAstrolabe.field.json` (`iteminfo 997001`, `itemuseinfo 997011`, `knowledge_info=0, knowledge_obtain_type=0`) stocked in 6 General Stores; confirmed clean vanilla save load with item removal upon uninstall. All Atlas progression and rolled map items remain in `%LOCALAPPDATA%\CelestialPath\`.
 
 ---
 
@@ -152,6 +156,8 @@ Detailed disassembly evidence is recorded in [reports/phase1-static-analysis-202
 | `reports/phase1-static-analysis-2026-12-11.md` | Phase 1 (1A–1F) static analysis report |
 | `reports/poc1-build-2026-12-11.md` | PoC #1 (`0.1.0-poc1`) initial build & offline gate report |
 | `reports/poc1-live-verification-2026-12-11.md` | PoC #1 (`0.1.3-poc1`) live in-game verification report |
+| `reports/poc1-5-build-2026-12-11.md` | PoC #1.5 (`0.2.0-poc1.5`) initial DX12 build & smoke-test report |
+| `reports/poc1-5-live-verification-2026-12-12.md` | PoC #1.5 (`0.2.3-poc1.5`) live in-game verification report |
 | `analysis/resolve_troc_and_fields.py` | Batch RTTI/vtable/`Slot2` resolver for `Troc` classes |
 | `analysis/poc1_addresses.py` | PoC #1 binary signature & code-gate extractor |
 | `analysis/README.md` | Static analysis scripts usage guide |

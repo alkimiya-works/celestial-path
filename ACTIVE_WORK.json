@@ -2,20 +2,21 @@
   "mod": "Celestial Path",
   "repository": "alkimiya-works/celestial-path",
   "project_board": "https://github.com/orgs/alkimiya-works/projects/1",
-  "active_branch": "feature/poc1-5-dx12-imgui-astrolabe",
-  "active_issue": "#7",
+  "active_branch": "dev",
+  "active_issue": "#4",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_2_5_POC1_5_BUILT_AWAITING_LIVE_TEST",
+  "status": "PHASE_2_5_POC1_5_LIVE_VERIFIED",
   "phase": {
-    "current": "Phase 2.5 (PoC #1.5, Issue #7) OFFLINE BUILD & VERIFICATION PASSED (2026-12-11, v0.2.0-poc1.5 on feature/poc1-5-dx12-imgui-astrolabe): 112/112 binary gates (8 hooks including TrocTrProcessUseItemOpenUIAck 0xD8B9F0), 0 warnings (-Wall -Wextra -Werror), SELFTEST PASSED, headless DX12+WIC+Dear ImGui SRV smoke test PASSED on real GPU (1344x756 PNG uploaded & rendered), LoadProbe inert (init=0, log=0), zero MinGW/DXGI load-time DLL imports, and official DMM CelestialAstrolabe.field.json (997001/997011, knowledge_info=0) staged in build/poc1_5/install/.",
-    "next": "Await user approval to deploy build/poc1_5/install/ to DMM (while CrimsonDesert.exe is closed), run live in-game verification (Ctrl+Alt+A & Celestial Astrolabe item trigger, ReShade/DLSS FG/CrimsonModMenu coexistence, Atlas -> Field 200 -> MainField 1 round-trip, and clean save load after uninstall), then open PR to dev and close Issue #7."
+    "current": "Phase 2.5 (PoC #1.5, Issue #7) LIVE-VERIFIED (2026-12-12, v0.2.3-poc1.5): 123/123 binary gates (9 engine hooks + standalone DX12 Dear ImGui v1.91.9 overlay), 5120x2160 HDR (fmt=24, uiScale=2.00) coexistence with Streamline DLSS FG, ReShade, CrimsonModMenu, CrimsonSurvival, and CharacterCreator; embedded 1344x756 DX12 SRV star-chart texture; official DMM Celestial Astrolabe (997001/997011, knowledge_info=0) trigger via OpenUIAck (0xD8B9F0); native world pause via UiControlManager::GetMenuTimeScale (0x3A7A3D0); automatic Inventory menu close via UiPhaseManager::RequestMenu (0x769AB0) delivering 184-223 ms Field 1 <-> Field 200 transitions; and verified clean vanilla save load after uninstall.",
+    "next": "Start Phase 3 (PoC #2, Issue #4): branch from origin/dev to implement multi-pack spawning inside RoguelikeField(200), benchmark child-actor pool limits vs TrocTrSpawnMiniGameCharacterReq (0x2DF8200), verify immediate RemoveChild (0x235FEA0) reclamation, test scoped RelQuery (0x253A660) Twisted Ally hostility with zero MainField leakage, and validate ground loot (0x2E339F0) vs direct inventory reward (0x2E337C0)."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/poc1-5-build-2026-12-11.md",
+    "latest_report": "reports/poc1-5-live-verification-2026-12-12.md",
+    "poc1_5_build_report": "reports/poc1-5-build-2026-12-11.md",
     "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
     "phase1_report": "reports/phase1-static-analysis-2026-12-11.md",
@@ -25,7 +26,7 @@
     "phase1_findings": "data/2.06.1/phase1_findings.json",
     "poc1_addresses": "data/2.06.1/poc1_addresses.json",
     "poc1_gate_verification": "build/poc1/gate-verification.json",
-    "poc1_install_dir": "build/poc1/install"
+    "poc1_5_install_dir": "build/poc1_5/install"
   },
   "hub_design": {
     "primary": "Region_Node_Abyssone_0002 (52002, Great Library of the Abyss / abyssisland_alustin.palevel, base game)",
@@ -37,16 +38,15 @@
   "file_version": "1.0.0.3850",
   "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
   "next_steps": [
-    "Phase 2.5 (PoC #1.5): standalone DX12 Present/SwapChain hook + Dear ImGui + high-res DX12 SRV star-chart texture + ImDrawList Atlas UI + DMM custom Astrolabe item (itemuseinfo 1009309 OpenUI clone, knowledge_info=0) + ReShade/RenoDX/DLSS FG coexistence test",
-    "Phase 3 (PoC #2): test multi-pack spawn in RoguelikeField(200) (primary) / BossRushField(300) + child-actor pool limit vs TrocTrSpawnMiniGameCharacterReq (0x2df8200), RelQuery (0x253A660) scoped ally-hostility override, and ground loot (_isLootable=1 on Field 200) vs direct inventory reward"
+    "Phase 3 (PoC #2, Issue #4): test multi-pack spawn in RoguelikeField(200) (primary) / BossRushField(300) + child-actor pool limit vs TrocTrSpawnMiniGameCharacterReq (0x2df8200), immediate RemoveChild (0x235fea0) reclamation, RelQuery (0x253A660) scoped ally-hostility override, and ground loot (_isLootable=1 on Field 200) vs direct inventory reward",
+    "Phase 4 (Alpha MVP, Issue #5): 5-8 curated tilesets, Tiers 1-5, prefix/suffix map modifiers, Purge/Hunt/Twisted Chronicle objectives, dual-hub proximity + Astrolabe trigger, and %LOCALAPPDATA%\\CelestialPath\\ external Atlas profile"
   ],
   "open_questions": [
     "CP-Q6 (live): CommonChildContainerActorComponent child-actor pool limit vs TrocTrSpawnMiniGameCharacterReq (0x2df8200) in PoC #2",
     "CP-Q7 (live): Verify RelQuery (0x253A660) hook scoped to mod-spawned actor keys causes zero MainField faction leakage",
     "CP-Q8 (live): Verify ground loot pickup on RoguelikeField(200) (_isLootable=1) and whether _isLootable=0 on BossRushField(300) blocks TrocTrSpawnItemToGroundByCheatReq (0x2e339f0)",
     "CP-Q9 (live): Default state of locked doors/bridges/stronghold phases in outdoor instances with _disableGamePlayTrigger=1",
-    "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1",
-    "CP-Q12/13 (live verification in PoC #1.5): Confirm standalone DX12 Dear ImGui + DX12 SRV texture coexistence with ReShade / DLSS FG / CrimsonModMenu and clean save load after removing the DMM Astrolabe item"
+    "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1"
   ],
   "game_files_modified": false,
   "game_tested": true,
@@ -55,7 +55,7 @@
     "commit_style": "Conventional Commits (English)",
     "pr_and_issue_language": "en"
   },
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-12",
   "principles": [
     "save-neutral: never mutate persisted MainField quests, factions, or world state; keep atlas progression and chronicle state in %LOCALAPPDATA%\\CelestialPath\\; keep DMM trigger item strictly knowledge_info=0",
     "instance-first isolation: run maps in engine-native instance fields (RoguelikeField 200 / BossRushField 300 with _enableAutoSpawn=0, _isSaveEnabled=0, _isRollbackOnExit=0) so MainField quests, NPCs, and saves stay untouched",
