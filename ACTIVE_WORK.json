@@ -5,17 +5,18 @@
   "active_branch": "feature/poc1-5-dx12-imgui-astrolabe",
   "active_issue": "#7",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_2_5_POC1_5_IN_PROGRESS_OVERLAY_READY",
+  "status": "PHASE_2_5_POC1_5_BUILT_AWAITING_LIVE_TEST",
   "phase": {
-    "current": "Phase 2.5 (PoC #1.5, Issue #7) IN PROGRESS on feature/poc1-5-dx12-imgui-astrolabe: GitHub Project board #1 created; official MIT Dear ImGui v1.91.9 vendored; high-res 1344x756 Atlas star-chart PNG created (source/assets/celestial_atlas_bg.png); standalone DX12 Present/Present1/ResizeBuffers/ResizeBuffers1/ExecuteCommandLists + WIC SRV + ImDrawList Atlas overlay implemented in source/overlay_bridge.h & source/overlay_dx12.cpp and compiled cleanly with Zig C++17 (-Wall -Wextra -Werror -DWIDL_EXPLICIT_AGGREGATE_RETURNS, 0 warnings).",
-    "next": "Resume PoC #1.5 on feature/poc1-5-dx12-imgui-astrolabe: (1) add TrocTrProcessUseItemOpenUIAck (0xD8B9F0) signature & ABI gates in analysis/poc1_addresses.py -> gates_2_06_1.h, (2) wire overlay_bridge + 0xD8B9F0 hook + Ctrl+Alt+A toggle into source/CelestialPath.c & source/build.ps1, (3) author source/dmm/CelestialAstrolabe.field.json (item 997001 / useinfo 997011 cloning 75001 & 1009309, knowledge_info=0, Hernand/Pailune stores), (4) run offline DX12 smoke test + gate replay + selftest + LoadProbe, then open PR to dev and run live verification."
+    "current": "Phase 2.5 (PoC #1.5, Issue #7) OFFLINE BUILD & VERIFICATION PASSED (2026-12-11, v0.2.0-poc1.5 on feature/poc1-5-dx12-imgui-astrolabe): 112/112 binary gates (8 hooks including TrocTrProcessUseItemOpenUIAck 0xD8B9F0), 0 warnings (-Wall -Wextra -Werror), SELFTEST PASSED, headless DX12+WIC+Dear ImGui SRV smoke test PASSED on real GPU (1344x756 PNG uploaded & rendered), LoadProbe inert (init=0, log=0), zero MinGW/DXGI load-time DLL imports, and official DMM CelestialAstrolabe.field.json (997001/997011, knowledge_info=0) staged in build/poc1_5/install/.",
+    "next": "Await user approval to deploy build/poc1_5/install/ to DMM (while CrimsonDesert.exe is closed), run live in-game verification (Ctrl+Alt+A & Celestial Astrolabe item trigger, ReShade/DLSS FG/CrimsonModMenu coexistence, Atlas -> Field 200 -> MainField 1 round-trip, and clean save load after uninstall), then open PR to dev and close Issue #7."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/poc1-live-verification-2026-12-11.md",
+    "latest_report": "reports/poc1-5-build-2026-12-11.md",
+    "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
     "phase1_report": "reports/phase1-static-analysis-2026-12-11.md",
     "phase0_report": "reports/spike-2026-12-11.md",

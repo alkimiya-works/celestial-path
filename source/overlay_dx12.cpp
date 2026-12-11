@@ -558,8 +558,10 @@ void try_load_atlas_background_texture() {
     g_tex_attempted = true;
 
     const wchar_t *candidates[] = {
+        L"\\CelestialPath\\celestial_atlas_bg.png",
         L"\\assets\\celestial_atlas_bg.png",
         L"\\celestial_atlas_bg.png",
+        L"\\CelestialPath\\celestial_atlas_bg.jpg",
         L"\\assets\\celestial_atlas_bg.jpg",
         L"\\celestial_atlas_bg.jpg"
     };

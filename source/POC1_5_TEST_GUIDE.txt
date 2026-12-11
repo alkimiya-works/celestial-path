@@ -1,0 +1,61 @@
+Celestial Path -- PoC #1.5 v0.2.0 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+======================================================================================
+
+[What's New in 0.2.0-poc1.5]
+  - Standalone DX12 Present/Present1 + ResizeBuffers/ResizeBuffers1 + ExecuteCommandLists
+    hook with Dear ImGui v1.91.9 (0 dependency on BSX.Overlay.UI/1).
+  - High-resolution custom cosmic star-chart PNG (CelestialPath\celestial_atlas_bg.png, 1344x756)
+    decoded via WIC and uploaded to a DX12 SRV descriptor heap, rendered under an
+    interactive ImDrawList Celestial Atlas canvas with mouse-wheel zoom & right-drag pan.
+  - Official DMM custom trigger item: "Celestial Astrolabe" (CelestialAstrolabe.field.json,
+    iteminfo key 997001 cloned from 75000 First_Artifact, itemuseinfo key 997011 cloned from
+    1009309 non-consumed OpenUI, knowledge_info=0, knowledge_obtain_type=0, sold for 1 silver
+    at Hernand/Pailune/Calpheon/Delphe/Camp General Stores).
+  - Native OpenUI ACK hook: TrocTrProcessUseItemOpenUIAck::Slot2 (0xD8B9F0) intercepts
+    useInfoKey=997011, suppresses vanilla SkillTreePanel, and toggles the Atlas overlay.
+  - Retains all 7 PoC #1 live-verified hooks (MoveField cross-field promotion, 32KB OOM
+    circuit breaker, SceneActor::LookupCompByType NULL guard, dual save blocking).
+
+[0] Prerequisites (Save Safety)
+  1. Ensure your full %LOCALAPPDATA%\Pearl Abyss\CD\save backup is up to date.
+  2. Close CrimsonDesert.exe before deploying files.
+  3. Deploy build\poc1_5\install\ (CelestialPath.asi, CelestialPath.ini,
+     CelestialPath\celestial_atlas_bg.png, and CelestialAstrolabe.field.json) into DMM and enable.
+  4. Load your dedicated test save slot (e.g. Hernand Village outdoors).
+
+[1] Controls
+  - Use "Celestial Astrolabe" from inventory or quickslot -> Toggle Celestial Atlas UI
+  - Ctrl + Alt + A : Fallback hotkey to toggle Celestial Atlas UI
+  - ESC            : Close Celestial Atlas UI
+  - Mouse Wheel    : Zoom Atlas star-chart (85% - 220%)
+  - Right-Drag     : Pan Atlas star-chart
+  - Click Node     : Inspect node details & modifiers in sidebar
+  - Double-Click / "OPEN RIFT" button : Launch RoguelikeField (200) or BossRushField (300)
+  - Ctrl + Alt + 1..6 : All PoC #1 diagnostic hotkeys still available (6 = full status log)
+
+[2] Live Verification Checklist
+  1) Coexistence & DX12 Atlas Check (Hotkey First):
+     - Wait 3 seconds outdoors, press Ctrl+Alt+A.
+     - Confirm crisp high-res star-chart background + glowing nodes appear with zero flicker,
+       zero crash alongside ReShade / DLSS FG / CrimsonModMenu / CrimsonSurvival.
+     - Test mouse wheel zoom, right-drag pan, and verify clicks do not swing weapons/move camera.
+     - Press ESC to close; verify game controls return immediately.
+  2) Official DMM Item Trigger Check:
+     - Visit the Hernand Village General Store (Store_Her_General, 3101) and buy
+       "Celestial Astrolabe" (1 silver).
+     - Use it from inventory (and optionally assign to quickslot and use).
+     - Confirm: item is NOT consumed, vanilla SkillTreePanel does NOT open, and the
+       Celestial Atlas UI toggles cleanly!
+  3) End-to-End Atlas -> Instance -> Return Check:
+     - Open Atlas via Celestial Astrolabe, select "Fractured Pywel Outskirts (Field 200)",
+       click "OPEN RIFT (Field 200)".
+     - Confirm clean transition to RoguelikeField (200), zero vanilla NPCs, SaveBlock active.
+     - Open Atlas again via Astrolabe, click "RETURN TO MAINFIELD (1)" (or hub node).
+     - Confirm clean return to MainField (1) with NPCs & merchants restored.
+  4) Clean Uninstall / Save-Load Integrity Check (Optional / Recommended):
+     - Save on the TEST SLOT while holding Celestial Astrolabe, exit game, disable the DMM
+       mod, relaunch, and verify the test slot loads cleanly with zero crash/corruption.
+
+[3] After Testing
+  - Share bin64\CelestialPath.log so we can confirm DX12 SRV texture upload, OpenUIAck
+    interception count, ReShade/FG coexistence, and close Issue #7 (PoC #1.5).

@@ -29,8 +29,9 @@
 #include <intrin.h>
 #include "MinHook.h"
 #include "gates_2_06_1.h"
+#include "overlay_bridge.h"
 
-#define CP_VERSION "0.1.3-poc1"
+#define CP_VERSION "0.2.0-poc1.5"
 
 /* Return addresses verified by verify_gates.py against CrimsonDesert.exe 1.0.0.3850. */
 #define CP_RET_LOADSLOT_QUEUE          0x98EC6D5u  /* LoadSlot's QueueRequest call (soft .sxdata gate) */
@@ -85,6 +86,13 @@
 #define OFF_SKILL_LIST3_COUNT        0x60u
 #define OFF_SKILL_LIST4_COUNT        0x88u
 #define OFF_SKILL_LIST5_COUNT        0x228u
+#define OFF_PACKET_TOTAL_LEN         0x10u
+#define OFF_PACKET_RAW_PTR           0x18u
+#define OFF_PACKET_RAW_PAYLOAD_LEN   0x03u
+
+#define CP_OPENUI_ACK_HEADER_LEN     5u
+#define CP_OPENUI_ACK_PAYLOAD_LEN    8u
+#define CP_DEFAULT_ASTROLABE_USE_KEY 997011u
 
 #define CP_FIELD_MAIN                1u
 #define CP_FIELD_ROGUELIKE           200u
@@ -115,6 +123,7 @@ typedef struct CpSessionList CpSessionList;
 typedef struct CpActorKeyList CpActorKeyList;
 typedef void (*SendActorAppearFn)(uint8_t flag, const CpSessionList *sessions, const CpActorKeyList *actor_keys);
 typedef void *(*LookupSceneCompFn)(void *owner);
+typedef uint32_t *(*TrocOpenUIAckFn)(void *self, uint32_t *err_out, void *packet);
 typedef void *(*StreamCtorFn)(void *stream_18b, uint32_t initial_cap);
 typedef void (*StreamDtorFn)(void *stream_18b, uint32_t delete_flag);
 typedef void *(*ActorMgrFindFn)(void *actor_mgr, uint8_t *out_scope_20b, uint32_t actor_key);
@@ -260,6 +269,19 @@ static uint32_t cp_skill_estimate_bytes(uint32_t c1, uint32_t map2_buckets, uint
            (4u + c3 * 54u) + (4u + c4 * 54u) + (4u + c5 * 4u);
 }
 
+static bool cp_parse_openui_ack_bytes(uint16_t total_len, const uint8_t *raw, size_t raw_cap,
+                                      uint32_t *out_actor_key, uint32_t *out_use_info_key) {
+    if (!raw || raw_cap < (CP_OPENUI_ACK_HEADER_LEN + CP_OPENUI_ACK_PAYLOAD_LEN)) return false;
+    if (total_len < CP_OPENUI_ACK_HEADER_LEN) return false;
+    uint16_t payload_len = 0;
+    memcpy(&payload_len, raw + OFF_PACKET_RAW_PAYLOAD_LEN, 2);
+    if ((uint16_t)(total_len - CP_OPENUI_ACK_HEADER_LEN) != payload_len) return false;
+    if (payload_len != CP_OPENUI_ACK_PAYLOAD_LEN) return false;
+    if (out_actor_key)    memcpy(out_actor_key,    raw + CP_OPENUI_ACK_HEADER_LEN, 4);
+    if (out_use_info_key) memcpy(out_use_info_key, raw + CP_OPENUI_ACK_HEADER_LEN + 4u, 4);
+    return true;
+}
+
 static bool cp_parse_floats(const wchar_t *text, float *out, unsigned count) {
     const wchar_t *p = text;
     for (unsigned i = 0; i < count; ++i) {
@@ -281,6 +303,8 @@ static uintptr_t image_size;
 typedef struct Config {
     bool enabled;
     bool save_block;
+    bool overlay_enabled;
+    uint32_t astrolabe_use_info_key;
     float y_offset;
     bool use_outdoor_override;
     float outdoor_override_pos[3];
@@ -291,11 +315,14 @@ typedef struct Config {
     UINT key_return_reload;
     UINT key_return_native;
     UINT key_status;
+    UINT key_toggle_atlas;
 } Config;
 
 static Config config = {
     .enabled = true,
     .save_block = true,
+    .overlay_enabled = true,
+    .astrolabe_use_info_key = CP_DEFAULT_ASTROLABE_USE_KEY,
     .y_offset = 0.30f,
     .use_outdoor_override = false,
     .outdoor_override_pos = {0.0f, 0.0f, 0.0f},
@@ -307,6 +334,7 @@ static Config config = {
     .key_return_reload   = '4',
     .key_return_native   = '5',
     .key_status          = '6',
+    .key_toggle_atlas    = 'A',
 };
 
 enum {
@@ -355,6 +383,8 @@ typedef struct Diagnostics {
     volatile LONG appear_calls;
     volatile LONG appear_blocked;
     volatile LONG null_owner_guarded;
+    volatile LONG openui_acks;
+    volatile LONG astrolabe_triggers;
 } Diagnostics;
 static Diagnostics diagnostics;
 
@@ -365,6 +395,7 @@ static MoveFieldFn orig_move_field;
 static CrossFieldTransferFn orig_cross_field_transfer;
 static SendActorAppearFn orig_send_actor_appear;
 static LookupSceneCompFn orig_lookup_scene_comp;
+static TrocOpenUIAckFn orig_openui_ack;
 
 static StreamCtorFn game_stream_ctor;
 
@@ -386,17 +417,14 @@ static CRITICAL_SECTION log_lock;
 static bool log_lock_ready;
 extern ULONG _tls_index;
 
-static void log_message(const char *format, ...) {
+static void log_vmessage(const char *format, va_list args) {
     if (log_file == INVALID_HANDLE_VALUE) return;
     char line[1400];
     SYSTEMTIME t;
     GetLocalTime(&t);
     int head = snprintf(line, sizeof(line), "[%02u:%02u:%02u.%03u] ",
                         t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
-    va_list args;
-    va_start(args, format);
     int n = vsnprintf(line + head, sizeof(line) - head - 3, format, args);
-    va_end(args);
     if (n < 0) return;
     n += head;
     if (n > (int)sizeof(line) - 3) n = (int)sizeof(line) - 3;
@@ -408,8 +436,29 @@ static void log_message(const char *format, ...) {
     FlushFileBuffers(log_file);
     LeaveCriticalSection(&log_lock);
 }
+
+static void log_message(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_vmessage(format, args);
+    va_end(args);
+}
+
+void cp_core_log(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    log_vmessage(format, args);
+    va_end(args);
+}
 #else
 static void log_message(const char *format, ...) { (void)format; }
+void cp_core_log(const char *format, ...) { (void)format; }
+void cp_overlay_notify_game_frame_tick(void) {}
+void cp_overlay_set_open(bool open, const char *reason) { (void)open; (void)reason; }
+void cp_overlay_request_toggle(const char *reason) { (void)reason; }
+void cp_overlay_update_snapshot(const CpOverlaySnapshot *snap) { (void)snap; }
+bool cp_overlay_consume_launch(CpOverlayLaunchRequest *out_req) { (void)out_req; return false; }
+void cp_overlay_get_diag(CpOverlayDiag *out_diag) { if (out_diag) memset(out_diag, 0, sizeof(*out_diag)); }
 #endif
 
 static uint32_t rva_of(const void *p) {
@@ -809,9 +858,12 @@ static void execute_status(void) {
     const void *snap_ptr = NULL;
     bool has_snap = read_instance_snapshot_present(&snap_ptr);
 
+    CpOverlayDiag od;
+    cp_overlay_get_diag(&od);
     log_message("Status: field=%u (idx=%u levelIdx=%u isInst=%u rollback=%u) playerKey=0x%08X pos=%s(%.2f, %.2f, %.2f) "
                 "savedReturn=%s(%.2f, %.2f, %.2f) engineSnapshot=%s(%p) loadingComplete=%u inInstance=%ld "
-                "saveChecks=%ld saveBlocked=%ld moveField=%ld promoted=%ld xfer=%ld appear=%ld appearBlocked=%ld nullGuard=%ld",
+                "saveChecks=%ld saveBlocked=%ld moveField=%ld promoted=%ld xfer=%ld appear=%ld appearBlocked=%ld nullGuard=%ld "
+                "openuiAcks=%ld astrolabe=%ld dx12(hooks=%d imgui=%d tex=%d %ux%u open=%d present=%lld rendered=%lld)",
                 st.valid ? st.field_key : 0u, st.valid ? st.field_idx : 0u,
                 st.valid ? st.level_idx : 0u, st.valid ? st.is_instance : 0u, st.valid ? st.rollback_on_exit : 0u,
                 pkey,
@@ -826,12 +878,42 @@ static void execute_status(void) {
                 InterlockedCompareExchange(&in_instance_field, 0, 0),
                 diagnostics.save_checks, diagnostics.save_blocked,
                 diagnostics.move_field_calls, diagnostics.cross_field_promoted, diagnostics.cross_field_calls,
-                diagnostics.appear_calls, diagnostics.appear_blocked, diagnostics.null_owner_guarded);
+                diagnostics.appear_calls, diagnostics.appear_blocked, diagnostics.null_owner_guarded,
+                diagnostics.openui_acks, diagnostics.astrolabe_triggers,
+                od.hooks_installed, od.imgui_ready, od.tex_loaded, od.tex_width, od.tex_height, od.atlas_open,
+                (long long)od.present_frames, (long long)od.rendered_frames);
+}
+
+static void push_overlay_snapshot(uint32_t field_key, uint32_t player_key) {
+    CpOverlaySnapshot snap;
+    memset(&snap, 0, sizeof(snap));
+    snap.field_key = field_key;
+    snap.in_instance = (uint32_t)(InterlockedCompareExchange(&in_instance_field, 0, 0) != 0 ? 1u : 0u);
+    snap.save_block_enabled = (uint32_t)(InterlockedCompareExchange(&save_block_enabled, 0, 0) != 0 ? 1u : 0u);
+    snap.has_saved_return = saved_return_valid ? 1u : 0u;
+    if (player_key) {
+        CpTransform xform;
+        if (read_client_player_transform_by_key(player_key, &xform)) {
+            memcpy(snap.player_pos, xform.pos, sizeof(snap.player_pos));
+        }
+    }
+    if (saved_return_valid) {
+        memcpy(snap.saved_return_pos, saved_return_xform.pos, sizeof(snap.saved_return_pos));
+    }
+    memcpy(snap.abyss_preset_pos, config.abyss_preset_pos, sizeof(snap.abyss_preset_pos));
+    snap.appear_blocked = (int32_t)InterlockedCompareExchange(&diagnostics.appear_blocked, 0, 0);
+    snap.null_owner_guarded = (int32_t)InterlockedCompareExchange(&diagnostics.null_owner_guarded, 0, 0);
+    snap.openui_acks = (int32_t)InterlockedCompareExchange(&diagnostics.openui_acks, 0, 0);
+    snap.astrolabe_triggers = (int32_t)InterlockedCompareExchange(&diagnostics.astrolabe_triggers, 0, 0);
+    snap.astrolabe_use_info_key = config.astrolabe_use_info_key;
+    cp_overlay_update_snapshot(&snap);
 }
 
 static void run_client_pump(void) {
     static ULONGLONG next_field_poll;
     ULONGLONG now = GetTickCount64();
+
+    cp_overlay_notify_game_frame_tick();
 
     /* Refresh in_instance_field once per second when world loading is complete (and not right after queueing a switch). */
     if (now >= next_field_poll && (now - last_transition_tick >= 1000) && loading_is_complete()) {
@@ -851,7 +933,24 @@ static void run_client_pump(void) {
                 log_message("Field observed: fieldKey=%u (idx=%u levelIdx=%u isInst=%u rollback=%u) -> instanceSaveBlock=%ld.",
                             st.field_key, st.field_idx, st.level_idx, st.is_instance, st.rollback_on_exit, want_block);
             }
+            push_overlay_snapshot(st.field_key, pkey);
         }
+    }
+
+    /* Consume any Atlas UI launch request queued from the DX12 Present thread. */
+    CpOverlayLaunchRequest lreq;
+    if (cp_overlay_consume_launch(&lreq)) {
+        InterlockedIncrement(&diagnostics.pump_runs);
+        if (lreq.action == CP_UI_ACTION_RETURN_MAIN) {
+            execute_return_reload();
+        } else if (lreq.action == CP_UI_ACTION_ENTER_FIELD_HERE) {
+            execute_enter_at_here(lreq.target_field_key, lreq.label[0] ? lreq.label : "Atlas Launch @ here");
+        } else if (lreq.action == CP_UI_ACTION_ENTER_FIELD_POS) {
+            CpTransform target;
+            cp_init_transform(&target, lreq.pos, NULL);
+            execute_field_switch(lreq.target_field_key, &target, lreq.label[0] ? lreq.label : "Atlas Launch @ preset");
+        }
+        return;
     }
 
     LONG cmd = InterlockedExchange(&pending_command, CMD_NONE);
@@ -903,6 +1002,7 @@ static void hook_queue(void *manager, const uint8_t *request) {
         saved_return_valid = false;
         InterlockedExchange(&in_instance_field, 0);
         InterlockedExchange(&armed_cross_field_target, 0);
+        cp_overlay_set_open(false, save_load ? "save load" : "title");
     }
     log_message("LoadingManager::QueueRequest: stage=%u sub=%u caller=0x%X%s.",
                 stage, sub, ret, save_load ? " (save load -> state reset)" : (stage == 6 ? " (title -> state reset)" : ""));
@@ -1315,6 +1415,35 @@ static void *hook_lookup_scene_comp(void *owner) {
     return orig_lookup_scene_comp(owner);
 }
 
+static uint32_t *hook_openui_ack(void *self, uint32_t *err_out, void *packet) {
+    LONG ack_n = InterlockedIncrement(&diagnostics.openui_acks);
+    if (packet && err_out && cp_readable((const uint8_t *)packet + OFF_PACKET_TOTAL_LEN, 16)) {
+        uint16_t total_len = 0;
+        const uint8_t *raw = NULL;
+        memcpy(&total_len, (const uint8_t *)packet + OFF_PACKET_TOTAL_LEN, 2);
+        memcpy(&raw, (const uint8_t *)packet + OFF_PACKET_RAW_PTR, sizeof(raw));
+        if (raw && cp_readable(raw, CP_OPENUI_ACK_HEADER_LEN + CP_OPENUI_ACK_PAYLOAD_LEN)) {
+            uint32_t actor_key = 0, use_info_key = 0;
+            if (cp_parse_openui_ack_bytes(total_len, raw, CP_OPENUI_ACK_HEADER_LEN + CP_OPENUI_ACK_PAYLOAD_LEN,
+                                          &actor_key, &use_info_key)) {
+                if (config.astrolabe_use_info_key != 0 && use_info_key == config.astrolabe_use_info_key) {
+                    LONG trig_n = InterlockedIncrement(&diagnostics.astrolabe_triggers);
+                    log_message("OpenUIAck (0xD8B9F0): intercepted Celestial Astrolabe #%ld (actor=0x%08X useInfoKey=%u); suppressing SkillTreePanel.",
+                                trig_n, actor_key, use_info_key);
+                    cp_overlay_request_toggle("Celestial Astrolabe item use (OpenUIAck)");
+                    *err_out = 0;
+                    return err_out;
+                }
+                if (ack_n <= 24) {
+                    log_message("OpenUIAck (0xD8B9F0): passthrough #%ld (actor=0x%08X useInfoKey=%u, want=%u).",
+                                ack_n, actor_key, use_info_key, config.astrolabe_use_info_key);
+                }
+            }
+        }
+    }
+    return orig_openui_ack(self, err_out, packet);
+}
+
 /* ------------------------------------------------------------------ gates ------------------------ */
 
 static bool signatures_match(void) {
@@ -1396,6 +1525,15 @@ static bool sibling_path(wchar_t out[MAX_PATH], const wchar_t *extension) {
     return true;
 }
 
+static bool asi_directory(wchar_t out[MAX_PATH]) {
+    DWORD n = GetModuleFileNameW(own_module, out, MAX_PATH);
+    if (!n || n >= MAX_PATH) return false;
+    wchar_t *slash = wcsrchr(out, L'\\');
+    if (!slash) return false;
+    *slash = 0;
+    return true;
+}
+
 static UINT ini_key(const wchar_t *ini, const wchar_t *name, UINT fallback) {
     wchar_t text[32];
     GetPrivateProfileStringW(L"Keys", name, L"", text, 32, ini);
@@ -1411,6 +1549,9 @@ static void read_config(const wchar_t *ini) {
     float v[3];
     config.enabled = GetPrivateProfileIntW(L"General", L"Enabled", 1, ini) != 0;
     config.save_block = GetPrivateProfileIntW(L"SaveBlock", L"Enabled", 1, ini) != 0;
+    config.overlay_enabled = GetPrivateProfileIntW(L"Overlay", L"Enabled", 1, ini) != 0;
+    config.astrolabe_use_info_key = (uint32_t)GetPrivateProfileIntW(
+        L"ItemTrigger", L"UseInfoKey", (INT)CP_DEFAULT_ASTROLABE_USE_KEY, ini);
 
     GetPrivateProfileStringW(L"Instance", L"YOffset", L"0.30", text, 128, ini);
     if (cp_parse_floats(text, v, 1) && v[0] >= -5.0f && v[0] <= 20.0f) config.y_offset = v[0];
@@ -1428,6 +1569,7 @@ static void read_config(const wchar_t *ini) {
     config.key_return_reload   = ini_key(ini, L"ReturnViaReload",    '4');
     config.key_return_native   = ini_key(ini, L"ReturnViaNative",    '5');
     config.key_status          = ini_key(ini, L"Status",             '6');
+    config.key_toggle_atlas    = ini_key(ini, L"ToggleAtlas",        'A');
 }
 
 static bool game_window_focused(void) {
@@ -1445,22 +1587,23 @@ static void post_command(LONG command, const char *name) {
 }
 
 static void hotkey_loop(void) {
-    const UINT keys[6] = {
+    const UINT keys[7] = {
         config.key_enter_300_here,
         config.key_enter_200_here,
         config.key_enter_300_abyss,
         config.key_return_reload,
         config.key_return_native,
         config.key_status,
+        config.key_toggle_atlas,
     };
-    bool down[6] = {0};
+    bool down[7] = {0};
     ULONGLONG next_report = GetTickCount64() + 60000;
     unsigned reports = 0;
     for (;;) {
         Sleep(40);
         bool chord = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
         bool focused = chord && game_window_focused();
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < 7; ++i) {
             bool now = focused && (GetAsyncKeyState((int)keys[i]) & 0x8000);
             if (now && !down[i]) {
                 switch (i) {
@@ -1470,6 +1613,7 @@ static void hotkey_loop(void) {
                 case 3: post_command(CMD_RETURN_RELOAD,   "Return via ReloadStageStart"); break;
                 case 4: post_command(CMD_RETURN_NATIVE,   "Return via ReturnFromInstanceField"); break;
                 case 5: post_command(CMD_STATUS,          "Status"); break;
+                case 6: cp_overlay_request_toggle("Ctrl+Alt+A hotkey"); break;
                 }
             }
             down[i] = now;
@@ -1478,12 +1622,19 @@ static void hotkey_loop(void) {
         if (t >= next_report && reports < 30) {
             next_report = t + (reports < 10 ? 60000 : 600000);
             ++reports;
+            CpOverlayDiag od;
+            cp_overlay_get_diag(&od);
             log_message("Heartbeat: frames=%ld pumpRuns=%ld loadReqs=%ld saveChecks=%ld saveBlocked=%ld "
-                        "moveField=%ld promoted=%ld xfer=%ld appear=%ld appearBlocked=%ld nullGuard=%ld lastField=%ld inInstance=%ld",
+                        "moveField=%ld promoted=%ld xfer=%ld appear=%ld appearBlocked=%ld nullGuard=%ld "
+                        "openuiAcks=%ld astrolabe=%ld dx12(hooks=%d imgui=%d tex=%d open=%d present=%lld rendered=%lld) "
+                        "lastField=%ld inInstance=%ld",
                         diagnostics.frame_calls, diagnostics.pump_runs, diagnostics.queue_calls,
                         diagnostics.save_checks, diagnostics.save_blocked,
                         diagnostics.move_field_calls, diagnostics.cross_field_promoted, diagnostics.cross_field_calls,
                         diagnostics.appear_calls, diagnostics.appear_blocked, diagnostics.null_owner_guarded,
+                        diagnostics.openui_acks, diagnostics.astrolabe_triggers,
+                        od.hooks_installed, od.imgui_ready, od.tex_loaded, od.atlas_open,
+                        (long long)od.present_frames, (long long)od.rendered_frames,
                         InterlockedCompareExchange(&diagnostics.last_field_key, 0, 0),
                         InterlockedCompareExchange(&in_instance_field, 0, 0));
         }
@@ -1506,7 +1657,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         log_file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     }
-    log_message("Celestial Path " CP_VERSION " (PoC #1 test build); pid=%lu.", GetCurrentProcessId());
+    log_message("Celestial Path " CP_VERSION " (PoC #1.5 DX12 Atlas + Astrolabe build); pid=%lu.", GetCurrentProcessId());
     if (sibling_path(ini, L".ini")) read_config(ini);
     if (!config.enabled) {
         log_message("Disabled in CelestialPath.ini.");
@@ -1558,7 +1709,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         goto done;
     }
 
-    void *targets[7] = {
+    void *targets[8] = {
         image + CP_RVA_FrameLoop_Update,
         image + CP_RVA_LoadingManager_QueueRequest,
         image + CP_RVA_SaveCatalogue_CheckSaveRules,
@@ -1566,8 +1717,9 @@ static DWORD WINAPI start_plugin(void *parameter) {
         image + CP_RVA_ServerTransformSync_ExecuteCrossField,
         image + CP_RVA_ServerField_SendActorAppear,
         image + CP_RVA_SceneActor_LookupCompByType,
+        image + CP_RVA_TrocOpenUIAck_Slot2,
     };
-    void *detours[7] = {
+    void *detours[8] = {
         (void *)&hook_frame_update,
         (void *)&hook_queue,
         (void *)&hook_check_save,
@@ -1575,8 +1727,9 @@ static DWORD WINAPI start_plugin(void *parameter) {
         (void *)&hook_cross_field_transfer,
         (void *)&hook_send_actor_appear,
         (void *)&hook_lookup_scene_comp,
+        (void *)&hook_openui_ack,
     };
-    void **originals[7] = {
+    void **originals[8] = {
         (void **)&orig_frame_update,
         (void **)&orig_queue,
         (void **)&orig_check_save,
@@ -1584,6 +1737,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         (void **)&orig_cross_field_transfer,
         (void **)&orig_send_actor_appear,
         (void **)&orig_lookup_scene_comp,
+        (void **)&orig_openui_ack,
     };
 
     unsigned created = 0;
@@ -1604,12 +1758,18 @@ static DWORD WINAPI start_plugin(void *parameter) {
         goto done;
     }
 
+    wchar_t dir[MAX_PATH] = {0};
+    asi_directory(dir);
+    cp_overlay_start(dir, config.overlay_enabled);
+
     InterlockedExchange(&initialization_status, 1);
-    log_message("Hooks ready (%u). SaveBlock=%s YOffset=%.2f AbyssPreset=(%.2f,%.2f,%.2f).",
-                (unsigned)CP_COUNT(targets), config.save_block ? "ON" : "OFF", (double)config.y_offset,
+    log_message("Hooks ready (%u). SaveBlock=%s Overlay=%s AstrolabeUseKey=%u YOffset=%.2f AbyssPreset=(%.2f,%.2f,%.2f).",
+                (unsigned)CP_COUNT(targets), config.save_block ? "ON" : "OFF",
+                config.overlay_enabled ? "ON" : "OFF", config.astrolabe_use_info_key, (double)config.y_offset,
                 (double)config.abyss_preset_pos[0], (double)config.abyss_preset_pos[1], (double)config.abyss_preset_pos[2]);
-    log_message("Hotkeys (Ctrl+Alt, game focused): %c=Field300@here, %c=Field200@here, %c=Field300@Abyss, "
+    log_message("Hotkeys (Ctrl+Alt, game focused): %c=ToggleAtlas, %c=Field300@here, %c=Field200@here, %c=Field300@Abyss, "
                 "%c=Return(Reload->Field1), %c=Return(Native 0x7562A0), %c=Status.",
+                (char)config.key_toggle_atlas,
                 (char)config.key_enter_300_here, (char)config.key_enter_200_here, (char)config.key_enter_300_abyss,
                 (char)config.key_return_reload, (char)config.key_return_native, (char)config.key_status);
     hotkey_loop();
@@ -1623,7 +1783,7 @@ done:
 }
 
 __declspec(dllexport) const char *CelestialPathBuildInfo(void) {
-    return "Celestial Path " CP_VERSION " (PoC #1); Crimson Desert " CP_GAME_PATCH " verified executable only";
+    return "Celestial Path " CP_VERSION " (PoC #1.5); Crimson Desert " CP_GAME_PATCH " verified executable only";
 }
 
 __declspec(dllexport) LONG CelestialPathStatus(void) {
