@@ -1,0 +1,755 @@
+{
+  "exe": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Crimson Desert\\bin64\\CrimsonDesert.exe",
+  "troc_classes": {
+    "TrocTrAddHousingPlacedFieldGimmickSaveKeyListAck": {
+      "td_rva": "0x7147f20",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baa040",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd4b450",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrChangeUseItemReserveSlotAck": {
+      "td_rva": "0x7145f40",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba9000",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd81c40",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrChangeUseItemReserveSlotReq": {
+      "td_rva": "0x7260228",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7b58",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e3f400",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrClearUseItemReserveSlotAck": {
+      "td_rva": "0x7145818",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba9300",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd8c0f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrCreateFieldGamePlayManagerAck": {
+      "td_rva": "0x71495f8",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baafa0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2c470",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrCreateItemFromTrItemValueCheatReq": {
+      "td_rva": "0x7261ea0",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7d98",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e337c0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrDestroyAllFieldCheatReq": {
+      "td_rva": "0x7263d20",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8758",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2ded0f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrDoTeleportAck": {
+      "td_rva": "0x714a098",
+      "vtables": [
+        {
+          "vtable_rva": "0x5bab940",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xcfd860",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrFieldChangeMoveModeAck": {
+      "td_rva": "0x71494b0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaf60",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2cb40",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrForceFieldAffectStartEndReq": {
+      "td_rva": "0x7264490",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9e98",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2d92e30",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrHideInventoryByUseItemAck": {
+      "td_rva": "0x7145768",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba9360",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd8bdf0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrKillCheatReq": {
+      "td_rva": "0x72634a8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8ab8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de5670",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrLoadingFieldDataAck": {
+      "td_rva": "0x7149550",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaa00",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2cee0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrLoginCharacterToFieldServerReq": {
+      "td_rva": "0x72642c8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9618",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2da8150",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrLoginUserToFieldServerReq": {
+      "td_rva": "0x725f5a0",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f73b8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e53b80",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrLogoutCharacterToFieldServerAck": {
+      "td_rva": "0x7149810",
+      "vtables": [
+        {
+          "vtable_rva": "0x5bab460",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd0db50",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrLogoutCharacterToFieldServerReq": {
+      "td_rva": "0x7264a60",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f95f8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2da86d0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldAck": {
+      "td_rva": "0x7149708",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaf00",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2ae50",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldCheatReq": {
+      "td_rva": "0x7263390",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8a38",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de4ce0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldCompleteAck": {
+      "td_rva": "0x71495c0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaec0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2b8a0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldCompletePostAck": {
+      "td_rva": "0x7149588",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaee0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2bcd0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldCompleteReq": {
+      "td_rva": "0x7263438",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8af8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de4fd0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMoveFieldOnceTimer": {
+      "td_rva": "0x726be70",
+      "vtables": [
+        {
+          "vtable_rva": "0x6108f68",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x3088660",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrMovePlayerByCheatReq": {
+      "td_rva": "0x7263470",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8a98",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de58e0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrProcessUseItemOpenUIAck": {
+      "td_rva": "0x71457a8",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba9340",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd8b9f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrReadyBossRushAck": {
+      "td_rva": "0x7148558",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baab40",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd445f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrReadyBossRushReq": {
+      "td_rva": "0x72620f8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9578",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2dfa010",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrReloadStageStartReq": {
+      "td_rva": "0x725ea70",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f6538",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e97050",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrRemoveHousingPlacedFieldGimmickSaveKeyListAck": {
+      "td_rva": "0x7147ed0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baa060",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd4baf0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSaveTargetFieldGimmickSaveDataForDevReq": {
+      "td_rva": "0x72610e0",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f82d8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e11960",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSendChatOnlyFieldReq": {
+      "td_rva": "0x7264928",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9ab8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2db4530",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSetBossRematchLevelReq": {
+      "td_rva": "0x725ec70",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f6638",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e985a0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSetFieldNPCSaveDataKeyAck": {
+      "td_rva": "0x7149ce0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5bab3a0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd11870",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSetFieldTimeAck": {
+      "td_rva": "0x71494e8",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaf40",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2c800",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSetFieldTimeReq": {
+      "td_rva": "0x72634d8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8b58",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de5d70",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSetMoveFieldAck": {
+      "td_rva": "0x7149638",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaf80",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2c060",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSpawnItemToGroundByCheatReq": {
+      "td_rva": "0x7261e58",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7d78",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e339f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSpawnMiniGameCharacterAck": {
+      "td_rva": "0x7148658",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaac0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd42b00",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSpawnMiniGameCharacterReq": {
+      "td_rva": "0x7262738",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9478",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2df8200",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSyncFieldGimmickByDecreaseDropRollCountAck": {
+      "td_rva": "0x7148be0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baa900",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2f8a0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSyncFieldGimmickSavedByCoolTimeAck": {
+      "td_rva": "0x7148b10",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaa60",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2f3e0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrSyncFieldGimmickSavedByGimmickStateAck": {
+      "td_rva": "0x7148b60",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaa40",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd2edf0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUnspawnMiniGameCharacterAck": {
+      "td_rva": "0x7148618",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baaae0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd43190",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUnspawnMiniGameCharacterReq": {
+      "td_rva": "0x72626f8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f9458",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2df87f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUpdateFieldGimmickSaveDataKeyAck": {
+      "td_rva": "0x7146d60",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba9aa0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd67120",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUpdateFieldGimmickSaveDataToResetAck": {
+      "td_rva": "0x7148470",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baa1c0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd45700",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUpdateFieldGimmickSaveDataToResetRepeatTimer": {
+      "td_rva": "0x726c1b0",
+      "vtables": [
+        {
+          "vtable_rva": "0x6109478",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x30934f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUpdateFieldGimmickSaveDescListAck": {
+      "td_rva": "0x7147ff0",
+      "vtables": [
+        {
+          "vtable_rva": "0x5baabe0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd40110",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUpdateFieldNightAndDay": {
+      "td_rva": "0x726c028",
+      "vtables": [
+        {
+          "vtable_rva": "0x6109438",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x3093180",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemByFrameEventOnceTimer": {
+      "td_rva": "0x726bea8",
+      "vtables": [
+        {
+          "vtable_rva": "0x6108f88",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x30889f0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemByItemInfoReq": {
+      "td_rva": "0x72619b8",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7f18",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e35ff0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemByUsingSkillOnceTimer": {
+      "td_rva": "0x726ba70",
+      "vtables": [
+        {
+          "vtable_rva": "0x6108d28",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x3089c40",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemReq": {
+      "td_rva": "0x7261920",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7e38",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e35610",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemReserveSlotReq": {
+      "td_rva": "0x72601f0",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f7b38",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2e3f6e0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrUseItemShieldReserveSlotXXXAck": {
+      "td_rva": "0x7145fe8",
+      "vtables": [
+        {
+          "vtable_rva": "0x5ba8fa0",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0xd82040",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    },
+    "TrocTrVaryStatCheatReq": {
+      "td_rva": "0x7263408",
+      "vtables": [
+        {
+          "vtable_rva": "0x60f8ad8",
+          "slot0_rva": "0xceef00",
+          "slot1_rva": "0xceee90",
+          "slot2_rva": "0x2de52b0",
+          "slot2_section": ".shared",
+          "static_objects": []
+        }
+      ]
+    }
+  },
+  "string_sites": {
+    "ReturnFromInstanceField": [
+      {
+        "rva": "0x5b2c8a0",
+        "section": ".reloc"
+      }
+    ],
+    "_isInstance": [],
+    "_isRollbackOnExit": [],
+    "_isLootable": [],
+    "_disableGamePlayTrigger": [],
+    "_disableInstantRevive": [],
+    "eErrNoHasntEnterFieldPermision": [
+      {
+        "rva": "0x5efbd40",
+        "section": ".reloc"
+      }
+    ],
+    "BossRushField": [],
+    "RematchField": [],
+    "RoguelikeField": []
+  }
+}

@@ -1,0 +1,798 @@
+{
+  "date": "2026-12-11",
+  "project": "Celestial Path",
+  "game_patch": "2.06.1",
+  "file_version": "1.0.0.3850",
+  "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
+  "cdmw_version": "0.12.0-alpha.8",
+  "fieldinfo_base": [
+    {
+      "key": 1,
+      "name": "MainField",
+      "nonzero_fields": {
+        "_key": 1,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14271902824419818496,
+        "_boundaryPositionMax": 5017001189946933248,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967056,
+          4294967152
+        ],
+        "_endSectorIndex": [
+          15,
+          79
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_enableAutoSpawn": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 3,
+      "name": "LobbyField",
+      "nonzero_fields": {
+        "_key": 3,
+        "_staticInfoIndex": 1,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14015764993593704448,
+        "_boundaryPositionMax": 4792392954591444992,
+        "_fixedEntryPosition": "0000000000007a4400000000",
+        "_startSectorIndex": [
+          4294967294,
+          4294967294
+        ],
+        "_endSectorIndex": [
+          1,
+          1
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_readOnly": 1,
+        "_useFixedFieldTime": 1,
+        "_isLootable": 1,
+        "_disableGamePlayTrigger": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 100,
+      "name": "RematchField",
+      "nonzero_fields": {
+        "_key": 100,
+        "_staticInfoIndex": 2,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14271902824419818496,
+        "_boundaryPositionMax": 5017001189946933248,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967056,
+          4294967152
+        ],
+        "_endSectorIndex": [
+          15,
+          79
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_disableGamePlayTrigger": 1,
+        "_disableRegionAlert": 1,
+        "_isInstance": 1,
+        "_isRollbackOnExit": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 200,
+      "name": "RoguelikeField",
+      "nonzero_fields": {
+        "_key": 200,
+        "_staticInfoIndex": 3,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14271902824419818496,
+        "_boundaryPositionMax": 5017001189946933248,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967056,
+          4294967152
+        ],
+        "_endSectorIndex": [
+          15,
+          79
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isLootable": 1,
+        "_disableGamePlayTrigger": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 10,
+      "name": "MainField_UIMap_Texture",
+      "nonzero_fields": {
+        "_key": 10,
+        "_staticInfoIndex": 4,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14271902824419818496,
+        "_boundaryPositionMax": 5017001189946933248,
+        "_uiMapTextureStart": 5044031585986805760,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_uiMapTextureSize": 1190133760,
+        "_startSectorIndex": [
+          4294967056,
+          4294967152
+        ],
+        "_endSectorIndex": [
+          15,
+          79
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 99999,
+      "name": "MainField_UIMap",
+      "nonzero_fields": {
+        "_key": 99999,
+        "_staticInfoIndex": 5,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14257974211117094912,
+        "_boundaryPositionMax": 5007545392095772672,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967087,
+          4294967184
+        ],
+        "_endSectorIndex": [
+          4294967279,
+          63
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 2,
+      "name": "MainField_Multi",
+      "nonzero_fields": {
+        "_key": 2,
+        "_staticInfoIndex": 6,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14311384087952900096,
+        "_boundaryPositionMax": 5094609118717296640,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294966983,
+          4294966983
+        ],
+        "_endSectorIndex": [
+          312,
+          359
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_enableAutoSpawn": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 1000,
+      "name": "ImageField",
+      "nonzero_fields": {
+        "_key": 1000,
+        "_staticInfoIndex": 7,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 5017181967293392918,
+        "_boundaryPositionMax": 5018211307745367038,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967163,
+          80
+        ],
+        "_endSectorIndex": [
+          4294967165,
+          82
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    }
+  ],
+  "fieldinfo_dlc_01": [
+    {
+      "key": 1,
+      "name": "MainField",
+      "nonzero_fields": {
+        "_key": 1,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14307936019487391744,
+        "_boundaryPositionMax": 5017009986068283392,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967007,
+          4294967007
+        ],
+        "_endSectorIndex": [
+          176,
+          80
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_enableAutoSpawn": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 100,
+      "name": "RematchField",
+      "nonzero_fields": {
+        "_key": 100,
+        "_staticInfoIndex": 2,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14307936019487391744,
+        "_boundaryPositionMax": 5017009986068283392,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967007,
+          4294967007
+        ],
+        "_endSectorIndex": [
+          176,
+          80
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_disableGamePlayTrigger": 1,
+        "_disableRegionAlert": 1,
+        "_isInstance": 1,
+        "_isRollbackOnExit": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 200,
+      "name": "RoguelikeField",
+      "nonzero_fields": {
+        "_key": 200,
+        "_staticInfoIndex": 3,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14307936019487391744,
+        "_boundaryPositionMax": 5017009986068283392,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967007,
+          4294967007
+        ],
+        "_endSectorIndex": [
+          176,
+          80
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isLootable": 1,
+        "_disableGamePlayTrigger": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 300,
+      "name": "BossRushField",
+      "nonzero_fields": {
+        "_key": 300,
+        "_staticInfoIndex": 4,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14307936019487391744,
+        "_boundaryPositionMax": 5017009986068283392,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967007,
+          4294967007
+        ],
+        "_endSectorIndex": [
+          176,
+          80
+        ],
+        "_regionBitmapPositionInfo": 1000001,
+        "_natureRegionBitmapPositionInfo": 1000002,
+        "_crimeRegionBitmapPositionInfo": 1000003,
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 2,
+        "_disableRegionAlert": 1,
+        "_isInstance": 1,
+        "_disableInstantRevive": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 10,
+      "name": "MainField_UIMap_Texture",
+      "nonzero_fields": {
+        "_key": 10,
+        "_staticInfoIndex": 5,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14307936019487391744,
+        "_boundaryPositionMax": 5017009986068283392,
+        "_uiMapTextureStart": 5044031585986805760,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_uiMapTextureSize": 1190133760,
+        "_startSectorIndex": [
+          4294967007,
+          4294967007
+        ],
+        "_endSectorIndex": [
+          176,
+          80
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 99999,
+      "name": "MainField_UIMap",
+      "nonzero_fields": {
+        "_key": 99999,
+        "_staticInfoIndex": 6,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14257974211117094912,
+        "_boundaryPositionMax": 5007545392095772672,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967087,
+          4294967184
+        ],
+        "_endSectorIndex": [
+          4294967279,
+          63
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 2,
+      "name": "MainField_Multi",
+      "nonzero_fields": {
+        "_key": 2,
+        "_staticInfoIndex": 7,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14311384087952900096,
+        "_boundaryPositionMax": 5094609118717296640,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294966983,
+          4294966983
+        ],
+        "_endSectorIndex": [
+          312,
+          359
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_enableAutoSpawn": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    },
+    {
+      "key": 1000,
+      "name": "ImageField",
+      "nonzero_fields": {
+        "_key": 1000,
+        "_staticInfoIndex": 8,
+        "_levelName": 83284077,
+        "_boundaryPositionMin": 14276406424047188992,
+        "_boundaryPositionMax": 5017001189946933248,
+        "_fixedEntryPosition": "000000000000000000000000",
+        "_startSectorIndex": [
+          4294967056,
+          4294967136
+        ],
+        "_endSectorIndex": [
+          15,
+          79
+        ],
+        "_fixedFieldTime": 31,
+        "_gameBlanceType": 3,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_maxPlayerCount": 1,
+        "_fieldRegistType": 1,
+        "_addFieldStyle": 1
+      }
+    }
+  ],
+  "hub_and_lore_keys_2_06_1": {
+    "regions_abyss_and_trials": [
+      {
+        "key": 48006,
+        "name": "Region_Node_Crim_Antumbra_Temple"
+      },
+      {
+        "key": 52001,
+        "name": "Region_Node_Abyssone_0001"
+      },
+      {
+        "key": 52002,
+        "name": "Region_Node_Abyssone_0002"
+      },
+      {
+        "key": 52004,
+        "name": "Region_Node_Abyssone_GardenofTrials"
+      },
+      {
+        "key": 52005,
+        "name": "Region_Node_Abyssone_GardenofTrials_Arena"
+      },
+      {
+        "key": 52009,
+        "name": "Region_Node_Abyssone_0009"
+      },
+      {
+        "key": 52013,
+        "name": "Region_Node_Abyssone_0013"
+      },
+      {
+        "key": 52036,
+        "name": "Region_Node_Abyssone_0036"
+      },
+      {
+        "key": 52055,
+        "name": "Region_Node_Abyssone_0055"
+      },
+      {
+        "key": 52089,
+        "name": "Region_Node_Abyssone_0089"
+      },
+      {
+        "key": 52113,
+        "name": "Region_Node_Abyssone_0113"
+      },
+      {
+        "key": 52121,
+        "name": "Region_Node_Abyssone_0121"
+      },
+      {
+        "key": 52144,
+        "name": "Region_Node_Abyssone_0144"
+      },
+      {
+        "key": 52158,
+        "name": "Region_Node_Abyssone_0158"
+      },
+      {
+        "key": 52200,
+        "name": "Region_Node_Abyssone_0200"
+      },
+      {
+        "key": 52201,
+        "name": "Region_Node_Abyssone_0201"
+      },
+      {
+        "key": 52301,
+        "name": "Region_Node_Abyssone_End_0001"
+      },
+      {
+        "key": 52305,
+        "name": "Region_Node_Abyssone_End_0005"
+      },
+      {
+        "key": 52310,
+        "name": "Region_Node_Abyssone_End_0006"
+      }
+    ],
+    "minigame_bossrush_dlc_01": [
+      {
+        "key": 16985,
+        "name": "BossRush_SpearMan"
+      },
+      {
+        "key": 16986,
+        "name": "BossRush_Ranged"
+      },
+      {
+        "key": 16987,
+        "name": "BossRush_AIMarni"
+      },
+      {
+        "key": 16988,
+        "name": "BossRush_Troll"
+      },
+      {
+        "key": 16989,
+        "name": "BossRush_GiantShield"
+      },
+      {
+        "key": 16990,
+        "name": "BossRush_Goblin"
+      },
+      {
+        "key": 16991,
+        "name": "BossRush_Beast"
+      },
+      {
+        "key": 16992,
+        "name": "BossRush_Awakening"
+      },
+      {
+        "key": 16993,
+        "name": "BossRush_Shadow"
+      },
+      {
+        "key": 16994,
+        "name": "BossRush_Death"
+      }
+    ],
+    "quests_umbra_and_bossrush_dlc_01": [
+      {
+        "key": 1000323,
+        "name": "Quest_Faction_Antumbra_Sanctum_All"
+      },
+      {
+        "key": 1000411,
+        "name": "Quest_Faction_Antumbra_Sanctum_Block"
+      },
+      {
+        "key": 1000726,
+        "name": "Quest_Caliburn_Boss_MyurdinUmbra"
+      },
+      {
+        "key": 1000764,
+        "name": "Contents_BossRush"
+      },
+      {
+        "key": 1001026,
+        "name": "Quest_BossRush_Guide"
+      },
+      {
+        "key": 1001247,
+        "name": "Contents_BossRush_Complete"
+      }
+    ],
+    "characters_key_npcs_dlc_01": [
+      {
+        "key": 3474,
+        "name": "NHM_Unique_Alustin_3474"
+      },
+      {
+        "key": 6622,
+        "name": "NHW_WhiteCrow_Witch_6622"
+      },
+      {
+        "key": 1000285,
+        "name": "WhiteCrow_Witch_Drone_Umbra"
+      },
+      {
+        "key": 1000511,
+        "name": "Animal_WhiteCrow_Wild_1"
+      },
+      {
+        "key": 1001395,
+        "name": "Animal_WhiteCrow_Wild"
+      },
+      {
+        "key": 1001620,
+        "name": "Docking_WhiteCrow"
+      }
+    ],
+    "gimmick_gate_alustin": [
+      {
+        "key": 3250432531,
+        "name": "qa_teleport_alustin"
+      }
+    ]
+  },
+  "leveldata_highlights": {
+    "base_abyss_umbra_count": 39,
+    "base_notable_levels": [
+      "leveldata/bin__/rootlevel/abyss.palevel",
+      "leveldata/bin__/rootlevel/abyss_module_01.palevel",
+      "leveldata/bin__/rootlevel/abyss_umbra.palevel",
+      "leveldata/bin__/rootlevel/abyssisland_alustin.palevel",
+      "leveldata/bin__/rootlevel/abyssisland_umbra_0002_phase00_00.palevel",
+      "leveldata/bin__/rootlevel/bossrematch_abyss.palevel",
+      "leveldata/bin__/world_region_01/10_spot-abyss.palevel"
+    ],
+    "dlc_01_bossrush_rematch_levels": [
+      "leveldata/bin__/rootlevel/abyss_bossrush_0002_phase00_00.palevel",
+      "leveldata/bin__/rootlevel/abyss_bossrush_0002_phase00_00_actionpoint.palevel",
+      "leveldata/bin__/rootlevel/abyss_bossrush_gate_0001_phase00_00.palevel",
+      "leveldata/bin__/rootlevel/bossrematch_dlc01.palevel",
+      "leveldata/bin__/rootlevel/bossrush_dlc01.palevel"
+    ]
+  },
+  "troc_handlers_of_interest": [
+    "TrocTrMoveFieldCheatReq",
+    "TrocTrMovePlayerByCheatReq",
+    "TrocTrMoveFieldAck",
+    "TrocTrReadyBossRushReq",
+    "TrocTrReadyBossRushAck",
+    "TrocTrSetBossRematchLevelReq",
+    "TrocTrSpawnCharacterCheatReq",
+    "TrocTrSpawnMiniGameCharacterReq",
+    "TrocTrUnspawnMiniGameCharacterReq",
+    "TrocTrVaryStatCheatReq",
+    "TrocTrSpawnItemToGroundByCheatReq",
+    "TrocTrCreateItemFromTrItemValueCheatReq",
+    "TrocTrKillCheatReq",
+    "TrocTrReloadStageStartReq",
+    "TrocTrNotifyHandleDeadAck",
+    "TrocTrRemoveActorAck",
+    "TrocTrDoTeleportAck"
+  ],
+  "cdal_0_8_0_3850_anchors": {
+    "182": {
+      "name": "ClientTransformSyncActorComponent::EnterFieldSuccess",
+      "status": "resolved"
+    },
+    "314": {
+      "name": "CommonStatusActorComponent::BaseFaction",
+      "offset": "0x36C",
+      "status": "resolved"
+    },
+    "318": {
+      "name": "ServerTransformSyncActorComponent::TeleportWithDescriptor",
+      "status": "resolved"
+    },
+    "341": {
+      "name": "ServerRequest::ExecuteQueuedEvent",
+      "rva_3850": "0x2B38C30",
+      "status": "verified_in_bountyhunt_gates"
+    },
+    "347": {
+      "name": "TrocTrVaryStatCheatReq::Receive",
+      "status": "resolved"
+    },
+    "349": {
+      "name": "ServerRequest::DrainSimulationQueue",
+      "rva_3850": "0x2B37550",
+      "status": "verified_in_bountyhunt_gates"
+    },
+    "685": {
+      "name": "ClientRequest::BuildReloadStageStart",
+      "status": "resolved"
+    },
+    "686": {
+      "name": "TrocTrReloadStageStartReq::Receive",
+      "status": "resolved"
+    },
+    "2350": {
+      "name": "RelQuery",
+      "rva_3850": "0x253A660",
+      "status": "verified_in_bountyhunt_static"
+    },
+    "2777": {
+      "name": "pa::TrocTrMoveFieldAck::Slot2_Callee_Read",
+      "rva_3850": "0xB802A6",
+      "status": "resolved"
+    },
+    "2778": {
+      "name": "pa::TrocTrMoveFieldAck::Slot2_Callee_Site",
+      "rva_3850": "0xB8034F",
+      "status": "resolved"
+    },
+    "3038": {
+      "name": "pa::TrocTrMoveActorReq::Slot2",
+      "rva_3850": "0x2D8FCC0",
+      "status": "verified_in_bountyhunt_gates"
+    },
+    "3445": {
+      "name": "pa::TrocTrSpawnCharacterCheatReq::Slot2",
+      "rva_3850": "0x2DE45C0",
+      "status": "verified_in_bountyhunt_gates"
+    },
+    "3752": {
+      "name": "SaveCatalogue::CheckSaveRules",
+      "rva_3850": "0x1AB60C0",
+      "status": "verified_in_bountyhunt_gates"
+    },
+    "4002": {
+      "name": "BossRushPlay::RoundLimitCompare",
+      "rva_3850": "0x1529BB4",
+      "status": "resolved"
+    },
+    "4003": {
+      "name": "MiniGamePhaseData_BossRush_Lose::HandleNamedEvent",
+      "rva_3850": "0x1529D70",
+      "status": "resolved"
+    },
+    "4004": {
+      "name": "MiniGamePhaseData_BossRush_Play::HandleNamedEvent",
+      "rva_3850": "0x1529B30",
+      "status": "resolved"
+    },
+    "4005": {
+      "name": "MiniGamePhaseData_BossRush_Ready::HandleEvent",
+      "rva_3850": "0x1529800",
+      "status": "resolved"
+    },
+    "4006": {
+      "name": "MiniGamePhaseData_BossRush_Ready::PollSpawnReadiness",
+      "rva_3850": "0x1529790",
+      "status": "resolved"
+    },
+    "4007": {
+      "name": "MiniGamePhaseData_BossRush_Reward::HandleEvent",
+      "rva_3850": "0x1529E40",
+      "status": "resolved"
+    },
+    "4369": {
+      "name": "RematchStageDesc::ReadBinary",
+      "rva_3850": "0x181C680",
+      "status": "resolved"
+    }
+  }
+}

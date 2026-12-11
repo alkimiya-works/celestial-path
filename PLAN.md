@@ -1,0 +1,224 @@
+# Celestial Path — Project Plan
+
+A post-game **Path of Exile (PoE)-style mapping endgame mod** for *Crimson Desert*.  
+Using the **Great Library of the Abyss** (Celestial Atlas + Forbidden Chronicles) or the **Garden of Trials** as a Map Device hub—and an official in-game trigger item—the player opens Abyss arenas as well as open-world Pywel fields, strongholds, ruins, and dungeons as **isolated combat instances**, completes combat objectives (monster purges, mutated elites, twisted factions, map bosses), claims rewards, and returns cleanly to `MainField`.
+
+- **Project Name:** **Celestial Path**
+- **Repository:** `alkimiya-works/celestial-path`
+- **Target Game:** *Crimson Desert* **2.06.1** (`CrimsonDesert.exe` `1.0.0.3850`, SHA-256 `08d72c2b...76a4f954`)
+- **Status (2026-12-11):** **Phase 2 (PoC #1) Live-Verified** — next milestone: **Phase 2.5 (PoC #1.5)**
+- **Related Documents:** [README.md](README.md), [AGENTS.md](AGENTS.md), [ACTIVE_WORK.json](ACTIVE_WORK.json), [RESEARCH.md](RESEARCH.md), [reports/spike-2026-12-11.md](reports/spike-2026-12-11.md), [reports/phase1-static-analysis-2026-12-11.md](reports/phase1-static-analysis-2026-12-11.md), [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md)
+
+---
+
+## 1. Lore & Core Identity
+
+### Post-Umbra Endgame Setting
+- **Starting Point:** Immediately following victory over all main-story missions and the final boss, **Umbra**.
+- **Inciting Event:** Although Umbra has fallen, the scars and remnants of the final battle fractured the boundaries between worlds and dimensions. Across both the Abyss and Pywel, **twisted space-time rifts (Celestial Rifts / Forbidden Chronicles)** continuously emerge.
+- **Characters & Motivation:** **White Crow** and **Alustin** enlist the player's help. Before these distorted realities encroach on Pywel itself, the player uses the **Celestial Atlas** and **Forbidden Chronicles** sealed within the **Great Library of the Abyss**—or the rift mechanism at the **Garden of Trials**—to dive directly into each fracture, purge corrupted echoes, and seal the rift.
+- **Twisted Realities ("What-If" Distortions):**
+  - Because these spaces are parallel/simulated chronicle instances mirroring Pywel's geography, combat variations impossible in the main campaign make complete lore sense:
+  - Allied/friendly NPCs and soldiers distorted into hostile factions, abnormally empowered/mutated elites and bosses leading warbands, or out-of-place factions occupying iconic locations (e.g., Abyssal forces holding Hernand Castle).
+
+### Hub Design (Map Device — Phase 1 Verified)
+1. **Primary Hub — Great Library of the Abyss** (`Region_Node_Abyssone_0002`, `52002`, `abyssisland_alustin.palevel`, base game): Directly tied to Alustin (`3474`), White Crow (`6622`), and the Celestial Atlas / Forbidden Chronicles lore.
+2. **Secondary Hub — Garden of Trials** (`Region_Node_Abyssone_GardenofTrials`, `52004`/`52005`, entrance coordinates `[-10661.75, 1801.56, -3881.83]`, `DLC_01`): Located ~520 m away at the same Abyss elevation (`Y ≈ 1800`).
+- **Policy:** Support **dual hubs** (Great Library primary, Garden of Trials secondary) alongside an **official DMM custom trigger item** ("Celestial Astrolabe", verified in Phase 1F) and configurable hotkeys.
+
+### Core Principles
+- **Practical Save-Neutrality:** Removing the mod must never crash or corrupt vanilla saves. Main-world (`MainField`) quests, factions, and knowledge remain untouched. Atlas progression, unlocked nodes, rolled chronicles (maps), and run statistics live in an external profile under `%LOCALAPPDATA%\CelestialPath\`. The standalone DMM trigger item ("Celestial Astrolabe") sets `knowledge_info=0, knowledge_obtain_type=0` so it never binds to quest/knowledge tables and vanishes cleanly on mod uninstall (verified in PoC #1.5).
+- **Instance Isolation:** All mapping combat runs inside engine-native instance fields (`_enableAutoSpawn=0`, `_isSaveEnabled=0`), keeping `MainField` story state, towns, NPCs, and saves completely isolated.
+- **100% Native Terrain & Navmesh Reuse:** Instead of baking new `.palevel` terrain or navmeshes, reuse the engine's shared-`rootlevel` instance fields so Pywel's entire continent—fields, strongholds, ruins, caves, and Abyss arenas—becomes a native tileset pool.
+
+---
+
+## 2. Gameplay Loop (PoE Mapping Architecture)
+
+```text
+[Hub: Great Library of the Abyss / Garden of Trials / Astrolabe Trigger]
+  1) Select a Celestial Atlas Node / Forbidden Chronicle (Map)
+     - Tileset (Abyss arena or open-world Pywel field / stronghold coordinate pool)
+     - Tier (difficulty) + Modifiers (pack density, stat scaling, twisted ally hostility, boss combo, portal limit)
+     - Objective type (e.g., purge N enemies -> spawn map boss / hunt mutated elites / boss rush)
+        |
+        v (Enter instance field: RoguelikeField 200 or BossRushField 300 + target coordinates)
+[Isolated Combat Instance (vanilla auto-spawn & story triggers disabled)]
+  2) Enter & Activate Combat Zone
+     - Spawn monster packs, mutated elites, and twisted hostile NPCs onto valid navmesh points within zone radius
+     - Track combat-zone boundary (out-of-bounds warning / return prompt)
+  3) Complete Objective & Map Boss Encounter
+     - Live kill counter & progress tracking (immediately release dead actors to preserve actor pool)
+     - Spawn map boss (or empowered twisted champion) once primary objective completes
+  4) Claim Clear Rewards & Seal the Rift
+     - Grant rewards (ground loot drop or direct inventory reward) + unlock next Atlas tier / chronicle
+     - Player death consumes a portal attempt; exhausting attempts fails the map and forces safe return
+        |
+        v (Return to saved MainField hub / ReturnFromInstanceField)
+[Return to Hub & Persist External Celestial Atlas Profile]
+```
+
+### Map Building Blocks (Initial -> Expanded)
+- **Tilesets (Map Pool):**
+  - Abyss arenas (`abyssisland_umbra_*`, Garden of Trials Arena, etc.)
+  - Pywel outdoor fields & landmarks (strongholds, desert ruins, snow fortresses, forest ruins, open caves—prioritizing open-access spaces with wide navmeshes and no quest-locked gates)
+- **Objective Types:**
+  - *Purge*: Slay a target count (e.g., 20–30 enemies), then summon and defeat the Map Boss
+  - *Hunt*: Locate and eliminate `N` dispersed mutated elites / commanders
+  - *Twisted Chronicle*: Defeat a distorted force of normally allied/humanoid factions occupying a familiar landmark
+  - *Abyssal Apex*: High-tier empowered single or sequential boss encounters
+- **Map Modifiers (Prefix/Suffix Style):**
+  - Enemy HP / damage scaling (`TrocTrVaryStatCheatReq` / stat modifiers)
+  - Increased pack density & elite ratio
+  - Faction distortion (allied NPCs turned hostile inside the instance)
+  - Portal / death limit (e.g., 3 portals standard / 1 portal hardcore)
+  - Higher risk scales reward quantity and rarity (vanilla rare crafting materials, enhancement stones, silver, gear drop pools)
+
+---
+
+## 3. Technical Architecture & Groundwork Reuse
+
+This project builds on proven 2.06.1 native research (A2 direct-spawn architecture) while adding **cross-field instance transitions, multi-pack objective loops, scoped faction distortion, and a standalone DX12 Atlas UI**.
+
+### A. Reusable 2.06.1 Native Foundation
+| Subsystem | Verified 2.06.1 Path | Celestial Path Usage |
+| --- | --- | --- |
+| Server main loop | `ExecuteQueuedEvent` (CDAL 341, `0x2B38C30`) + 3 guards (`ret 0x2B376B2`, `*(u8*)r9 != 0`, TLS `+0x1FB`) | Safe dispatch window for server-side spawn, removal, stat scaling, and reward calls |
+| Player key & position | `MoveActorReq` (3038, `0x2D8FCC0`) `[sender+0x60]`, `0x1A2C5B0` + `Transform::Get` (`0x3EF900`) | Hub proximity checks, combat-zone boundary checks, return-coordinate capture |
+| Character/boss spawn | `TrocTrSpawnCharacterCheatReq` (3445, `0x2DE45C0`, 58B payload) -> worker `0x3096A00` | Monster packs, elites, map bosses, twisted hostile NPCs |
+| Spawned actor tracking | `ICreateServerActorDesc` vfunc `+0x18` (`0x2B58450`) hook (`r9` = new actor) | Track and clean up only mod-spawned map actors |
+| Loading detection | `LoadingManager::QueueRequest` (`0x8BCE30`) + `CompletionProperty` (`0x736E9C0` `+0x38`) | Detect instance entry/exit completion and save-load resets |
+| Save blocking | `SaveCatalogue::CheckSaveRules` (3752, `0x1AB60C0`) | Dual save protection while outside `MainField(1)` |
+| Faction & hostility | `RelQuery` (2350, `0x253A660`), `BaseFaction` (314, `+0x36C`), `AddHate` (`0x2542EC0`), `SetEngaged` (`0x2542A80`) | Scoped ally-to-hostile distortion for Twisted Chronicles |
+| Kills, stats, despawn, cull | Death `388..390`, `TrocTrVaryStatCheatReq` (347), `RemoveChild` (`0x235FEA0`), per-actor cull distance (`+0x49C`) | Kill counts, map stat scaling, immediate pool reclamation, long-range persistence |
+| Static analysis tooling | CDMW `0.12.0-alpha.8`, Capstone + `pefile`, offline ABI gate verification | Patch-proof signature & gate validation |
+
+### B. Celestial Path Core Systems
+1. **Cross-Field Instance Entry & Exit (Phase 1A Decoded -> Phase 2 PoC #1 Live-Verified):**
+   - `TrocTrMoveFieldCheatReq` / `MovePlayerByCheatReq` are shipping NO-OP stubs in 2.06.1.
+   - Real entry uses **`TrocTrReloadStageStartReq`** (`0x2E97050`, 53B wire payload -> worker `0x2C89170` -> `ServerTransformSyncActorComponent::MoveField` `0x3019440`, client builder `0xDC5560`) combined with a single-shot cross-field promotion hook on `MoveField (0x3019440)` that upgrades same-field reload flags `(0,1,1) reason=2` to native cross-field transfer `(1,0,0) reason=0`.
+   - Core stability guards proven in PoC #1 (`0.1.3-poc1`): `SendActorAppear (0x2F43AC0)` 32KB OOM circuit breaker + `SceneActor::LookupCompByType (0x5764A0)` NULL-owner coexistence guard.
+   - **`RoguelikeField (200)`** is selected as the primary general mapping field (`_isLootable=1`, `_disableGamePlayTrigger=1`, `_enableAutoSpawn=0`, `_isSaveEnabled=0`, `_isRollbackOnExit=0`); **`BossRushField (300)`** serves as the hardcore/boss trial option (`_isInstance=1`, `_disableInstantRevive=1`).
+2. **Multi-Pack Spawning & Child-Actor Pool Management (Phase 1D LIVE -> PoC #2):**
+   - `TrocTrSpawnMiniGameCharacterReq` (`0x2DF8200`) and `Unspawn` (`0x2DF87F0`) are both LIVE in 2.06.1. PoC #2 will benchmark `TrocTrSpawnCharacterCheatReq` child-actor pool limits against `SpawnMiniGameCharacterReq`.
+3. **Reward Pipeline (Ground Drop vs Direct Inventory, Phase 1D LIVE):**
+   - Both `TrocTrSpawnItemToGroundByCheatReq` (`0x2E339F0`) and `TrocTrCreateItemFromTrItemValueCheatReq` (`0x2E337C0`) are LIVE. PoC #2 will verify ground loot pickup on `RoguelikeField(200)` (`_isLootable=1`) vs direct inventory fallback on `BossRushField(300)` (`_isLootable=0`).
+4. **Hub, In-Game Item Trigger & Custom Overlay UI (Phase 1F Locked -> PoC #1.5):**
+   - Official DMM custom trigger item ("Celestial Astrolabe", cloning `itemuseinfo 1009309` non-consumed `OpenUI`, `knowledge_info=0`) paired with `TrocTrProcessUseItemOpenUIAck (0xD8B9F0)` / `TrocTrUseItemReq (0x2E35610, +0x0C = itemKey)` hooks (hub proximity & hotkeys also supported).
+   - **UI Backend:** **Standalone DX12 `Present`/SwapChain hook + Dear ImGui + custom DX12 SRV high-resolution star-chart textures + `ImDrawList`** (`BSX.Overlay.UI/1` rejected due to 11 basic form widgets, 32-widget cap, and zero custom texture/canvas support).
+
+---
+
+## 4. Phased Roadmap
+
+Each phase closes only after **offline static/build verification -> user approval -> live in-game confirmation**.
+
+### Phase 0 — Concept & 2.06.1 Baseline Spike (Completed 2026-12-11, Offline)
+- Locked project name (**Celestial Path**), Post-Umbra lore, hub candidates, and PoE mapping loop.
+- Extracted `fieldinfo` / `fieldinfo.dlc_01`, `Troc` anchors, hub regions/levels, and reusable foundation map.
+- Artifacts: [data/2.06.1/baseline_2026-12-11.json](data/2.06.1/baseline_2026-12-11.json), [reports/spike-2026-12-11.md](reports/spike-2026-12-11.md)
+
+### Phase 1 — Core Engine Static Analysis 1A–1F (Completed 2026-12-11, Offline)
+- **1A:** Confirmed cheat move handlers are stubs; decoded live `TrocTrReloadStageStartReq` (`0x2E97050` -> `0x2C89170` -> `0x3019440`, 53B) and `ReturnFromInstanceField` (`0x7562A0`).
+- **1B:** Confirmed `LoadingManager` `[FieldInfo+0x0A]` same-`rootlevel` fast path and `ReturnFromInstanceField` `[FieldInfo+0x7A]` (`_isRollbackOnExit`) branch.
+- **1C:** Selected Great Library (`52002`, base game) as primary hub and Garden of Trials (`52004`/`52005`, `[-10661.75, 1801.56, -3881.83]`, DLC_01) as secondary hub.
+- **1D:** Confirmed ground loot (`0x2E339F0`), direct reward (`0x2E337C0`), minigame spawn/unspawn (`0x2DF8200`/`0x2DF87F0`), stat scaling (`0x2DE52B0`), and kill (`0x2DE5670`) are LIVE; scoped `RelQuery (0x253A660)` hostility plan.
+- **1E:** Identified Umbra completion keys: quest `1000726`, knowledge `1000562` / `1001079`.
+- **1F:** Decoded native `ItemUseAction_OpenUI` (`itemuseinfo 1009309`, `tag=0x11`, non-consumed) + `0xD8B9F0` / `0x2E35610` / `0xB46390` hooks and evaluated overlay backends.
+- Artifacts: [reports/phase1-static-analysis-2026-12-11.md](reports/phase1-static-analysis-2026-12-11.md), [data/2.06.1/phase1_findings.json](data/2.06.1/phase1_findings.json), [data/2.06.1/phase1_troc_sites.json](data/2.06.1/phase1_troc_sites.json)
+
+### Phase 2 — PoC #1: Arbitrary Outdoor/Abyss Instance Round-Trip (Live-Verified 2026-12-11)
+- **Goal:** Enter `BossRushField(300)` and `RoguelikeField(200)` from arbitrary Pywel outdoor coordinates, confirm clean terrain/collision/lighting and zero vanilla NPCs, return safely to `MainField(1)` with NPCs/merchants restored and zero save corruption.
+- **Live Result (`0.1.3-poc1`, 104/104 gates, 7 hooks):** Full 4-way outdoor round-trip in Hernand Village (`1 -> 300 -> 1 -> 200 -> 1`) passed with 0 crashes, 0 freezes, 0 error prompts, 0 vanilla NPCs inside instances, merchant trade restored on return, and `NullOwnerGuard (0x5764A0)` cleanly blocking 3 unload-race NULL derefs alongside `CharacterCreator.asi`.
+- Artifacts: [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md), [source/CelestialPath.c](source/CelestialPath.c)
+
+### Phase 2.5 — PoC #1.5: Standalone DX12 Dear ImGui Atlas UI + DMM Trigger Item (Next)
+- **Goal:** Implement a standalone DX12 `Present`/SwapChain hook + Dear ImGui rendering a high-resolution star-chart texture (DX12 SRV) and `ImDrawList` interactive Atlas canvas, triggered via an official DMM custom item ("Celestial Astrolabe", `itemuseinfo 1009309` clone, `knowledge_info=0`) suppressing `SkillTreePanel`.
+- **Exit Criteria:** Using the item from inventory/quickslot opens/closes the Atlas UI without consuming the item, clicking a node launches `Field 200`/`300`, ReShade/DLSS FG/`CrimsonModMenu` coexist cleanly, and removing the DMM item mod loads the save cleanly.
+
+### Phase 3 — PoC #2: Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop
+- **Goal:** Inside `RoguelikeField(200)`, spawn multi-enemy packs (5–10+ actors) plus a twisted-ally faction variant; verify navmesh pathing, combat, kill detection, immediate `RemoveChild` reclamation, boss spawn, and ground loot (`_isLootable=1`) / direct reward delivery. Benchmark child-actor pool limits vs `TrocTrSpawnMiniGameCharacterReq`.
+- **Exit Criteria:** Complete one end-to-end cycle: `pack purge -> boss spawn -> boss kill -> loot claim -> safe hub return`.
+
+### Phase 4 — Alpha MVP: Celestial Path Mapping Loop
+- 5–8 curated, verified map tilesets (Abyss + outdoor fields/strongholds/ruins).
+- Tiers 1–5 + map modifiers (stat multipliers, pack density, twisted ally hostility, portal limits) + 2–3 objective types (Purge / Hunt / Twisted Chronicle).
+- Dual-hub activation (Great Library / Garden of Trials) + Astrolabe item trigger + `%LOCALAPPDATA%\CelestialPath\` external profile persistence.
+- Combat boundary warnings, death/portal consumption, and forced safe return on failure.
+
+### Phase 5 — Expansion & Polish
+- Expanded Celestial Atlas progression tree and 15–20+ curated tilesets/boss pools.
+- Polished UI feedback, localization, lore notices from Alustin and White Crow, and balanced reward tables.
+- Patch-porting automation (gate replay, name-based table key resolution, INI balancing, install/uninstall docs).
+
+---
+
+## 5. Risks & Mitigations
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| High-buff areas bloat `ServerSkillActorComponent` appear packet `>= 32,703 B` | Engine infinite-loop OOM in `0xEC2D304` | Permanent `SendActorAppear (0x2F43AC0)` 32KB circuit breaker + component profiler (verified in PoC #1) |
+| Third-party mod races on detached scene controllers during unload | AV crash at `0x5764BD` | Permanent `SceneActor::LookupCompByType (0x5764A0)` NULL-owner guard (blocked 3 crashes in PoC #1) |
+| Child-actor pool exhaustion during large pack spawns | Silent pack spawn failures | Measure pool limit in PoC #2, wave-spawn per sector, reclaim via `RemoveChild` on death, compare `SpawnMiniGameCharacterReq` |
+| Ally-to-hostile override leaks into `MainField` faction standings | Permanent friendly-NPC hostility / save corruption | Scope `RelQuery (0x253A660)` hook strictly to mod-spawned actor keys inside active instance runs; never mutate vanilla actors or `FactionManager` |
+| Quest-locked gates/bridges in outdoor strongholds under `_disableGamePlayTrigger=1` | Blocked map progression | Curate and live-verify open-access landmarks, courtyards, and Abyss arenas for the tileset pool |
+| Save corruption / Steam Cloud contamination | Broken vanilla save on mod uninstall | `_isSaveEnabled=0` + `CheckSaveRules` dual block, external `%LOCALAPPDATA%\CelestialPath\` profile, `knowledge_info=0` on DMM item, full save backups + test slot |
+| DX12 overlay conflicts with ReShade / RenoDX / DLSS Frame Generation | Flicker or crash on `Present` | Dedicated PoC #1.5 verification with pre-FG swapchain hook ordering and clean `WndProc` input handoff |
+| Game patches shifting RVAs or sequential table keys | Broken hooks or mismatched IDs | Resolve all table keys by name (base + DLC); isolate address/gate header + automated offline gate replay |
+
+---
+
+## 6. Open Questions
+
+| ID | Question | Status / Resolution |
+| --- | --- | --- |
+| CP-Q1 | Exact 2.06.1 packet layout and worker for `TrocTrMoveFieldCheatReq` / `MovePlayerByCheatReq`? | **Resolved (1A):** Both are shipping NO-OP stubs. Real entry is `TrocTrReloadStageStartReq` (`0x2E97050` -> `0x2C89170` -> `MoveField` `0x3019440`, 53B, arbitrary coords when `anchorActorKey=0`). |
+| CP-Q2 | How does `ReturnFromInstanceField` restore state, and what does `_isRollbackOnExit` roll back? | **Resolved (1A/1B):** `0x7562A0` checks `[FieldInfo+0x7A]`; when `0` (`Field 200`/`300`), returns without inventory rollback. |
+| CP-Q3 | Do `BossRushField(300)` and `RoguelikeField(200)` stream arbitrary `MainField` outdoor terrain/collision/lighting cleanly? | **Live-Verified (Phase 2 PoC #1, 2026-12-11):** Both `Field 300` and `Field 200` stream Hernand Village cleanly with zero vanilla NPCs and zero errors. |
+| CP-Q4 | Reuse existing `Field 200`/`300` or add a custom `MappingField` row? | **Decided (Phase 2 PoC #1, 2026-12-11):** Reuse `RoguelikeField(200)` (`_isLootable=1`, `_disableGamePlayTrigger=1`, `_isSaveEnabled=0`, `_enableAutoSpawn=0`) as primary mapping field and `BossRushField(300)` (`_disableInstantRevive=1`) as boss/hardcore option—no custom `fieldinfo` required. |
+| CP-Q5 | Great Library (`52002`) vs Garden of Trials (`52004`) as hub? | **Decided (1C):** Dual hub support—Great Library primary (base game), Garden of Trials secondary (DLC_01). |
+| CP-Q6 | Exact concurrent spawn ceiling of `TrocTrSpawnCharacterCheatReq` vs `TrocTrSpawnMiniGameCharacterReq`? | **LIVE confirmed (1D); live benchmark in Phase 3 (PoC #2).** |
+| CP-Q7 | Scoped `RelQuery` hook vs per-actor `BaseFaction` override for zero `MainField` faction leakage? | **Designed (1D: scoped `RelQuery`); live test in Phase 3 (PoC #2).** |
+| CP-Q8 | Ground loot pickup on `Field 200` (`_isLootable=1`) vs `Field 300` (`_isLootable=0`) with `TrocTrSpawnItemToGroundByCheatReq`? | **Both LIVE confirmed (1D); live test in Phase 3 (PoC #2).** |
+| CP-Q9 | Default gate/bridge/stronghold phase states under `_disableGamePlayTrigger=1`? | **Verify during tileset curation (Phase 3–4).** |
+| CP-Q10 | Player death behavior under `_disableInstantRevive=1` and N-portal retry flow? | **Phase 3–4.** |
+| CP-Q11 | Cleanest Umbra completion check keys? | **Resolved (1E):** Quest `1000726`, Knowledge `1000562` / `1001079` (with INI override toggle). |
+| CP-Q12 | Overlay UI backend compatible with ReShade/RenoDX/DLSS FG? | **Decided (2026-12-11); live test in Phase 2.5 (PoC #1.5):** Standalone DX12 Dear ImGui + DX12 SRV textures + `ImDrawList`. |
+| CP-Q13 | In-game item trigger for custom overlay UI? | **Decided (2026-12-11); live test in Phase 2.5 (PoC #1.5):** Official DMM custom Astrolabe item (`itemuseinfo 1009309` clone, `knowledge_info=0`) + `0xD8B9F0` / `0x2E35610` hooks. |
+
+---
+
+## 7. Decision Log
+
+| Date | Decision | Rationale |
+| --- | --- | --- |
+| 2026-12-11 | Named the project **Celestial Path** in a standalone workspace | Fits PoE homage + Abyss Atlas/rift theme; strictly separated from sibling modding projects. |
+| 2026-12-11 | Anchored lore in **Post-Umbra endgame** (Alustin & White Crow, Great Library Celestial Atlas / Forbidden Chronicles) | Seamlessly extends main-story lore and justifies outdoor instances, twisted allied factions, and mutated encounters. |
+| 2026-12-11 | Adopted **engine-native shared-`rootlevel` instance fields** instead of custom `.palevel` terrain | Native terrain, collision, lighting, and navmesh already exist for both Abyss arenas and all of Pywel. |
+| 2026-12-11 | Replaced stub `MoveFieldCheatReq` with **`TrocTrReloadStageStartReq` (`0x2E97050` -> `0x2C89170` -> `0x3019440`)** + **`ReturnFromInstanceField` (`0x7562A0`)** | 2.06.1 disassembly proved cheat move handlers are NO-OPs, whereas `ReloadStageStartReq` accepts arbitrary `FieldInfoKey` + 40B `Transform` without an arena whitelist. |
+| 2026-12-11 | Adopted **dual hub support** (Great Library `52002` primary, Garden of Trials `52004` secondary) | Great Library ships in base game and fits Alustin/White Crow lore; Garden of Trials sits 520 m away for DLC owners. |
+| 2026-12-11 | Locked **standalone DX12 Dear ImGui + DX12 SRV textures + `ImDrawList`** and **official DMM Astrolabe item (`itemuseinfo 1009309` clone, `knowledge_info=0`)** | `bsx/ui.h` limits `BSX.Overlay.UI/1` to 11 form widgets / 32 max / no textures or canvas. A standalone `knowledge_info=0` DMM item vanishes cleanly on uninstall while delivering native inventory/quickslot immersion. |
+| 2026-12-11 | **PoC #1 Passed Live Verification** — locked `RoguelikeField(200)` as primary mapping field, `BossRushField(300)` as hardcore/boss option, and `MoveField (0x3019440)` promotion + `SendActorAppear (0x2F43AC0)` OOM breaker + `LookupCompByType (0x5764A0)` NULL guard as permanent core | Full `1 -> 300 -> 1 -> 200 -> 1` outdoor round-trip succeeded cleanly in Hernand Village with zero crashes, zero NPC leakage, and restored merchant interaction. |
+| 2026-12-11 | Published repository at `alkimiya-works/celestial-path` under an **English-only repo & Conventional Commits** standard | Standardizes docs, reports, code, commits, PRs, and GitHub Issues for clean long-term maintenance and Orca task integration. |
+
+---
+
+## 8. Progress Tracker
+
+| Phase | Status | Notes |
+| --- | --- | --- |
+| Phase 0 — Concept & 2.06.1 Baseline | **Completed** (2026-12-11) | `data/2.06.1/baseline_2026-12-11.json`, `reports/spike-2026-12-11.md` |
+| Phase 1 — Core Static Analysis (1A–1F) | **Completed** (2026-12-11) | `reports/phase1-static-analysis-2026-12-11.md`, `phase1_findings.json`, `phase1_troc_sites.json` |
+| Phase 2 — PoC #1 Instance Round-Trip | **Live-Verified** (2026-12-11) | `0.1.3-poc1` (104/104 gates, 7 hooks), `1 -> 300 -> 1 -> 200 -> 1` passed, `reports/poc1-live-verification-2026-12-11.md` |
+| Phase 2.5 — PoC #1.5 DX12 ImGui + DMM Item | **Next (Ready)** | High-res star-chart SRV + `ImDrawList` + `1009309` DMM Astrolabe item + ReShade/DLSS FG check |
+| Phase 3 — PoC #2 Packs, Hostility & Loot | Planned | `Field 200` multi-pack spawn, scoped `RelQuery` hostility, kill/boss/loot cycle |
+| Phase 4 — Alpha MVP Mapping Loop | Planned | 5–8 curated tilesets, Tiers 1–5, modifiers, objectives, external profile |
+| Phase 5 — Expansion & Polish | Planned | Full Atlas tree, 15–20+ tilesets, audio/lore polish, patch automation |
+
+---
+
+## 9. Session Handoff Workflow
+
+1. Read `AGENTS.md` -> `ACTIVE_WORK.json` -> `PLAN.md` (Section 8) -> `RESEARCH.md`.
+2. Run offline verification (`source/verify_gates.py` and `source/build.ps1`) before proposing any live test.
+3. Update `ACTIVE_WORK.json`, `PLAN.md` (Sections 6–8), `RESEARCH.md`, and dated reports in `reports/` at the end of every milestone.

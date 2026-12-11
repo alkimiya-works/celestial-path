@@ -1,0 +1,348 @@
+{
+  "generated_at": "2026-12-11",
+  "game_patch": "2.06.1",
+  "file_version": "1.0.0.3850",
+  "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
+  "image_base": "0x140000000",
+  "verification_scope": "offline_static_and_table_analysis_only",
+  "live_game_verified": false,
+  "phase_1a_instance_entry_exit": {
+    "stripped_stubs": [
+      {
+        "name": "TrocTrMoveFieldCheatReq::Slot2",
+        "rva": "0x2de4ce0",
+        "status": "STUB_NOOP",
+        "notes": "Deserializes payload and returns err=0 without calling any worker in shipping 2.06.1."
+      },
+      {
+        "name": "TrocTrMovePlayerByCheatReq::Slot2",
+        "rva": "0x2de58e0",
+        "status": "STUB_NOOP",
+        "notes": "Deserializes payload and returns err=0 without calling any worker in shipping 2.06.1."
+      },
+      {
+        "name": "TrocTrMoveFieldCompleteReq",
+        "rva": "0x2de4fd0",
+        "status": "SXDATA_JUMP_STUB",
+        "notes": "Redirects into .sxdata jump stub."
+      },
+      {
+        "name": "TrocTrMoveFieldOnceTimer",
+        "rva": "0x3088660",
+        "status": "SXDATA_JUMP_STUB",
+        "notes": "Redirects into .sxdata jump stub."
+      }
+    ],
+    "live_entry": {
+      "name": "TrocTrReloadStageStartReq",
+      "cdal_id": 686,
+      "msg_id": "0x8bb",
+      "msg_id_dec": 2235,
+      "receive_rva": "0x2e97050",
+      "server_worker_rva": "0x2c89170",
+      "move_field_rva": "0x3019440",
+      "move_field_symbol": "ServerTransformSyncActorComponent::MoveField",
+      "client_builder_rva": "0xdc5560",
+      "client_builder_cdal_id": 685,
+      "client_callers": [
+        "0x5a0e76",
+        "0x7879cb",
+        "0xc297ad",
+        "0x9dbec27"
+      ],
+      "client_wrapper_rva": "0xc28ba0",
+      "wire_payload_bytes": 53,
+      "wire_layout": [
+        { "offset": 0, "size": 4, "type": "u32", "field": "stageKey", "notes": "0 skips stage lookup" },
+        { "offset": 4, "size": 4, "type": "u32", "field": "targetFieldInfoKey", "notes": "1=MainField, 100=RematchField, 200=RoguelikeField, 300=BossRushField" },
+        { "offset": 8, "size": 4, "type": "u32", "field": "anchorActorKey", "notes": "0 uses Transform directly without anchor lookup" },
+        { "offset": 12, "size": 40, "type": "Transform", "field": "transform", "notes": "float3 pos + quat rot (via 0x16ced10) + float3 scale; copied directly at 0x2c8995d..0x2c89977" },
+        { "offset": 52, "size": 1, "type": "u8", "field": "dismountBool", "notes": "Optionally dismounts player at 0x2c89a5c..0x2c89b01" }
+      ],
+      "arbitrary_coordinate_allowed": true,
+      "notes": "When targetFieldInfoKey != 0 and anchorActorKey == 0, worker 0x2c89170 writes targetFieldInfoKey directly to MoveFieldDesc ([rbp-0x78]) at 0x2c897bc with NO arena or coordinate whitelist, copies the 40B Transform verbatim, and invokes MoveField (0x3019440)."
+    },
+    "live_exit": {
+      "name": "ReturnFromInstanceField",
+      "function_rva": "0x7562a0",
+      "function_end_rva": "0x75699a",
+      "string_rva": "0x5b2c8a0",
+      "rollback_flag_offset_in_fieldinfo": "0x7a",
+      "rollback_helper_rva": "0x756a00",
+      "loading_queue_rva": "0x8bce30",
+      "loading_ctor_rva": "0x8bc910",
+      "loading_stage_word": "0x905",
+      "loading_field_0xcc": 4,
+      "bossrush_counter_offsets": ["[comp+0x168]+0x208", "[comp+0x168]+0x210"],
+      "notes": "Looks up current FieldInfo via FieldInfoManager (0x73f63f8, Find 0x5b1960). If byte [FieldInfo+0x7a] != 0 (_isRollbackOnExit, e.g. RematchField 100), executes rollback/revive transition via 0x756a00. If == 0 (BossRushField 300 or RoguelikeField 200), resets BossRush counters, clears temporary actors, and queues LoadingManager::QueueRequest with 'ReturnFromInstanceField' to return cleanly to MainField without rolling back inventory/rewards."
+    },
+    "loading_manager_same_level_fast_path": {
+      "fieldinfo_manager_global_rva": "0x73f63f8",
+      "fieldinfo_find_rva": "0x5b1960",
+      "level_name_index_offset_in_fieldinfo": "0x0a",
+      "check_sites": ["0x8be5c3..0x8be620", "0x8bf3b2..0x8bf404"],
+      "notes": "Compares word [oldFieldInfo+0x0a] vs word [newFieldInfo+0x0a]. MainField(1), RematchField(100), RoguelikeField(200), and BossRushField(300) all share _levelName = rootlevel (hash 83284077), so full world unload is skipped."
+    },
+    "bossrush_ready": {
+      "name": "TrocTrReadyBossRushReq::Slot2",
+      "rva": "0x2dfa010",
+      "worker_rva": "0x2ce7180",
+      "status": "LIVE"
+    }
+  },
+  "phase_1b_fieldinfo_flags": {
+    "source_table": "dlc/dlc_01/0008/0.pamt :: fieldinfo.dlc_01",
+    "shared_level_name_hash": 83284077,
+    "shared_sector_bounds": { "start": [-289, -289], "end": [176, 80] },
+    "fields": {
+      "1": {
+        "name": "MainField",
+        "_isInstance": 0,
+        "_enableAutoSpawn": 1,
+        "_disableGamePlayTrigger": 0,
+        "_isSaveEnabled": 1,
+        "_isLootable": 1,
+        "_isRollbackOnExit": 0,
+        "_disableInstantRevive": 0
+      },
+      "100": {
+        "name": "RematchField",
+        "_isInstance": 1,
+        "_enableAutoSpawn": 0,
+        "_disableGamePlayTrigger": 1,
+        "_isSaveEnabled": 0,
+        "_isLootable": 0,
+        "_isRollbackOnExit": 1,
+        "_disableInstantRevive": 0
+      },
+      "200": {
+        "name": "RoguelikeField",
+        "_isInstance": 0,
+        "_enableAutoSpawn": 0,
+        "_disableGamePlayTrigger": 1,
+        "_isSaveEnabled": 0,
+        "_isLootable": 1,
+        "_isRollbackOnExit": 0,
+        "_disableInstantRevive": 0
+      },
+      "300": {
+        "name": "BossRushField",
+        "_isInstance": 1,
+        "_enableAutoSpawn": 0,
+        "_disableGamePlayTrigger": 0,
+        "_isSaveEnabled": 0,
+        "_isLootable": 0,
+        "_isRollbackOnExit": 0,
+        "_disableInstantRevive": 1,
+        "_disableRegionAlert": 1,
+        "requires_dlc_01": true
+      }
+    }
+  },
+  "phase_1c_hub_comparison": {
+    "great_library": {
+      "display_name": "Great Library of the Abyss",
+      "region_key": 52002,
+      "region_name": "Region_Node_Abyssone_0002",
+      "knowledge_key": 1000061,
+      "accompany_allow_type": 0,
+      "levels": [
+        "abyssisland_alustin.palevel",
+        "abyssisland_umbra_0002_phase00_00.palevel"
+      ],
+      "npcs": [
+        { "key": 3474, "name": "NHM_Unique_Alustin_3474" },
+        { "key": 6622, "name": "NHW_WhiteCrow_Witch_6622" }
+      ],
+      "reference_gates": [
+        { "key": 3250432531, "name": "qa_teleport_alustin", "field": 1, "pos": [147.87, 240.82, 41.66] },
+        { "name": "abyss_end_0001..0004_back", "field": 1, "pos": [-10257.94, 1820.35, -4209.92] }
+      ],
+      "requires_dlc_01": false
+    },
+    "garden_of_trials": {
+      "display_name": "Garden of Trials",
+      "region_key": 52004,
+      "region_name": "Region_Node_Abyssone_GardenofTrials",
+      "arena_region_key": 52005,
+      "arena_region_name": "Region_Node_Abyssone_GardenofTrials_Arena",
+      "arena_accompany_allow_type": 1,
+      "knowledge_key": 1007021,
+      "knowledge_name": "Knowledge_AbyssRuins_AbyssIsland_BossRush",
+      "entrance_revive_point": {
+        "key": 1001135,
+        "name": "BossRushEntranceRevivePoint",
+        "field": 1,
+        "pos": [-10661.75, 1801.56, -3881.83],
+        "yaw": 0.79
+      },
+      "levels": [
+        "abyss_bossrush_0002_phase00_00.palevel",
+        "abyss_bossrush_gate_0001_phase00_00.palevel",
+        "bossrush_dlc01.palevel"
+      ],
+      "minigame_keys": [16985, 16994],
+      "quest_keys": [1000764, 1001026, 1001247],
+      "requires_dlc_01": true
+    }
+  },
+  "phase_1d_loot_spawn_hostility": {
+    "live_handlers": [
+      {
+        "name": "TrocTrSpawnItemToGroundByCheatReq::Slot2",
+        "rva": "0x2e339f0",
+        "worker_rva": "0x309c9d0",
+        "deserializer_helper_rva": "0x279ac80",
+        "status": "LIVE",
+        "wire_summary": "u32 + u64 + u16 + serialized drop/item struct (0x279ac80)"
+      },
+      {
+        "name": "TrocTrCreateItemFromTrItemValueCheatReq::Slot2",
+        "rva": "0x2e337c0",
+        "worker_rva": "0x309c7f0",
+        "deserializer_helper_rva": "0x27a2e30",
+        "status": "LIVE",
+        "wire_summary": "serialized TrItemValue struct (0x27a2e30)"
+      },
+      {
+        "name": "TrocTrSpawnMiniGameCharacterReq::Slot2",
+        "rva": "0x2df8200",
+        "worker_rva": "0x309af90",
+        "status": "LIVE",
+        "wire_summary": "u8 + u64 + u16 + array<{u32, u32}>"
+      },
+      {
+        "name": "TrocTrUnspawnMiniGameCharacterReq::Slot2",
+        "rva": "0x2df87f0",
+        "worker_rva": "0x309b160",
+        "status": "LIVE",
+        "wire_summary": "u8 + u64 + u16 + array<u32>"
+      },
+      {
+        "name": "TrocTrVaryStatCheatReq::Slot2",
+        "rva": "0x2de52b0",
+        "worker_rva": "0x3097a90",
+        "status": "LIVE",
+        "wire_summary": "u32 + u32 + u8 + u32 + u8 + u8 (15B)"
+      },
+      {
+        "name": "TrocTrKillCheatReq::Slot2",
+        "rva": "0x2de5670",
+        "worker_rva": "0x3098aa0",
+        "status": "LIVE",
+        "wire_summary": "u32 + u32 (8B)"
+      }
+    ],
+    "hostility_override_refs": {
+      "rel_query_rva": "0x253a660",
+      "base_faction_offset": "0x36c",
+      "faction_manager_rva": "0x73f6338",
+      "get_faction_relation_rva": "0x741e90",
+      "add_hate_rva": "0x2542ec0",
+      "set_engaged_rva": "0x2542a80",
+      "actor_combat_controller_rva": "0x2e71b70",
+      "recommended_strategy": "Scope RelQuery (0x253a660) hook strictly to mod-spawned actor keys inside active instance runs so MainField faction standings and persistent save data are never mutated."
+    }
+  },
+  "phase_1e_umbra_postgame_flags": {
+    "quest": { "key": 1000726, "name": "Quest_Caliburn_Boss_MyurdinUmbra" },
+    "knowledge": [
+      { "key": 1000562, "name": "Knowledge_Unique_MyurdinUmbra" },
+      { "key": 1001079, "name": "Knowledge_Umbra_Boss" }
+    ]
+  },
+  "phase_1f_item_use_to_custom_overlay_ui": {
+    "verdict": "CONFIRMED_POSSIBLE",
+    "native_openui_item_use_action": {
+      "table": "0008/0.pamt :: itemuseinfo",
+      "polymorphic_tag": "0x11",
+      "polymorphic_tag_dec": 17,
+      "total_vanilla_rows": 14,
+      "zero_condition_template": {
+        "key": 1009309,
+        "name": "Abyss_Artifact_item_use_0",
+        "payload_bytes": 42,
+        "ui_panel_name": "SkillTreePanel",
+        "ui_flag_byte": "0x0d",
+        "consumes_item": false,
+        "condition_count": 0
+      },
+      "other_vanilla_examples": [
+        { "key": 1009310, "name": "Deactived_Abyss_Artifact_item_use_0", "ui_panel_name": "SkillTreePanel" },
+        { "key": "1007118..1007129", "name": "Marni_Devotee_PlateArmor_Helm_*", "ui_panel_name": "KnowledgePanel2" }
+      ]
+    },
+    "hook_points": [
+      {
+        "name": "TrocTrProcessUseItemOpenUIAck::Slot2",
+        "rva": "0xd8b9f0",
+        "side": "client_ack",
+        "item_use_info_manager_global_rva": "0x73f7a10",
+        "open_ui_callee_rva": "0x769380",
+        "wire_layout": "u32 actorKey ([rbp+0x50]), u32 itemUseInfoKey ([rbp+0x58])",
+        "type_check_rva": "0xd8bc4f",
+        "type_check_value": "0x11",
+        "best_for": "Custom DMM item cloning itemuseinfo 1009309 (Abyss_Artifact_item_use_0). Runs native usability checks, never consumes item, cleanly suppresses SkillTreePanel and opens custom overlay UI."
+      },
+      {
+        "name": "TrocTrUseItemReq::Slot2",
+        "rva": "0x2e35610",
+        "cdal_id": 342,
+        "side": "server_req",
+        "workers": ["0x2f93e50", "0x2f1c1e0"],
+        "wire_payload_bytes": 38,
+        "item_key_payload_offset": "0x0c",
+        "wire_layout": [
+          { "offset": "0x00", "size": 4, "type": "u32", "field": "actorKey" },
+          { "offset": "0x04", "size": 8, "type": "u64", "field": "itemNo" },
+          { "offset": "0x0c", "size": 4, "type": "u32", "field": "itemKey" },
+          { "offset": "0x10", "size": 2, "type": "u16", "field": "slotNo" },
+          { "offset": "0x12", "size": 2, "type": "u16", "field": "whereType" },
+          { "offset": "0x14", "size": 8, "type": "i64", "field": "count" },
+          { "offset": "0x1c", "size": 4, "type": "u32", "field": "param1" },
+          { "offset": "0x20", "size": 1, "type": "u8", "field": "flag1" },
+          { "offset": "0x21", "size": 4, "type": "u32", "field": "param2" },
+          { "offset": "0x25", "size": 1, "type": "u8", "field": "flag2" }
+        ],
+        "cancellation": "Write *errOut = 0 and return errOut without calling original; prevents consumption and default behavior.",
+        "best_for": "Intercepting either a custom DMM item OR a vanilla item (save-neutral mode) before consumption."
+      },
+      {
+        "name": "TrocTrUseItemByItemInfoReq::Slot2",
+        "rva": "0x2e35ff0",
+        "cdal_id": 5154,
+        "side": "server_req",
+        "worker_rva": "0x2f88370",
+        "wire_summary": "u32 actorKey + u32 itemInfoKey + u8 + u32 (13B)"
+      },
+      {
+        "name": "UsableItem::Use",
+        "rva": "0xb46390",
+        "cdal_id": 126,
+        "side": "client_pre_send",
+        "send_req_callee_rva": "0xd6ec40",
+        "best_for": "Client-side pre-send interception before packet dispatch."
+      }
+    ],
+    "overlay_backends": [
+      {
+        "name": "BSX.Overlay.UI/1",
+        "sdk_header": "C:\\CrimsonDesertModding\\Tools\\CDAL\\0.8.0\\sdk\\bsx\\include\\bsx\\ui.h",
+        "limits": "Up to 16 panels, 32 widgets/panel (text, button, checkbox, slider, combo, progress, separator, same_line).",
+        "thread_safety": "Callbacks automatically marshaled onto BSX_EVENT_FRAME via bsx->defer; never executed on DX12 Present thread.",
+        "pros": "Zero DX12 swapchain hook conflicts with ReShade, RenoDX, DLSS Frame Generation; fast to build for PoC/MVP.",
+        "cons": "Requires user to install CDAL + BSX with [Overlay] Enabled=1; retained widget set is simpler than full custom ImGui canvas."
+      },
+      {
+        "name": "Standalone DX12 Present / SwapChain + Dear ImGui",
+        "pros": "Zero dependency on BSX; full visual freedom for custom PoE-style Atlas graph, icons, and drag-and-drop map device slots.",
+        "cons": "Must handle pre-FG swapchain hook ordering and ReShade/RenoDX/Steam overlay compatibility carefully."
+      }
+    ],
+    "save_neutrality_tradeoff": {
+      "custom_dmm_item_option": "Clones iteminfo + itemuseinfo 1009309 via DMM .field.json (same pattern as Camp Happens). Best RPG immersion and quickslot support, but keeping a custom item key inside the player's inventory writes that custom key into the save file until discarded.",
+      "zero_save_footprint_option": "ASI-only trigger via hub proximity/hotkey OR intercepting a vanilla non-consumed item (e.g. Abyss Artifact when inside the Great Library/Garden of Trials or with a toggle) in TrocTrUseItemReq / TrocTrProcessUseItemOpenUIAck, storing Celestial Path map inventory in %LOCALAPPDATA%\\CelestialPath\\.",
+      "recommended_design": "Support strict save-neutral core (Hub/Hotkey + optional vanilla item intercept) AND an optional companion DMM Map Compass item (itemuseinfo 1009309 clone) for players who want an inventory/quickslot item trigger."
+    }
+  }
+}

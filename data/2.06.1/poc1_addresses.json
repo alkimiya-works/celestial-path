@@ -1,0 +1,713 @@
+{
+  "patch": "2.06.1",
+  "file_version": "1.0.0.3850",
+  "sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
+  "sites": [
+    {
+      "name": "FrameLoop.Update",
+      "rva": "0xc6aad0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 2688,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 20 48 89 4c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 e0 48 81 ec 20 01 00",
+      "meaning": "CDAL 217: client main frame loop tick (void(void* this_ptr))"
+    },
+    {
+      "name": "LoadingManager.QueueRequest",
+      "rva": "0x8bce30",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1725,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 70 4c 8b ea 4c",
+      "meaning": "CDAL 39: loading transition queue (void(void* mgr, const uint8_t* req))"
+    },
+    {
+      "name": "SaveCatalogue.CheckSaveRules",
+      "rva": "0x1ab60c0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1455,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 48 89 7c 24 20 48 89 4c 24 08 55 41 54 41 55 41 56 41 57 48 8b ec",
+      "meaning": "CDAL 3752: manual/auto save pre-check"
+    },
+    {
+      "name": "ServerTransformSync.MoveField",
+      "rva": "0x3019440",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 806,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 55 57 41 55 41 56 41 57 48 8d 6c 24 e1 48 81 ec c0 00 00 00 49 8b",
+      "meaning": "Server MoveField staging (void(comp, user, MoveFieldDesc*, xform, u8* reason, u8 f6, u8 f7))"
+    },
+    {
+      "name": "ServerTransformSync.ExecuteCrossField",
+      "rva": "0x301fb70",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 354,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 50 49 8b e8 48 8b fa 48 8b d9 33 f6 48",
+      "meaning": "Server cross-field transfer wrapper around 0x3012FF0 (u32*(comp, u32* err, desc))"
+    },
+    {
+      "name": "ServerField.SendActorAppear",
+      "rva": "0x2f43ac0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 799,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 55 41 54 41 55 41 56 41 57 48 8b ec 48 83 ec 50 4d",
+      "meaning": "Server actor appear packet builder/sender (void(u8 flag, sessions*, actorKeys*))"
+    },
+    {
+      "name": "SceneActor.LookupCompByType",
+      "rva": "0x5764a0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 160,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 41 56 48 83 ec 20 48 8b f9 e8 d3 22 ff ff 48 8b 9f",
+      "meaning": "Component type lookup on scene owner (void*(void* owner)); guards NULL deref during unload"
+    },
+    {
+      "name": "SerializeStream.Ctor",
+      "rva": "0x16cdda0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 211,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 4c 24 08 55 56 57 48 83 ec 20 8b f2 48 8b f9 48 8d 05 83 2b 60 04 48 89 01",
+      "meaning": "Constructs 0x18B serialization stream (void*(void* stream, u32 initCap))"
+    },
+    {
+      "name": "LoadingRequest.Ctor",
+      "rva": "0x8bc910",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 383,
+      "jmp_stub": false,
+      "sig32": "4c 8b dc 49 89 4b 08 48 83 ec 58 48 8d 05 26 7a 81 06 48 89 01 c6 41 08 07 33 d2 48 89 51 10 66",
+      "meaning": "Initializes 0x160-byte LoadingRequest struct"
+    },
+    {
+      "name": "LoadingRequest.Dtor",
+      "rva": "0x52abd0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 355,
+      "jmp_stub": false,
+      "sig32": "48 89 4c 24 08 53 56 57 48 83 ec 60 48 8b f1 48 8d 99 50 01 00 00 48 89 9c 24 88 00 00 00 48 8b",
+      "meaning": "Destroys 0x160-byte LoadingRequest struct"
+    },
+    {
+      "name": "ClientRequest.BuildReloadStageStart",
+      "rva": "0xdc5560",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 633,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 18 89 54 24 10 55 57 41 54 41 56 41 57 48 8d ac 24 a0 80 ff ff b8 60",
+      "meaning": "CDAL 685: sends 53B TrocTrReloadStageStartReq (msgId 0x8BB)"
+    },
+    {
+      "name": "ReturnFromInstanceField",
+      "rva": "0x7562a0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1786,
+      "jmp_stub": false,
+      "sig32": "48 89 4c 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 98 fc ff ff 48 81 ec 68 04 00 00",
+      "meaning": "Native instance-field exit (void(void* comp_0x20))"
+    },
+    {
+      "name": "ClientActorManager.GetSelfPlayer",
+      "rva": "0xa0c5e0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 390,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 18 48 89 54 24 10 55 56 57 41 56 41 57 48 83 ec 50 48 8b da 4c 8b f1 45 33 ff 44 89",
+      "meaning": "Acquires 0x20B lease on ClientPlayerActor"
+    },
+    {
+      "name": "ClientPlayer.GetUserActor",
+      "rva": "0x1a36340",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 60,
+      "jmp_stub": false,
+      "sig32": "48 89 54 24 10 53 48 83 ec 30 48 8b da c7 44 24 20 00 00 00 00 48 8b 41 68 48 8b 88 a0 01 00 00",
+      "meaning": "Acquires 0x30B lease on ClientUserActor (unlock via [lease+0x28]->vt[0x148/8])"
+    },
+    {
+      "name": "FieldInfoManager.Find",
+      "rva": "0x5b1960",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 327,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 30 8b ea 48 8b f1 3b 51 20 0f 83 0e 01",
+      "meaning": "Looks up FieldInfo* by u16 fieldInfoIndex"
+    },
+    {
+      "name": "SpawnTransform.FromPacket",
+      "rva": "0x1a2c5b0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 632,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 81 ec 10 01 00 00 49 8b f8 4c 8b f2 48 8b f1 80 7a",
+      "meaning": "Reads world Transform snapshot for actorKey (supports both client & server realm)"
+    },
+    {
+      "name": "Transform.Get",
+      "rva": "0x3ef900",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 207,
+      "jmp_stub": false,
+      "sig32": "40 53 48 81 ec 80 00 00 00 c5 fc 10 01 8b 41 28 48 8b da c5 f8 29 74 24 70 c5 fb 10 71 20 48 8d",
+      "meaning": "Decodes Transform snapshot into 40B {scale[3], quat[4], pos[3]}"
+    },
+    {
+      "name": "ClientActorScope.Release",
+      "rva": "0x16e3a50",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 156,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 57 48 83 ec 20 48 8b f1 80 79 10 00 74 74 48 8b 79 08 80 79 11 00",
+      "meaning": "Releases ActorScope lease after resetting vptr to ScopeAttacherBase"
+    }
+  ],
+  "globals": [
+    {
+      "name": "WorldSystem.sInstance",
+      "rva": "0x73f0cd0",
+      "source": "CDAL 1: [ptr+0x60]=LoadingManager*, [ptr+0x88]=InstanceReturnSnapshotMgr*"
+    },
+    {
+      "name": "ClientApp.sInstance",
+      "rva": "0x73f0d20",
+      "source": "0x7878A8/0x78794D: [ptr+0x10]=LoadingManager*, [ptr+0x30]=ClientActorManager*"
+    },
+    {
+      "name": "ClientRequest.Framework",
+      "rva": "0x73f0cb0",
+      "source": "CDAL 336: byte [ptr+0x112] must be non-zero for client packet send"
+    },
+    {
+      "name": "RealmContext.Client",
+      "rva": "0x73f1018",
+      "source": "0x1A2C65F: client realm context selected when TLS[0]+0x1FB == 0"
+    },
+    {
+      "name": "RealmContext.Server",
+      "rva": "0x73f1020",
+      "source": "0x1A2C66A: server realm context selected when TLS[0]+0x1FB != 0"
+    },
+    {
+      "name": "ActorRegistry.Client",
+      "rva": "0x73f1038",
+      "source": "0x2F4CF70: client actor registry selected when TLS[0]+0x1FB == 0 ([reg+0x08]=ActorMgr*)"
+    },
+    {
+      "name": "ActorRegistry.Server",
+      "rva": "0x73f1040",
+      "source": "0x2F4CF7C: server actor registry selected when TLS[0]+0x1FB != 0 ([reg+0x08]=ActorMgr*)"
+    },
+    {
+      "name": "FieldInfoManager.sInstance",
+      "rva": "0x73f63f8",
+      "source": "0x787809/0x7562F3: FieldInfoManager* for FieldInfoManager::Find (0x5B1960)"
+    },
+    {
+      "name": "FieldInfo.Empty",
+      "rva": "0x737dcc0",
+      "source": "0x787815/0x7562FF: fallback FieldInfo* when Find returns NULL"
+    },
+    {
+      "name": "LoadingManager.CompletionProperty",
+      "rva": "0x736e9c0",
+      "source": "CDAL 246: bool at +0x38 (CDAL 395); true when world loading is complete"
+    },
+    {
+      "name": "ErrNo.UnsaveableFieldInfo",
+      "rva": "0x735ff98",
+      "source": "u32 error code returned for manual save block"
+    },
+    {
+      "name": "ErrNo.PlayerMoveLoadingStateNoAlert",
+      "rva": "0x737b928",
+      "source": "u32 error code returned for auto save block"
+    },
+    {
+      "name": "ScopeAttacherBase.vtable",
+      "rva": "0x5cd4a00",
+      "source": "CDAL 6061: base scope vptr written before ClientActorScope::Release"
+    }
+  ],
+  "gates": [
+    {
+      "name": "FrameLoop.CallSite",
+      "rva": "0x73a178",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4e 30 e8 4f 09 53 00",
+      "meaning": "mov rcx, [rsi+0x30]; call FrameLoop::Update (1-arg void calling convention)"
+    },
+    {
+      "name": "Reload.ClientAppAndQueue",
+      "rva": "0x787924",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 4d 30 e8 e3 4f 13 00 90 c6 85 f8 00 00 00 01 66 c7 45 48 05 09 c6 85 ef 00 00 00 01 c6 85 fc 00 00 00 04 48 8d 55 30 48 8b 0d cc 93 c6 06 48 8b 49 10 e8 d3 54 13 00",
+      "meaning": "LoadingRequest::ctor + offsets +0x18=0x905/+0xBF=1/+0xC8=1/+0xCC=4 + [ClientApp+0x10] QueueRequest"
+    },
+    {
+      "name": "Reload.BuildCall",
+      "rva": "0x7879c7",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "49 8b 4e 18 e8 90 db 63 00",
+      "meaning": "mov rcx, [r14+0x18]; call ClientRequest::BuildReloadStageStart"
+    },
+    {
+      "name": "Reload.FieldInfoLookup",
+      "rva": "0x7877f6",
+      "len": 42,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 45 a8 48 8b 48 68 48 8b 81 a0 01 00 00 0f b7 50 28 48 8b 0d e8 eb c6 06 e8 4b a1 e2 ff 4c 8b 05 a4 64 bf 06 48 85 c0 4c",
+      "meaning": "[[actor+0x68]+0x1A0]+0x28 -> FieldInfoManager::Find -> [FieldInfo+0] key"
+    },
+    {
+      "name": "Reload.UserSessionVcall",
+      "rva": "0x78784d",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4d c8 48 8b 01 ff 50 48",
+      "meaning": "ClientUserActor vtable +0x48 -> session wrapper"
+    },
+    {
+      "name": "Reload.UserLeaseRelease",
+      "rva": "0x78774f",
+      "len": 44,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 7d d0 00 74 0e 48 8b 4d e8 48 8b 01 ff 90 48 01 00 00 90 48 8d 05 16 70 38 05 48 89 45 c0 4c 89 65 c0 48 8d 4d c0 e8 d5 c2 f5 00",
+      "meaning": "if (valid) [lease+0x28]->vt[+0x148](); vptr=ScopeAttacherBase; Release"
+    },
+    {
+      "name": "BuildReload.MsgIdAndFramework",
+      "rva": "0xdc5710",
+      "len": 34,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "b9 bb 08 00 00 66 89 4d 90 88 45 92 0f b7 45 93 66 83 c0 05 48 8b 0d 85 b5 62 06 80 b9 12 01 00 00 00",
+      "meaning": "msgId 0x8BB + ClientRequest.Framework +0x112 guard"
+    },
+    {
+      "name": "BuildReload.TransformOffsets",
+      "rva": "0xdc5676",
+      "len": 46,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 53 1c 41 b8 0c 00 00 00 48 8d 4c 24 60 4c 3b ce 75 07 e8 e1 8c 90 00 eb 03 41 ff d1 48 8d 53 0c 48 8d 4c 24 60 e8 ee 96 90 00 48 8b",
+      "meaning": "Transform layout: pos=+0x1C (12B), quat=+0x0C (0x16CED90), scale=+0x00 (12B)"
+    },
+    {
+      "name": "ReturnInst.SnapshotRead",
+      "rva": "0x7562c9",
+      "len": 23,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 55 d0 48 8b 0d fc a9 c9 06 48 8b 89 88 00 00 00 e8 80 24 36 01",
+      "meaning": "[WorldSystem+0x88] -> 0x1AB8760"
+    },
+    {
+      "name": "ReturnInst.RollbackOffset",
+      "rva": "0x75630d",
+      "len": 6,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "40 38 71 7a 74 24",
+      "meaning": "cmp byte ptr [rcx+0x7A], sil (_isRollbackOnExit at FieldInfo+0x7A)"
+    },
+    {
+      "name": "ReturnInst.Comp20Call",
+      "rva": "0xe80205",
+      "len": 13,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4b 68 48 8b 49 20 e8 8e 60 8d ff",
+      "meaning": "[[player+0x68]+0x20] -> call ReturnFromInstanceField"
+    },
+    {
+      "name": "Snapshot.PtrOffsetA8",
+      "rva": "0x1ab878f",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 93 a8 00 00 00 48 85 d2",
+      "meaning": "mov rdx, [rbx+0xA8]; test rdx, rdx (InstanceReturnSnapshot ptr)"
+    },
+    {
+      "name": "QueueRequest.StageRead",
+      "rva": "0x8bced6",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 0f b6 45 18 41 88 47 18",
+      "meaning": "LoadingRequest +0x18 is stage byte"
+    },
+    {
+      "name": "RefTransform.RealmSelect",
+      "rva": "0x1a2c64e",
+      "len": 54,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "65 48 8b 04 25 58 00 00 00 48 8b 08 ba fb 01 00 00 48 8b 05 b2 49 9c 05 80 3c 0a 00 48 0f 45 05 ae 49 9c 05 48 8b 48 10 48 8b 01 48 8d 54 24 20 c5 f8 77 ff 50 28",
+      "meaning": "TLS[0]+0x1FB selects Client (0x73F1018) vs Server (0x73F1020) RealmContext"
+    },
+    {
+      "name": "ReloadWorker.MoveFieldCall",
+      "rva": "0x2c89b4b",
+      "len": 15,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 89 a0 01 00 00 c5 f8 77 e8 e6 f8 38 00",
+      "meaning": "mov rcx, [rcx+0x1A0]; vzeroupper; call MoveField (ret 0x2C89B5A)"
+    },
+    {
+      "name": "MoveField.FlagOffsets",
+      "rva": "0x3019492",
+      "len": 32,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 0f b6 40 0c 88 45 b3 41 0f b6 40 0d 88 45 b4 41 0f b6 40 0e 88 45 b5 41 0f b6 40 0f 88 45 b6",
+      "meaning": "MoveFieldDesc +0x0C/+0x0D/+0x0E/+0x0F flag reads in MoveField"
+    },
+    {
+      "name": "MoveFieldConsume.Branch0C",
+      "rva": "0x301f94f",
+      "len": 21,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 7c 24 3c 00 0f 84 9b 00 00 00 4c 8d 44 24 30 e8 0c 02 00 00",
+      "meaning": "MoveFieldDesc +0x0C != 0 branches to ExecuteCrossField (0x301FB70)"
+    },
+    {
+      "name": "CrossField.Call3012FF0",
+      "rva": "0x301fc1c",
+      "len": 18,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 8b 18 05 00 00 4c 8b c5 48 8b d7 e8 c2 33 ff ff",
+      "meaning": "ExecuteCrossField calls [comp+0x518]::TransferField (0x3012FF0)"
+    },
+    {
+      "name": "FieldInfo.IsInstanceOffset",
+      "rva": "0x2c6a1b1",
+      "len": 7,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "0f b6 79 79 40 84 ff",
+      "meaning": "movzx edi, byte ptr [rcx+0x79]; test dil, dil (_isInstance at FieldInfo+0x79)"
+    },
+    {
+      "name": "SendAppear.SerializeAndSend",
+      "rva": "0x2f43c67",
+      "len": 34,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 55 e0 48 8d 4d f0 e8 ac a9 00 00 8b 7d f8 85 ff 74 0e 48 8d 55 f0 48 8d 4d d0 e8 48 a1 00 00 90",
+      "meaning": "SendActorAppear calls BuildAppearPackets (0x2F4E620) then SendAppearBatch (0x2F4DDD0)"
+    },
+    {
+      "name": "ResolveActors.ServerMgrFind",
+      "rva": "0x2f4cf70",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 05 c1 40 4a 04 41 80 3c 24 00 48 0f 45 05 bc 40 4a 04 48 8b 48 08 48 8b 01 44 8b 06 48 8d 55 d8 ff 50 20 90 80 7d e8 00 75 12 4c 89 6d d8 48 8d 4d d8 e8 a7 6a 79 fe",
+      "meaning": "ActorRegistry.Client/Server (0x73F1038/0x73F1040) -> [reg+8]->vt[+0x20] FindActor + Release"
+    },
+    {
+      "name": "Stream.GetSizeOffset",
+      "rva": "0x16cdff0",
+      "len": 8,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 10 8b 40 08 c3",
+      "meaning": "mov rax, [rcx+0x10]; mov eax, [rax+8]; ret (Stream buffer ptr +0x10, size +0x08)"
+    },
+    {
+      "name": "RebuildHead.NullOwnerCall",
+      "rva": "0x867757",
+      "len": 38,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 60 33 f6 48 85 c0 75 04 8b ce eb 0f 48 8b 40 08 48 8d 48 d8 48 85 c0 48 0f 44 ce e8 26 ed d0 ff 48 85 c0",
+      "meaning": "Detached controller passes rcx=0 to 0x5764A0; caller handles NULL return safely"
+    },
+    {
+      "name": "ServerActor.SerializeComps",
+      "rva": "0xba3bd62",
+      "len": 48,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "48 8b 5e 78 8b ae 80 00 00 00 48 c1 e5 04 48 01 dd 48 39 eb 74 1a 66 90 48 8b 0b 48 89 fa 48 8b 01 ff 90 c8 00 00 00 48 83 c3 10 48 39 eb 75 e8",
+      "meaning": "soft (.sxdata): actor+0x78/0x80 component loop calling comp->vt[+0xC8]"
+    },
+    {
+      "name": "SkillComp.SerializeLayout",
+      "rva": "0xd2f6eca",
+      "len": 40,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "49 8b 7f 30 48 8d 54 24 60 4c 89 64 24 30 41 b8 04 00 00 00 48 89 f1 4c 89 6c 24 28 8b 47 0c 89 44 24 60 48 8b 06 ff 50",
+      "meaning": "soft (.sxdata): ServerSkillActorComponent +0x30 hashmap count +0x0C"
+    },
+    {
+      "name": "LoadSlot.QueueRequestCall",
+      "rva": "0x98ec6c7",
+      "len": 14,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "48 8d 54 24 50 48 8b 4b 58 e8 5b 07 fd f6",
+      "meaning": "soft (.sxdata): return address 0x98EC6D5 marks save load"
+    },
+    {
+      "name": "ManualSave.CheckSaveRulesCall",
+      "rva": "0xea45ddf",
+      "len": 12,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "4d 89 f8 48 8d 55 d8 e8 d5 02 07 f3",
+      "meaning": "soft (.sxdata): return address 0xEA45DEB marks manual save"
+    },
+    {
+      "name": "AutoSave.CheckSaveRulesCall",
+      "rva": "0xbd11f84",
+      "len": 19,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "4d 89 e1 4d 89 e8 48 8d 94 24 80 00 00 00 e8 29 41 da f5",
+      "meaning": "soft (.sxdata): return address 0xBD11F97 marks auto save"
+    }
+  ],
+  "offsets": [
+    {
+      "name": "Actor.Key",
+      "value": "0x60"
+    },
+    {
+      "name": "Actor.Components",
+      "value": "0x68"
+    },
+    {
+      "name": "ActorComponents.StatusOrInst",
+      "value": "0x20"
+    },
+    {
+      "name": "ActorComponents.FieldInfo",
+      "value": "0x1a0"
+    },
+    {
+      "name": "FieldComp.FieldInfoIndex",
+      "value": "0x28"
+    },
+    {
+      "name": "FieldInfo.Key",
+      "value": "0x0"
+    },
+    {
+      "name": "FieldInfo.LevelNameIndex",
+      "value": "0xa"
+    },
+    {
+      "name": "FieldInfo.IsInstance",
+      "value": "0x79"
+    },
+    {
+      "name": "FieldInfo.IsRollbackOnExit",
+      "value": "0x7a"
+    },
+    {
+      "name": "MoveFieldDesc.FieldKey",
+      "value": "0x0"
+    },
+    {
+      "name": "MoveFieldDesc.IsCrossField",
+      "value": "0xc"
+    },
+    {
+      "name": "MoveFieldDesc.IsSameFieldReload",
+      "value": "0xd"
+    },
+    {
+      "name": "MoveFieldDesc.ReloadFlag2",
+      "value": "0xe"
+    },
+    {
+      "name": "ClientApp.LoadingManager",
+      "value": "0x10"
+    },
+    {
+      "name": "ClientApp.ClientActorManager",
+      "value": "0x30"
+    },
+    {
+      "name": "WorldSystem.LoadingManager",
+      "value": "0x60"
+    },
+    {
+      "name": "WorldSystem.InstanceSnapshotMgr",
+      "value": "0x88"
+    },
+    {
+      "name": "SnapshotMgr.SnapshotPtr",
+      "value": "0xa8"
+    },
+    {
+      "name": "SessionWrapper.Session",
+      "value": "0x18"
+    },
+    {
+      "name": "Framework.Connected",
+      "value": "0x112"
+    },
+    {
+      "name": "LoadingRequest.Stage",
+      "value": "0x18"
+    },
+    {
+      "name": "LoadingRequest.FlagBF",
+      "value": "0xbf"
+    },
+    {
+      "name": "LoadingRequest.FlagC8",
+      "value": "0xc8"
+    },
+    {
+      "name": "LoadingRequest.FlagCC",
+      "value": "0xcc"
+    },
+    {
+      "name": "LoadingManager.CompletionValue",
+      "value": "0x38"
+    },
+    {
+      "name": "Tls0.RealmIsServer",
+      "value": "0x1fb"
+    },
+    {
+      "name": "Scope.Actor",
+      "value": "0x8"
+    },
+    {
+      "name": "Scope.Valid",
+      "value": "0x10"
+    },
+    {
+      "name": "UserScope.LockOwner",
+      "value": "0x28"
+    },
+    {
+      "name": "ActorRegistry.ActorMgr",
+      "value": "0x8"
+    },
+    {
+      "name": "ServerActor.CompArray",
+      "value": "0x78"
+    },
+    {
+      "name": "ServerActor.CompCount",
+      "value": "0x80"
+    },
+    {
+      "name": "ServerActor.ChildKeyCount",
+      "value": "0xb8"
+    },
+    {
+      "name": "OwnerComp.HiddenComp",
+      "value": "0x130"
+    },
+    {
+      "name": "OwnerHiddenComp.IsHidden",
+      "value": "0x18"
+    },
+    {
+      "name": "Stream.BufferPtr",
+      "value": "0x10"
+    },
+    {
+      "name": "StreamBuf.Size",
+      "value": "0x8"
+    },
+    {
+      "name": "SkillComp.List1Ptr",
+      "value": "0x28"
+    },
+    {
+      "name": "SkillComp.List1Count",
+      "value": "0x10"
+    },
+    {
+      "name": "SkillComp.Map2Ptr",
+      "value": "0x30"
+    },
+    {
+      "name": "SkillComp.Map2Count",
+      "value": "0xc"
+    },
+    {
+      "name": "SkillComp.Map2Entries",
+      "value": "0x20"
+    },
+    {
+      "name": "SkillComp.Map2EntrySubCount",
+      "value": "0x18"
+    },
+    {
+      "name": "SkillComp.List3Count",
+      "value": "0x60"
+    },
+    {
+      "name": "SkillComp.List4Count",
+      "value": "0x88"
+    },
+    {
+      "name": "SkillComp.List5Count",
+      "value": "0x228"
+    }
+  ],
+  "gates_failed": []
+}

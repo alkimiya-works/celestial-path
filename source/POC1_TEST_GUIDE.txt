@@ -1,0 +1,45 @@
+Celestial Path -- PoC #1 v0.1.3 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+====================================================================================
+
+[Changes in 0.1.3-poc1]
+  - Added SceneActor::LookupCompByType (0x5764A0) NULL-owner guard hook:
+    * Prevents access-violation crash at 0x5764BD when third-party mods
+      (e.g. CharacterCreator.asi) invoke 0x867720 -> 0x5764A0(NULL) on a
+      detached controller during field unload.
+  - Added fine-grained ServerSkillActorComponent (compId=30) 5-container profiler:
+    * Logs exact entry counts and byte contributions for S1(+0x28), S2(+0x30),
+      S3(+0x60), S4(+0x88), and S5(+0x220) to diagnose appear-packet bloat.
+  - Retains SendActorAppear (0x2F43AC0) 32KB OOM circuit breaker, MoveField
+    single-shot cross-field promotion, and dual save-blocking outside MainField(1).
+  - Total: 7 verified hooks, 104/104 offline binary gates passed.
+
+[0] Prerequisites (Save Safety)
+  1. Back up %LOCALAPPDATA%\Pearl Abyss\CD\save in full before testing.
+  2. Deploy CelestialPath.asi and CelestialPath.ini (or re-toggle the mod in DMM)
+     while CrimsonDesert.exe is closed.
+  3. Load a dedicated test save slot (never your primary playthrough slot).
+  4. Wait or move outdoors for 2-3 seconds so MAINFIELD_BASELINE is logged.
+
+[1] Hotkeys (while game window is focused: Ctrl + Alt + Number)
+  - Ctrl + Alt + 6 : Log current status (fieldKey, coordinates, appearBlocked, nullGuard)
+  - Ctrl + Alt + 1 : Enter BossRushField (300) at current outdoor coordinates
+  - Ctrl + Alt + 2 : Enter RoguelikeField (200) at current outdoor coordinates
+  - Ctrl + Alt + 3 : Enter BossRushField (300) at Abyss preset (Garden of Trials entrance)
+  - Ctrl + Alt + 4 : Safe return to saved pre-entry MainField (1) coordinates (ReloadStageStart)
+  - Ctrl + Alt + 5 : Test native ReturnFromInstanceField (0x7562A0) exit
+
+[2] Verification Sequence
+  1) Move outdoors for 2-3 seconds, then press Ctrl+Alt+6.
+  2) Press Ctrl+Alt+1 (BossRushField 300 @ current location) -> Ctrl+Alt+6 ->
+     Ctrl+Alt+4 (return to MainField 1):
+     - Confirm clean transition, zero vanilla NPCs inside Field 300, clean
+       return without crashes, and restored NPC/merchant interactions in MainField(1).
+  3) Press Ctrl+Alt+2 (RoguelikeField 200 @ current location) -> Ctrl+Alt+6 ->
+     Ctrl+Alt+4 (return to MainField 1):
+     - Confirm clean terrain/collision/lighting, zero vanilla NPCs, zero error
+       messages, and clean return to MainField(1).
+  4) (Optional) Press Ctrl+Alt+3 (Abyss preset @ Field 300) -> Ctrl+Alt+4.
+
+[3] After Testing
+  - Inspect bin64\CelestialPath.log to verify CrossFieldTransfer errNo=0,
+    appearBlocked=0, NullOwnerGuard counts, and instanceSaveBlock transitions.

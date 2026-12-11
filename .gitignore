@@ -1,0 +1,33 @@
+# Save backups (never commit user saves)
+backups/
+
+# Build artifacts & Zig caches
+build/
+*.asi
+*.dll
+*.exe
+*.lib
+*.exp
+*.obj
+*.o
+*.pdb
+*.ilk
+
+# Runtime logs & crash dumps
+*.log
+*.dmp
+*.mdmp
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
