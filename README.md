@@ -10,7 +10,7 @@ After the final battle against Umbra leaves dimensional fractures across Pywel a
 
 - **Save-Neutral Architecture:** Never mutates `MainField` quests, factions, or vanilla world state. Atlas progression, unlocked nodes, rolled maps, and statistics live in an external profile under `%LOCALAPPDATA%\CelestialPath\`. Instance fields enforce `_isSaveEnabled=0` plus a runtime `SaveCatalogue::CheckSaveRules` hook.
 - **Engine-Native Instance Isolation:** Reuses the game's shared-`rootlevel` instance fields—primarily `RoguelikeField` (`200`, `_isLootable=1`, `_enableAutoSpawn=0`, `_disableGamePlayTrigger=1`, `_isSaveEnabled=0`) and `BossRushField` (`300`, `_isInstance=1`, `_disableInstantRevive=1`)—so full terrain, collision, lighting, and navmesh stream cleanly with zero vanilla NPCs or story triggers.
-- **Clean-Room Native Engineering:** Built in C11 with Zig + MinHook directly against verified `CrimsonDesert.exe` signatures, `.pdata` non-stub checks, and offline ABI code gates (`104/104` checks passing on PoC #1 `0.1.3-poc1`).
+- **Clean-Room Native Engineering:** Built in C11/C++17 with Zig + MinHook + Dear ImGui directly against verified `CrimsonDesert.exe` signatures, `.pdata` non-stub checks, and offline ABI code gates (`123/123` checks passing on PoC #1.5 `0.2.3-poc1.5`).
 
 ---
 
@@ -21,8 +21,8 @@ After the final battle against Umbra leaves dimensional fractures across Pywel a
 | **Phase 0** | Concept & 2.06.1 Baseline Spike | Completed (2026-12-11) |
 | **Phase 1** | Core Engine Static Analysis (1A–1F) | Completed (2026-12-11) |
 | **Phase 2** | PoC #1 — Arbitrary Outdoor/Abyss Instance Round-Trip (`0.1.3-poc1`) | **Live-Verified (2026-12-11)** |
-| **Phase 2.5** | PoC #1.5 — Standalone DX12 Dear ImGui Atlas UI + DMM Custom Trigger Item | **Next** |
-| **Phase 3** | PoC #2 — Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop | Planned |
+| **Phase 2.5** | PoC #1.5 — Standalone DX12 Dear ImGui Atlas UI + DMM Astrolabe Item (`0.2.3-poc1.5`) | **Live-Verified (2026-12-12)** |
+| **Phase 3** | PoC #2 — Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop | **Next** |
 | **Phase 4** | Alpha MVP — Full Mapping Loop (5–8 Tilesets, Tiers 1–5, Modifiers) | Planned |
 | **Phase 5** | Expansion & Polish — Full Celestial Atlas, Audio/Lore Polish, Patch Automation | Planned |
 
@@ -53,7 +53,7 @@ python -I source/verify_gates.py
 powershell -ExecutionPolicy Bypass -File source/build.ps1
 ```
 
-Build outputs are placed under `build/poc1/install/` (deployment files) and `build/poc1/test/` (diagnostic binaries, never deployed).
+Build outputs are placed under `build/poc1_5/install/` (deployment files) and `build/poc1_5/test/` (diagnostic binaries, never deployed).
 
 ---
 
