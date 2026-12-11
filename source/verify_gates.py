@@ -70,7 +70,11 @@ OFFSET_MAP = {
     'OFF_MOVEDESC_IS_SAME_RELOAD': 'MoveFieldDesc.IsSameFieldReload',
     'OFF_MOVEDESC_RELOAD_FLAG2': 'MoveFieldDesc.ReloadFlag2',
     'OFF_CLIENTAPP_LOADING_MGR': 'ClientApp.LoadingManager',
+    'OFF_CLIENTAPP_UIPHASE_MGR': 'ClientApp.UiPhaseManager',
     'OFF_CLIENTAPP_ACTOR_MGR': 'ClientApp.ClientActorManager',
+    'OFF_UIPHASE_CURRENT_PHASE': 'UiPhaseMgr.CurrentPhase',
+    'OFF_UIPHASE_CURRENT_SCREEN': 'UiPhaseMgr.CurrentScreen',
+    'OFF_UIPHASE_SCREEN_FLAGS': 'UiPhaseMgr.ScreenFlags',
     'OFF_WORLDSYS_LOADING_MGR': 'WorldSystem.LoadingManager',
     'OFF_WORLDSYS_SNAPSHOT_MGR': 'WorldSystem.InstanceSnapshotMgr',
     'OFF_SNAPSHOT_MGR_PTR': 'SnapshotMgr.SnapshotPtr',
@@ -145,7 +149,7 @@ def run(sig_override=None):
     for h in ('FrameLoop_Update', 'LoadingManager_QueueRequest', 'SaveCatalogue_CheckSaveRules',
               'ServerTransformSync_MoveField', 'ServerTransformSync_ExecuteCrossField',
               'ServerField_SendActorAppear', 'SceneActor_LookupCompByType',
-              'TrocOpenUIAck_Slot2'):
+              'TrocOpenUIAck_Slot2', 'UiControlManager_GetMenuTimeScale'):
         rva = macros[f'CP_RVA_{h}']
         first = read(rva, 2)
         check(f'hook target {h} starts pdata function, non-stub',

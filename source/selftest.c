@@ -109,6 +109,19 @@ int main(void) {
           "non-8B payload rejected");
     CHECK(!cp_parse_openui_ack_bytes(13u, NULL, 13u, &got_actor, &got_use), "NULL raw buffer rejected");
 
+    /* 9. World pause predicate & UiPhaseManager closable screen filter */
+    CHECK(cp_should_pause_game(true, true, true, 1u), "pauses while Atlas is open in MainField");
+    CHECK(cp_should_pause_game(true, true, true, 200u), "pauses while Atlas is open in RoguelikeField");
+    CHECK(!cp_should_pause_game(false, true, true, 1u), "respects PauseGameWhileOpen=0");
+    CHECK(!cp_should_pause_game(true, false, true, 1u), "does not pause when Atlas is closed");
+    CHECK(!cp_should_pause_game(true, true, false, 1u), "never pauses during loading transitions");
+    CHECK(!cp_should_pause_game(true, true, true, 0u), "never pauses before entering world");
+    CHECK(cp_is_closable_ingame_screen(CP_UISCREEN_MAINMENU), "screen 0x0D (mainmenu/inventory) closable");
+    CHECK(cp_is_closable_ingame_screen(CP_UISCREEN_INGAMEMENU), "screen 0x0E (ingamemenu) closable");
+    CHECK(!cp_is_closable_ingame_screen(0x0Fu), "screen 0x0F (hud-play) never closed");
+    CHECK(!cp_is_closable_ingame_screen(0x11u), "screen 0x11 (hud-play + interaction) never closed");
+    CHECK(!cp_is_closable_ingame_screen(0x00u), "screen 0x00 never closed");
+
     if (failures) {
         fprintf(stderr, "SELFTEST FAILED (%d failures)\n", failures);
         return 1;
