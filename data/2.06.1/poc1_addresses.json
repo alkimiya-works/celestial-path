@@ -92,6 +92,28 @@
       "meaning": "TrocTrProcessUseItemOpenUIAck::Slot2 (u32*(this, u32* err, pkt)): Astrolabe OpenUI trigger"
     },
     {
+      "name": "UiControlManager.GetMenuTimeScale",
+      "rva": "0x3a7a3d0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 273,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 30 48 8b 41 38 c5 f8",
+      "meaning": "CDAL 323: returns target menu timescale float (0.0 pauses world while Atlas is open)"
+    },
+    {
+      "name": "UiPhaseManager.RequestMenu",
+      "rva": "0x769ab0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 360,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 20 56 57 41 56 48 83 ec 30 41 0f b6 f0 0f b6 ea 4c 8b f1 41 b0 01 48",
+      "meaning": "CDAL 620: enqueues UiPhaseManager open/close screen request (void(mgr, u8 screenId, u8 open))"
+    },
+    {
       "name": "SerializeStream.Ctor",
       "rva": "0x16cdda0",
       "use": "C",
@@ -516,6 +538,42 @@
       "meaning": "checks byte [action+0x18]==0x11 (OpenUI) and calls OpenUI (0x769380)"
     },
     {
+      "name": "FrameTimer.MenuTimeScaleCall1",
+      "rva": "0xc69af9",
+      "len": 12,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 49 78 48 8b 09 e8 cb 08 e1 02",
+      "meaning": "FrameTimer::Update first call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScaleCall2",
+      "rva": "0xc69b8c",
+      "len": 15,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 78 48 8b 18 48 8b cb e8 35 08 e1 02",
+      "meaning": "FrameTimer::Update second call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)"
+    },
+    {
+      "name": "UiPhase.RequestMenuCloseCall",
+      "rva": "0x6f900d",
+      "len": 19,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 33 c0 48 8b 0d 09 7d cf 06 48 8b 49 20 e8 90 0a 07 00",
+      "meaning": "xor r8d, r8d; [ClientApp+0x20] -> call UiPhaseManager::RequestMenu(mgr, screenId, 0)"
+    },
+    {
+      "name": "UiPhase.ScreenFlagsScan",
+      "rva": "0x76a6e4",
+      "len": 30,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 33 ff 88 8d 50 01 00 00 0f 1f 00 41 80 7c 1f 41 00 75 0c 41 ff c7 41 83 ff 12 72 ef 41",
+      "meaning": "UiPhaseManager::ProcessTransitions scans 18 active screen flags at [mgr+0x41..+0x52]"
+    },
+    {
       "name": "ServerActor.SerializeComps",
       "rva": "0xba3bd62",
       "len": 48,
@@ -619,8 +677,24 @@
       "value": "0x10"
     },
     {
+      "name": "ClientApp.UiPhaseManager",
+      "value": "0x20"
+    },
+    {
       "name": "ClientApp.ClientActorManager",
       "value": "0x30"
+    },
+    {
+      "name": "UiPhaseMgr.CurrentPhase",
+      "value": "0x30"
+    },
+    {
+      "name": "UiPhaseMgr.CurrentScreen",
+      "value": "0x32"
+    },
+    {
+      "name": "UiPhaseMgr.ScreenFlags",
+      "value": "0x41"
     },
     {
       "name": "WorldSystem.LoadingManager",

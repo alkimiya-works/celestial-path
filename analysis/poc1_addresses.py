@@ -35,6 +35,8 @@ SITES = [
     ('ServerField.SendActorAppear',          0x2F43AC0, 'H', 'Server actor appear packet builder/sender (void(u8 flag, sessions*, actorKeys*))'),
     ('SceneActor.LookupCompByType',          0x05764A0, 'H', 'Component type lookup on scene owner (void*(void* owner)); guards NULL deref during unload'),
     ('TrocOpenUIAck.Slot2',                  0x0D8B9F0, 'H', 'TrocTrProcessUseItemOpenUIAck::Slot2 (u32*(this, u32* err, pkt)): Astrolabe OpenUI trigger'),
+    ('UiControlManager.GetMenuTimeScale',    0x3A7A3D0, 'H', 'CDAL 323: returns target menu timescale float (0.0 pauses world while Atlas is open)'),
+    ('UiPhaseManager.RequestMenu',           0x0769AB0, 'C', 'CDAL 620: enqueues UiPhaseManager open/close screen request (void(mgr, u8 screenId, u8 open))'),
     ('SerializeStream.Ctor',                 0x16CDDA0, 'C', 'Constructs 0x18B serialization stream (void*(void* stream, u32 initCap))'),
     ('LoadingRequest.Ctor',                  0x08BC910, 'C', 'Initializes 0x160-byte LoadingRequest struct'),
     ('LoadingRequest.Dtor',                  0x052ABD0, 'C', 'Destroys 0x160-byte LoadingRequest struct'),
@@ -92,6 +94,10 @@ CODE_GATES = [
     ('OpenUIAck.PacketHeader',        0x0D8BA16, 27, False, 'packet+0x18 raw ptr, raw+0x03 payload len, packet+0x10 total len - 5 == payload len'),
     ('OpenUIAck.ItemUseInfoRead',     0x0D8BB2B, 35, False, 'reads 4B itemUseInfoKey into [rbp+0x58] after 4B actorKey and checks len == 8'),
     ('OpenUIAck.OpenUICall',          0x0D8BC4F, 57, False, 'checks byte [action+0x18]==0x11 (OpenUI) and calls OpenUI (0x769380)'),
+    ('FrameTimer.MenuTimeScaleCall1', 0x0C69AF9, 12, False, 'FrameTimer::Update first call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)'),
+    ('FrameTimer.MenuTimeScaleCall2', 0x0C69B8C, 15, False, 'FrameTimer::Update second call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)'),
+    ('UiPhase.RequestMenuCloseCall',  0x06F900D, 19, False, 'xor r8d, r8d; [ClientApp+0x20] -> call UiPhaseManager::RequestMenu(mgr, screenId, 0)'),
+    ('UiPhase.ScreenFlagsScan',       0x076A6E4, 30, False, 'UiPhaseManager::ProcessTransitions scans 18 active screen flags at [mgr+0x41..+0x52]'),
     ('ServerActor.SerializeComps',    0xBA3BD62, 48, True,  'soft (.sxdata): actor+0x78/0x80 component loop calling comp->vt[+0xC8]'),
     ('SkillComp.SerializeLayout',     0xD2F6ECA, 40, True,  'soft (.sxdata): ServerSkillActorComponent +0x30 hashmap count +0x0C'),
     ('LoadSlot.QueueRequestCall',     0x98EC6C7, 14, True,  'soft (.sxdata): return address 0x98EC6D5 marks save load'),
@@ -114,7 +120,11 @@ OFFSETS = [
     ('MoveFieldDesc.IsSameFieldReload',   0x0D),
     ('MoveFieldDesc.ReloadFlag2',         0x0E),
     ('ClientApp.LoadingManager',          0x10),
+    ('ClientApp.UiPhaseManager',          0x20),
     ('ClientApp.ClientActorManager',      0x30),
+    ('UiPhaseMgr.CurrentPhase',           0x30),
+    ('UiPhaseMgr.CurrentScreen',          0x32),
+    ('UiPhaseMgr.ScreenFlags',            0x41),
     ('WorldSystem.LoadingManager',        0x60),
     ('WorldSystem.InstanceSnapshotMgr',   0x88),
     ('SnapshotMgr.SnapshotPtr',           0xA8),
@@ -229,6 +239,10 @@ def main():
     check_call('SendAppear.BuildPackets',     0x2F43C6F, 0x2F4E620)
     check_call('SendAppear.SendBatch',        0x2F43C83, 0x2F4DDD0)
     check_call('RebuildHead.NullOwnerCall',   0x0867775, 0x05764A0)
+    check_call('FrameTimer.MenuTimeScale1',   0x0C69B00, 0x3A7A3D0)
+    check_call('FrameTimer.MenuTimeScale2',   0x0C69B96, 0x3A7A3D0)
+    check_call('UiPhase.RequestMenuClose1',   0x06F901B, 0x0769AB0)
+    check_call('UiPhase.RequestMenuClose2',   0x08B7CD1, 0x0769AB0)
 
     out_doc = {
         'patch': '2.06.1',

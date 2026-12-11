@@ -1163,13 +1163,14 @@ void draw_celestial_atlas_ui() {
 
         ImGui::Spacing();
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.62f, 0.60f, 0.55f, 1.0f));
-        ImGui::TextWrapped("Tip: Bind Celestial Astrolabe to a quickslot for instant travel without opening Inventory.");
+        ImGui::TextWrapped("Tip: Inventory closes automatically when opening the Atlas via Celestial Astrolabe or launching a rift.");
         ImGui::PopStyleColor();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.45f, 1.0f), "Live Engine Telemetry");
         ImGui::Text("Current Field: %u %s", snap.field_key, snap.in_instance ? "(INSTANCE)" : "(MainField)");
         ImGui::Text("Position: %.1f, %.1f, %.1f", (double)snap.player_pos[0], (double)snap.player_pos[1], (double)snap.player_pos[2]);
+        ImGui::Text("World Pause: %s", snap.pause_while_open ? "ACTIVE (MenuTimeScale=0)" : "Off");
         ImGui::Text("Save Block: %s", (snap.save_block_enabled && snap.in_instance) ? "ACTIVE" : (snap.save_block_enabled ? "Armed" : "Off"));
         ImGui::Text("Saved Return: %s", snap.has_saved_return ? "Captured" : "None yet");
         ImGui::Text("Guards: OOM=%d  NullOwner=%d", snap.appear_blocked, snap.null_owner_guarded);

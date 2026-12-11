@@ -21,6 +21,7 @@ typedef struct CpOverlaySnapshot {
     uint32_t field_key;
     uint32_t in_instance;
     uint32_t save_block_enabled;
+    uint32_t pause_while_open;
     uint32_t has_saved_return;
     float player_pos[3];
     float saved_return_pos[3];
