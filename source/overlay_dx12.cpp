@@ -32,6 +32,10 @@
 #include "imgui_impl_dx12.h"
 #include "overlay_bridge.h"
 
+#ifdef CP_HAS_EMBEDDED_ATLAS_BG
+#include "embedded_atlas_bg.h"
+#endif
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 namespace {
@@ -411,6 +415,74 @@ cleanup:
     return ok;
 }
 
+bool load_image_rgba_wic_memory(const uint8_t *bytes, size_t byte_len, uint8_t **out_rgba, uint32_t *out_w, uint32_t *out_h) {
+    *out_rgba = nullptr;
+    *out_w = 0;
+    *out_h = 0;
+    if (!bytes || byte_len == 0 || byte_len > 64u * 1024u * 1024u) return false;
+
+    HRESULT com_hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    bool should_uninit = (com_hr == S_OK || com_hr == S_FALSE);
+
+    IWICImagingFactory *factory = nullptr;
+    IWICStream *stream = nullptr;
+    IWICBitmapDecoder *decoder = nullptr;
+    IWICBitmapFrameDecode *frame = nullptr;
+    IWICFormatConverter *converter = nullptr;
+    UINT w = 0, h = 0;
+    bool ok = false;
+
+    HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory));
+    if (FAILED(hr) || !factory) goto cleanup;
+
+    hr = factory->CreateStream(&stream);
+    if (FAILED(hr) || !stream) goto cleanup;
+
+    hr = stream->InitializeFromMemory(const_cast<BYTE *>(static_cast<const BYTE *>(bytes)), (DWORD)byte_len);
+    if (FAILED(hr)) goto cleanup;
+
+    hr = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder);
+    if (FAILED(hr) || !decoder) goto cleanup;
+
+    hr = decoder->GetFrame(0, &frame);
+    if (FAILED(hr) || !frame) goto cleanup;
+
+    hr = frame->GetSize(&w, &h);
+    if (FAILED(hr) || w == 0 || h == 0 || w > 8192 || h > 8192) goto cleanup;
+
+    hr = factory->CreateFormatConverter(&converter);
+    if (FAILED(hr) || !converter) goto cleanup;
+
+    hr = converter->Initialize(frame, GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0,
+                               WICBitmapPaletteTypeCustom);
+    if (FAILED(hr)) goto cleanup;
+
+    {
+        SIZE_T stride = (SIZE_T)w * 4u;
+        SIZE_T total = stride * (SIZE_T)h;
+        uint8_t *buf = (uint8_t *)HeapAlloc(GetProcessHeap(), 0, total);
+        if (!buf) goto cleanup;
+        hr = converter->CopyPixels(nullptr, (UINT)stride, (UINT)total, buf);
+        if (FAILED(hr)) {
+            HeapFree(GetProcessHeap(), 0, buf);
+            goto cleanup;
+        }
+        *out_rgba = buf;
+        *out_w = (uint32_t)w;
+        *out_h = (uint32_t)h;
+        ok = true;
+    }
+
+cleanup:
+    if (converter) converter->Release();
+    if (frame) frame->Release();
+    if (decoder) decoder->Release();
+    if (stream) stream->Release();
+    if (factory) factory->Release();
+    if (should_uninit) CoUninitialize();
+    return ok;
+}
+
 bool upload_rgba_texture_dx12(const uint8_t *rgba, uint32_t width, uint32_t height,
                               ID3D12Resource **out_tex,
                               D3D12_CPU_DESCRIPTOR_HANDLE *out_cpu,
@@ -577,15 +649,35 @@ void try_load_atlas_background_texture() {
             if (uploaded) {
                 g_atlas_tex_w = w;
                 g_atlas_tex_h = h;
-                cp_core_log("Overlay DX12: loaded high-res Atlas SRV texture (%ux%u, gpu=0x%llX).",
+                cp_core_log("Overlay DX12: loaded disk Atlas SRV texture (%ux%u, gpu=0x%llX).",
                             w, h, (unsigned long long)g_atlas_tex_gpu.ptr);
                 return;
             }
-            cp_core_log("Overlay DX12: decoded Atlas image (%ux%u) but DX12 SRV upload failed; using procedural fallback.", w, h);
-            return;
+            cp_core_log("Overlay DX12: decoded disk Atlas image (%ux%u) but DX12 SRV upload failed; trying fallback.", w, h);
         }
     }
-    cp_core_log("Overlay DX12: no celestial_atlas_bg.png found next to ASI; using procedural ImDrawList star-chart fallback.");
+
+#ifdef CP_HAS_EMBEDDED_ATLAS_BG
+    {
+        uint8_t *rgba = nullptr;
+        uint32_t w = 0, h = 0;
+        if (load_image_rgba_wic_memory(kEmbeddedAtlasBgPng, kEmbeddedAtlasBgPng_size, &rgba, &w, &h)) {
+            bool uploaded = upload_rgba_texture_dx12(rgba, w, h, &g_atlas_tex, &g_atlas_tex_cpu, &g_atlas_tex_gpu);
+            HeapFree(GetProcessHeap(), 0, rgba);
+            if (uploaded) {
+                g_atlas_tex_w = w;
+                g_atlas_tex_h = h;
+                cp_core_log("Overlay DX12: loaded embedded Atlas SRV texture (%ux%u, %zu B PNG, gpu=0x%llX).",
+                            w, h, kEmbeddedAtlasBgPng_size, (unsigned long long)g_atlas_tex_gpu.ptr);
+                return;
+            }
+            cp_core_log("Overlay DX12: decoded embedded Atlas PNG (%ux%u) but DX12 SRV upload failed.", w, h);
+        } else {
+            cp_core_log("Overlay DX12: WIC failed to decode embedded Atlas PNG.");
+        }
+    }
+#endif
+    cp_core_log("Overlay DX12: using procedural ImDrawList star-chart fallback.");
 }
 
 LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
