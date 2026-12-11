@@ -44,6 +44,9 @@ constexpr uint32_t kMaxBackBuffers = 8;
 constexpr uint32_t kSrvHeapCapacity = 64;
 constexpr float kPi = 3.14159265358979323846f;
 
+typedef BOOL(WINAPI *SetCursorPosFn)(int x, int y);
+typedef BOOL(WINAPI *ClipCursorFn)(const RECT *rect);
+typedef int(WINAPI *ShowCursorFn)(BOOL show);
 typedef HRESULT(STDMETHODCALLTYPE *PresentFn)(IDXGISwapChain *sc, UINT sync_interval, UINT flags);
 typedef HRESULT(STDMETHODCALLTYPE *Present1Fn)(IDXGISwapChain1 *sc, UINT sync_interval, UINT flags,
                                                const DXGI_PRESENT_PARAMETERS *present_params);
@@ -172,7 +175,7 @@ static const AtlasNode kAtlasNodes[] = {
     },
     {
         "garden_apex_300",
-        "Garden of Trials — Apex Rift",
+        "Garden of Trials - Apex Rift",
         "Garden of Trials  |  BossRushField (300)",
         "III",
         "Opens the Garden of Trials entrance inside the BossRush instance shell for high-stakes single-life boss encounters.",
@@ -218,8 +221,12 @@ static Present1Fn g_orig_present1 = nullptr;
 static ResizeBuffersFn g_orig_resize_buffers = nullptr;
 static ResizeBuffers1Fn g_orig_resize_buffers1 = nullptr;
 static ExecuteCommandListsFn g_orig_execute_cmd_lists = nullptr;
+static SetCursorPosFn g_orig_set_cursor_pos = nullptr;
+static ClipCursorFn g_orig_clip_cursor = nullptr;
+static ShowCursorFn g_orig_show_cursor = nullptr;
 static thread_local bool t_in_present = false;
 static thread_local bool t_in_resize = false;
+static float g_ui_scale = 1.0f;
 
 static CRITICAL_SECTION g_render_lock = {};
 static CRITICAL_SECTION g_state_lock = {};
@@ -689,15 +696,24 @@ LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
         }
         ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam);
         switch (msg) {
+        /* Always forward key-up and button-up events to the game so held keys
+         * (e.g. Ctrl lantern hold from Ctrl+Alt+A) never remain stuck after closing. */
+        case WM_KEYUP:
+        case WM_SYSKEYUP:
+        case WM_LBUTTONUP:
+        case WM_RBUTTONUP:
+        case WM_MBUTTONUP:
+        case WM_XBUTTONUP:
+            return CallWindowProcW(g_orig_wndproc, hwnd, msg, wparam, lparam);
         case WM_MOUSEMOVE:
-        case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
-        case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK:
-        case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MBUTTONDBLCLK:
-        case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
+        case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK:
+        case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK:
+        case WM_MBUTTONDOWN: case WM_MBUTTONDBLCLK:
+        case WM_XBUTTONDOWN: case WM_XBUTTONDBLCLK:
         case WM_MOUSEWHEEL:  case WM_MOUSEHWHEEL:
         case WM_INPUT:
-        case WM_KEYDOWN: case WM_KEYUP:
-        case WM_SYSKEYDOWN: case WM_SYSKEYUP:
+        case WM_KEYDOWN:
+        case WM_SYSKEYDOWN:
         case WM_CHAR:
             return 0;
         case WM_SETCURSOR:
@@ -713,8 +729,37 @@ LRESULT CALLBACK hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
     return CallWindowProcW(g_orig_wndproc, hwnd, msg, wparam, lparam);
 }
 
-void apply_celestial_theme() {
+BOOL WINAPI hk_set_cursor_pos(int x, int y) {
+    if (InterlockedCompareExchange(&g_atlas_open, 0, 0) != 0) {
+        return TRUE;
+    }
+    return g_orig_set_cursor_pos(x, y);
+}
+
+BOOL WINAPI hk_clip_cursor(const RECT *rect) {
+    if (InterlockedCompareExchange(&g_atlas_open, 0, 0) != 0 && rect != nullptr) {
+        return g_orig_clip_cursor(nullptr);
+    }
+    return g_orig_clip_cursor(rect);
+}
+
+int WINAPI hk_show_cursor(BOOL show) {
+    if (InterlockedCompareExchange(&g_atlas_open, 0, 0) != 0 && !show) {
+        return 0;
+    }
+    return g_orig_show_cursor(show);
+}
+
+float compute_ui_scale(uint32_t height_px) {
+    float s = (height_px > 0) ? ((float)height_px / 1080.0f) : 1.0f;
+    if (s < 0.85f) s = 0.85f;
+    if (s > 2.40f) s = 2.40f;
+    return s;
+}
+
+void apply_celestial_theme(float scale) {
     ImGuiStyle &s = ImGui::GetStyle();
+    s = ImGuiStyle();
     s.WindowRounding = 6.0f;
     s.ChildRounding = 5.0f;
     s.FrameRounding = 4.0f;
@@ -724,6 +769,7 @@ void apply_celestial_theme() {
     s.FrameBorderSize = 1.0f;
     s.WindowPadding = ImVec2(14.0f, 12.0f);
     s.ItemSpacing = ImVec2(10.0f, 7.0f);
+    s.ScaleAllSizes(scale);
 
     ImVec4 *c = s.Colors;
     c[ImGuiCol_WindowBg]         = ImVec4(0.043f, 0.055f, 0.090f, 0.96f);
@@ -791,7 +837,34 @@ bool init_dx12_imgui(IDXGISwapChain *sc) {
     io.IniFilename = nullptr; /* Keep game folder clean */
     io.LogFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    apply_celestial_theme();
+    g_ui_scale = compute_ui_scale(g_height);
+    apply_celestial_theme(g_ui_scale);
+
+    /* Load crisp Windows TrueType UI font scaled for native display height (1080p..5K2K). */
+    {
+        float font_px = 18.0f * g_ui_scale;
+        if (font_px < 15.0f) font_px = 15.0f;
+        if (font_px > 44.0f) font_px = 44.0f;
+        const char *font_candidates[] = {
+            "C:\\Windows\\Fonts\\segoeui.ttf",
+            "C:\\Windows\\Fonts\\arial.ttf"
+        };
+        bool loaded_ttf = false;
+        for (const char *fp : font_candidates) {
+            if (GetFileAttributesA(fp) != INVALID_FILE_ATTRIBUTES) {
+                ImFont *f = io.Fonts->AddFontFromFileTTF(fp, font_px);
+                if (f) {
+                    loaded_ttf = true;
+                    cp_core_log("Overlay DX12: loaded TTF font %s @ %.1fpx (uiScale=%.2f).",
+                                fp, (double)font_px, (double)g_ui_scale);
+                    break;
+                }
+            }
+        }
+        if (!loaded_ttf) {
+            io.FontGlobalScale = g_ui_scale;
+        }
+    }
 
     if (!ImGui_ImplWin32_Init(g_hwnd)) return false;
 
@@ -869,9 +942,13 @@ void draw_celestial_atlas_ui() {
     ImDrawList *bg_dl = ImGui::GetBackgroundDrawList();
     bg_dl->AddRectFilled(ImVec2(0, 0), disp, IM_COL32(3, 5, 11, 155));
 
-    ImVec2 win_size(disp.x * 0.86f, disp.y * 0.84f);
-    if (win_size.x > 1640.0f) win_size.x = 1640.0f;
-    if (win_size.y > 960.0f) win_size.y = 960.0f;
+    /* Resolution-aware widescreen layout (scales cleanly from 1080p to 4K/5K2K ultrawide). */
+    float sc = g_ui_scale;
+    float win_h = disp.y * 0.86f;
+    float win_w = disp.x * 0.88f;
+    float max_aspect_w = win_h * 1.95f; /* Keep balanced proportions on 21:9 / 32:9 ultrawides */
+    if (win_w > max_aspect_w) win_w = max_aspect_w;
+    ImVec2 win_size(win_w, win_h);
     ImVec2 win_pos((disp.x - win_size.x) * 0.5f, (disp.y - win_size.y) * 0.5f);
 
     ImGui::SetNextWindowPos(win_pos, ImGuiCond_Always);
@@ -887,8 +964,8 @@ void draw_celestial_atlas_ui() {
     /* Header bar */
     ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.45f, 1.0f), "CELESTIAL PATH  //  CELESTIAL ATLAS (PoC #1.5)");
     ImGui::SameLine();
-    ImGui::TextDisabled("  |  Standalone DX12 ImGui + SRV Texture  |  Wheel: Zoom, Right-Drag: Pan, ESC: Close");
-    float close_btn_w = 110.0f;
+    ImGui::TextDisabled("  |  Wheel: Zoom  |  Right-Drag: Pan  |  ESC: Close");
+    float close_btn_w = 128.0f * sc;
     ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - close_btn_w);
     if (ImGui::Button("Close (ESC)", ImVec2(close_btn_w, 0.0f))) {
         InterlockedExchange(&g_atlas_open, 0);
@@ -897,11 +974,13 @@ void draw_celestial_atlas_ui() {
     ImGui::Separator();
 
     ImVec2 avail = ImGui::GetContentRegionAvail();
-    float sidebar_w = (avail.x * 0.28f < 320.0f) ? 320.0f : (avail.x * 0.28f > 420.0f ? 420.0f : avail.x * 0.28f);
-    float canvas_w = avail.x - sidebar_w - 12.0f;
-    if (canvas_w < 300.0f) canvas_w = 300.0f;
+    float sidebar_w = avail.x * 0.27f;
+    if (sidebar_w < 330.0f * sc) sidebar_w = 330.0f * sc;
+    if (sidebar_w > 460.0f * sc) sidebar_w = 460.0f * sc;
+    float canvas_w = avail.x - sidebar_w - 12.0f * sc;
+    if (canvas_w < 300.0f * sc) canvas_w = 300.0f * sc;
 
-    /* ---------------- Left: High-Res SRV Star-Chart Canvas + ImDrawList Constellation Graph ---------------- */
+    /* ---------------- Left: Aspect-Preserving High-Res SRV Star-Chart Canvas + ImDrawList Graph ---------------- */
     ImGui::BeginChild("##AtlasCanvas", ImVec2(canvas_w, avail.y), true,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
@@ -931,16 +1010,31 @@ void draw_celestial_atlas_ui() {
 
         dl->PushClipRect(c_pos, ImVec2(c_pos.x + c_size.x, c_pos.y + c_size.y), true);
 
+        /* Preserve exact native 16:9 texture aspect ratio so astrolabe rings remain perfect circles. */
+        float tex_aspect = (g_atlas_tex_w > 0 && g_atlas_tex_h > 0)
+                               ? ((float)g_atlas_tex_w / (float)g_atlas_tex_h)
+                               : (16.0f / 9.0f);
+        float canvas_aspect = (c_size.y > 1.0f) ? (c_size.x / c_size.y) : tex_aspect;
+        float fit_w = c_size.x;
+        float fit_h = c_size.y;
+        if (canvas_aspect > tex_aspect) {
+            fit_h = c_size.y;
+            fit_w = fit_h * tex_aspect;
+        } else {
+            fit_w = c_size.x;
+            fit_h = fit_w / tex_aspect;
+        }
+
         ImVec2 center(c_pos.x + c_size.x * 0.5f + g_atlas_pan.x, c_pos.y + c_size.y * 0.5f + g_atlas_pan.y);
-        ImVec2 scaled_half(c_size.x * 0.5f * g_atlas_zoom, c_size.y * 0.5f * g_atlas_zoom);
+        ImVec2 scaled_half(fit_w * 0.5f * g_atlas_zoom, fit_h * 0.5f * g_atlas_zoom);
         ImVec2 img_min(center.x - scaled_half.x, center.y - scaled_half.y);
         ImVec2 img_max(center.x + scaled_half.x, center.y + scaled_half.y);
 
+        dl->AddRectFilled(c_pos, ImVec2(c_pos.x + c_size.x, c_pos.y + c_size.y), IM_COL32(6, 8, 15, 255));
         if (g_atlas_tex && g_atlas_tex_gpu.ptr != 0) {
-            dl->AddRectFilled(c_pos, ImVec2(c_pos.x + c_size.x, c_pos.y + c_size.y), IM_COL32(6, 8, 15, 255));
             dl->AddImage((ImTextureID)g_atlas_tex_gpu.ptr, img_min, img_max);
             /* Subtle dark tint to enhance foreground constellation contrast */
-            dl->AddRectFilled(c_pos, ImVec2(c_pos.x + c_size.x, c_pos.y + c_size.y), IM_COL32(6, 8, 16, 45));
+            dl->AddRectFilled(c_pos, ImVec2(c_pos.x + c_size.x, c_pos.y + c_size.y), IM_COL32(6, 8, 16, 40));
         } else {
             draw_procedural_starfield(dl, img_min, ImVec2(scaled_half.x * 2.0f, scaled_half.y * 2.0f), time_s);
         }
@@ -962,8 +1056,8 @@ void draw_celestial_atlas_ui() {
                                          : (active_edge ? IM_COL32(240, 198, 108, 120) : IM_COL32(110, 185, 225, 55));
             ImU32 core_col = locked_edge ? IM_COL32(150, 115, 205, 120)
                                          : (active_edge ? IM_COL32(252, 224, 152, 235) : IM_COL32(170, 212, 235, 150));
-            dl->AddLine(pa, pb, glow_col, active_edge ? 6.0f : 3.5f);
-            dl->AddLine(pa, pb, core_col, active_edge ? 2.2f : 1.3f);
+            dl->AddLine(pa, pb, glow_col, (active_edge ? 6.0f : 3.5f) * sc);
+            dl->AddLine(pa, pb, core_col, (active_edge ? 2.2f : 1.3f) * sc);
         }
 
         /* Interactive Atlas Nodes */
@@ -972,10 +1066,11 @@ void draw_celestial_atlas_ui() {
         for (int i = 0; i < node_count; ++i) {
             const AtlasNode &n = kAtlasNodes[i];
             ImVec2 p = node_screen_pos(n);
-            float base_r = (i == 0 ? 24.0f : 20.0f) * (0.85f + 0.15f * g_atlas_zoom);
+            float base_r = (i == 0 ? 24.0f : 20.0f) * sc * (0.85f + 0.15f * g_atlas_zoom);
             float dx = mouse.x - p.x;
             float dy = mouse.y - p.y;
-            bool is_hov = hovered && (dx * dx + dy * dy) <= (base_r + 10.0f) * (base_r + 10.0f);
+            float hit_r = base_r + 10.0f * sc;
+            bool is_hov = hovered && (dx * dx + dy * dy) <= hit_r * hit_r;
             bool is_sel = (i == g_selected_node);
 
             if (is_hov && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
@@ -987,14 +1082,14 @@ void draw_celestial_atlas_ui() {
 
             float pulse = 0.5f + 0.5f * sinf(time_s * 3.0f + (float)i * 1.1f);
             if (is_sel || is_hov) {
-                dl->AddCircle(p, base_r + 7.0f + pulse * 4.0f,
-                              n.locked ? IM_COL32(174, 128, 224, 140) : IM_COL32(246, 208, 120, 180), 48, 2.2f);
+                dl->AddCircle(p, base_r + (6.0f + pulse * 4.0f) * sc,
+                              n.locked ? IM_COL32(174, 128, 224, 140) : IM_COL32(246, 208, 120, 180), 48, 2.2f * sc);
             }
 
-            dl->AddCircleFilled(p, base_r + 3.0f, IM_COL32(10, 13, 24, 235), 40);
-            dl->AddCircleFilled(p, base_r - 2.0f,
+            dl->AddCircleFilled(p, base_r + 3.0f * sc, IM_COL32(10, 13, 24, 235), 40);
+            dl->AddCircleFilled(p, base_r - 2.0f * sc,
                                 n.locked ? IM_COL32(42, 32, 62, 235) : IM_COL32(18, 26, 44, 240), 40);
-            dl->AddCircle(p, base_r, n.accent_rgba, 40, is_sel ? 3.0f : 2.0f);
+            dl->AddCircle(p, base_r, n.accent_rgba, 40, (is_sel ? 3.0f : 2.0f) * sc);
 
             ImVec2 tsz = ImGui::CalcTextSize(n.tier_roman);
             dl->AddText(ImVec2(p.x - tsz.x * 0.5f, p.y - tsz.y * 0.5f),
@@ -1003,24 +1098,26 @@ void draw_celestial_atlas_ui() {
 
             /* Node title label pill underneath */
             ImVec2 lsz = ImGui::CalcTextSize(n.title);
-            ImVec2 lp(p.x - lsz.x * 0.5f, p.y + base_r + 8.0f);
-            dl->AddRectFilled(ImVec2(lp.x - 7.0f, lp.y - 3.0f),
-                              ImVec2(lp.x + lsz.x + 7.0f, lp.y + lsz.y + 3.0f),
-                              is_sel ? IM_COL32(28, 22, 12, 225) : IM_COL32(8, 11, 20, 205), 4.0f);
-            dl->AddRect(ImVec2(lp.x - 7.0f, lp.y - 3.0f),
-                        ImVec2(lp.x + lsz.x + 7.0f, lp.y + lsz.y + 3.0f),
-                        is_sel ? IM_COL32(236, 194, 108, 210) : IM_COL32(160, 132, 80, 90), 4.0f);
+            ImVec2 lp(p.x - lsz.x * 0.5f, p.y + base_r + 8.0f * sc);
+            float pad_x = 8.0f * sc;
+            float pad_y = 3.5f * sc;
+            dl->AddRectFilled(ImVec2(lp.x - pad_x, lp.y - pad_y),
+                              ImVec2(lp.x + lsz.x + pad_x, lp.y + lsz.y + pad_y),
+                              is_sel ? IM_COL32(28, 22, 12, 230) : IM_COL32(8, 11, 20, 210), 4.0f * sc);
+            dl->AddRect(ImVec2(lp.x - pad_x, lp.y - pad_y),
+                        ImVec2(lp.x + lsz.x + pad_x, lp.y + lsz.y + pad_y),
+                        is_sel ? IM_COL32(236, 194, 108, 210) : IM_COL32(160, 132, 80, 90), 4.0f * sc, 0, sc);
             dl->AddText(lp, is_sel ? IM_COL32(255, 236, 182, 255) : IM_COL32(222, 216, 202, 235), n.title);
         }
 
-        /* Corner view reset chip */
-        ImVec2 badge_p(c_pos.x + 12.0f, c_pos.y + c_size.y - 28.0f);
-        char hud_txt[128];
-        snprintf(hud_txt, sizeof(hud_txt), "Zoom: %.0f%%  |  Texture: %s (%ux%u)",
+        /* Corner view status chip */
+        ImVec2 badge_p(c_pos.x + 12.0f * sc, c_pos.y + c_size.y - 26.0f * sc);
+        char hud_txt[160];
+        snprintf(hud_txt, sizeof(hud_txt), "Zoom: %.0f%%  |  Texture: %s (%ux%u, 16:9 locked)  |  Scale: %.2fx",
                  (double)(g_atlas_zoom * 100.0f),
                  g_atlas_tex ? "DX12 SRV PNG" : "Procedural Fallback",
-                 g_atlas_tex_w, g_atlas_tex_h);
-        dl->AddText(badge_p, IM_COL32(190, 182, 160, 200), hud_txt);
+                 g_atlas_tex_w, g_atlas_tex_h, (double)sc);
+        dl->AddText(badge_p, IM_COL32(190, 182, 160, 210), hud_txt);
 
         dl->PopClipRect();
     }
@@ -1049,30 +1146,34 @@ void draw_celestial_atlas_ui() {
         /* Launch / Return Action Buttons */
         if (sel.locked) {
             ImGui::BeginDisabled();
-            ImGui::Button("LOCKED (Phase 3 / PoC #2)", ImVec2(-1.0f, 38.0f));
+            ImGui::Button("LOCKED (Phase 3 / PoC #2)", ImVec2(-1.0f, 40.0f * sc));
             ImGui::EndDisabled();
         } else {
             const char *cta = (sel.action == CP_UI_ACTION_RETURN_MAIN)
                                   ? "RETURN TO MAINFIELD (1)"
                                   : (sel.target_field_key == 200u ? "OPEN RIFT  (Field 200)" : "OPEN RIFT  (Field 300)");
-            if (ImGui::Button(cta, ImVec2(-1.0f, 40.0f))) {
+            if (ImGui::Button(cta, ImVec2(-1.0f, 42.0f * sc))) {
                 queue_launch_from_node(sel, snap);
             }
         }
 
         if (snap.in_instance) {
             ImGui::Spacing();
-            if (ImGui::Button("Emergency Return to MainField (1)", ImVec2(-1.0f, 30.0f))) {
+            if (ImGui::Button("Emergency Return to MainField (1)", ImVec2(-1.0f, 32.0f * sc))) {
                 queue_launch_from_node(kAtlasNodes[0], snap);
             }
         }
 
         ImGui::Spacing();
-        if (ImGui::Button("Reset Atlas View", ImVec2(-1.0f, 26.0f))) {
+        if (ImGui::Button("Reset Atlas View", ImVec2(-1.0f, 28.0f * sc))) {
             g_atlas_zoom = 1.0f;
             g_atlas_pan = ImVec2(0.0f, 0.0f);
         }
 
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.62f, 0.60f, 0.55f, 1.0f));
+        ImGui::TextWrapped("Tip: Bind Celestial Astrolabe to a quickslot for instant travel without opening Inventory.");
+        ImGui::PopStyleColor();
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.45f, 1.0f), "Live Engine Telemetry");
@@ -1234,7 +1335,14 @@ void render_overlay_for_present(IDXGISwapChain *sc, UINT flags) {
 
     bool open = InterlockedCompareExchange(&g_atlas_open, 0, 0) != 0;
     if (open && !g_was_open_last_frame) {
-        ClipCursor(nullptr);
+        if (g_orig_clip_cursor) g_orig_clip_cursor(nullptr);
+        else ClipCursor(nullptr);
+        if (g_hwnd) {
+            /* Post key-up events thread-safely to the window queue so Ctrl+Alt+A never leaves lantern/modifier stuck. */
+            PostMessageW(g_hwnd, WM_KEYUP, VK_CONTROL, (LPARAM)0xC01D0001u);
+            PostMessageW(g_hwnd, WM_SYSKEYUP, VK_MENU, (LPARAM)0xC0380001u);
+            PostMessageW(g_hwnd, WM_KEYUP, VK_SHIFT, (LPARAM)0xC02A0001u);
+        }
     }
     g_was_open_last_frame = open;
 
@@ -1442,6 +1550,26 @@ cleanup:
     MH_QueueEnableHook(p_resize);
     if (hooked_r1) MH_QueueEnableHook(p_resize1);
     MH_QueueEnableHook(p_exec);
+
+    /* Hook cursor-lock APIs so opening Atlas from 3D gameplay unlocks mouse immediately without Alt-Tab. */
+    bool hooked_cursor = false;
+    HMODULE h_user32 = GetModuleHandleW(L"user32.dll");
+    if (h_user32) {
+        void *p_scp = (void *)GetProcAddress(h_user32, "SetCursorPos");
+        void *p_cc  = (void *)GetProcAddress(h_user32, "ClipCursor");
+        void *p_sc  = (void *)GetProcAddress(h_user32, "ShowCursor");
+        if (p_scp && MH_CreateHook(p_scp, (void *)&hk_set_cursor_pos, (void **)&g_orig_set_cursor_pos) == MH_OK) {
+            MH_QueueEnableHook(p_scp);
+            hooked_cursor = true;
+        }
+        if (p_cc && MH_CreateHook(p_cc, (void *)&hk_clip_cursor, (void **)&g_orig_clip_cursor) == MH_OK) {
+            MH_QueueEnableHook(p_cc);
+        }
+        if (p_sc && MH_CreateHook(p_sc, (void *)&hk_show_cursor, (void **)&g_orig_show_cursor) == MH_OK) {
+            MH_QueueEnableHook(p_sc);
+        }
+    }
+
     MH_STATUS sa = MH_ApplyQueued();
     if (sa != MH_OK) {
         cp_core_log("Overlay DX12: MH_ApplyQueued failed (%d).", (int)sa);
@@ -1455,8 +1583,8 @@ cleanup:
 
     ok = true;
     InterlockedExchange(&g_hooks_installed, 1);
-    cp_core_log("Overlay DX12: hooks installed cleanly (Present=%d Present1=%d Resize=%d Resize1=%d ExecCmdLists=1).",
-                1, hooked_p1 ? 1 : 0, 1, hooked_r1 ? 1 : 0);
+    cp_core_log("Overlay DX12: hooks installed cleanly (Present=%d Present1=%d Resize=%d Resize1=%d ExecCmdLists=1 CursorUnlock=%d).",
+                1, hooked_p1 ? 1 : 0, 1, hooked_r1 ? 1 : 0, hooked_cursor ? 1 : 0);
     return ok;
 }
 
