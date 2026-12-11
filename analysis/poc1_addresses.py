@@ -34,6 +34,7 @@ SITES = [
     ('ServerTransformSync.ExecuteCrossField',0x301FB70, 'H', 'Server cross-field transfer wrapper around 0x3012FF0 (u32*(comp, u32* err, desc))'),
     ('ServerField.SendActorAppear',          0x2F43AC0, 'H', 'Server actor appear packet builder/sender (void(u8 flag, sessions*, actorKeys*))'),
     ('SceneActor.LookupCompByType',          0x05764A0, 'H', 'Component type lookup on scene owner (void*(void* owner)); guards NULL deref during unload'),
+    ('TrocOpenUIAck.Slot2',                  0x0D8B9F0, 'H', 'TrocTrProcessUseItemOpenUIAck::Slot2 (u32*(this, u32* err, pkt)): Astrolabe OpenUI trigger'),
     ('SerializeStream.Ctor',                 0x16CDDA0, 'C', 'Constructs 0x18B serialization stream (void*(void* stream, u32 initCap))'),
     ('LoadingRequest.Ctor',                  0x08BC910, 'C', 'Initializes 0x160-byte LoadingRequest struct'),
     ('LoadingRequest.Dtor',                  0x052ABD0, 'C', 'Destroys 0x160-byte LoadingRequest struct'),
@@ -88,6 +89,9 @@ CODE_GATES = [
     ('ResolveActors.ServerMgrFind',   0x2F4CF70, 57, False, 'ActorRegistry.Client/Server (0x73F1038/0x73F1040) -> [reg+8]->vt[+0x20] FindActor + Release'),
     ('Stream.GetSizeOffset',          0x16CDFF0, 8,  False, 'mov rax, [rcx+0x10]; mov eax, [rax+8]; ret (Stream buffer ptr +0x10, size +0x08)'),
     ('RebuildHead.NullOwnerCall',     0x0867757, 38, False, 'Detached controller passes rcx=0 to 0x5764A0; caller handles NULL return safely'),
+    ('OpenUIAck.PacketHeader',        0x0D8BA16, 27, False, 'packet+0x18 raw ptr, raw+0x03 payload len, packet+0x10 total len - 5 == payload len'),
+    ('OpenUIAck.ItemUseInfoRead',     0x0D8BB2B, 35, False, 'reads 4B itemUseInfoKey into [rbp+0x58] after 4B actorKey and checks len == 8'),
+    ('OpenUIAck.OpenUICall',          0x0D8BC4F, 57, False, 'checks byte [action+0x18]==0x11 (OpenUI) and calls OpenUI (0x769380)'),
     ('ServerActor.SerializeComps',    0xBA3BD62, 48, True,  'soft (.sxdata): actor+0x78/0x80 component loop calling comp->vt[+0xC8]'),
     ('SkillComp.SerializeLayout',     0xD2F6ECA, 40, True,  'soft (.sxdata): ServerSkillActorComponent +0x30 hashmap count +0x0C'),
     ('LoadSlot.QueueRequestCall',     0x98EC6C7, 14, True,  'soft (.sxdata): return address 0x98EC6D5 marks save load'),
@@ -142,6 +146,9 @@ OFFSETS = [
     ('SkillComp.List3Count',              0x60),
     ('SkillComp.List4Count',              0x88),
     ('SkillComp.List5Count',              0x228),
+    ('Packet.TotalLen',                   0x10),
+    ('Packet.RawPtr',                     0x18),
+    ('PacketRaw.PayloadLen',              0x03),
 ]
 
 

@@ -3,10 +3,12 @@ param(
     [string]$BuildRoot = '',
     [string]$CacheRoot = ''
 )
-# Builds Celestial Path PoC #1 ASI, runs native selftest and non-game LoadProbe.
+# Builds Celestial Path PoC #1.5 ASI (C11 core + C++17 standalone DX12 Dear ImGui overlay),
+# runs native selftest, headless DX12/WIC/ImGui SRV smoke test, and non-game LoadProbe.
 # Outputs:
-#   <project>\build\poc1\install   CelestialPath.asi, CelestialPath.ini, POC1_TEST_GUIDE.txt
-#   <project>\build\poc1\test      CelestialPathSelfTest.exe, LoadProbe.exe (never installed)
+#   <project>\build\poc1_5\install   CelestialPath.asi, CelestialPath.ini, assets\celestial_atlas_bg.png,
+#                                    CelestialAstrolabe.field.json, POC1_5_TEST_GUIDE.txt
+#   <project>\build\poc1_5\test      CelestialPathSelfTest.exe, Dx12SmokeTest.exe, LoadProbe.exe (never installed)
 # Never touches game or DMM folders.
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
@@ -21,13 +23,15 @@ if (-not $Zig) {
     }
 }
 if (-not (Test-Path -LiteralPath $Zig -PathType Leaf)) { throw "zig.exe not found at $Zig (set -Zig or ZIG_EXE)" }
-if (-not $BuildRoot) { $BuildRoot = Join-Path $project 'build\poc1' }
+if (-not $BuildRoot) { $BuildRoot = Join-Path $project 'build\poc1_5' }
 if (-not $CacheRoot) { $CacheRoot = Join-Path $project 'build\cache' }
 $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $CacheRoot 'global'
 $env:ZIG_LOCAL_CACHE_DIR = Join-Path $CacheRoot 'local'
 $install = Join-Path $BuildRoot 'install'
+$installAssets = Join-Path $install 'CelestialPath'
 $test = Join-Path $BuildRoot 'test'
-New-Item -ItemType Directory -Path $install, $test -Force | Out-Null
+$obj = Join-Path $BuildRoot 'obj'
+New-Item -ItemType Directory -Path $install, $installAssets, $test, $obj -Force | Out-Null
 
 function Invoke-Native([string]$What, [string]$Exe, [string[]]$Arguments) {
     $saved = $ErrorActionPreference
@@ -39,38 +43,91 @@ function Invoke-Native([string]$What, [string]$Exe, [string[]]$Arguments) {
     if ($code -ne 0) { throw "$What failed (exit $code)." }
 }
 
-$vendor = Join-Path $src 'third_party\minhook'
-$includes = @('-I', (Join-Path $vendor 'include'), '-I', (Join-Path $vendor 'src'), '-I', $src)
-$common = @('cc', '-target', 'x86_64-windows-gnu', '-std=c11', '-O2', '-fno-optimize-sibling-calls') + $includes +
-          @('-lkernel32', '-lbcrypt', '-luser32')
-$hookSources = @(
-    (Join-Path $vendor 'src\buffer.c'),
-    (Join-Path $vendor 'src\hook.c'),
-    (Join-Path $vendor 'src\trampoline.c'),
-    (Join-Path $vendor 'src\hde\hde64.c')
+$minhook = Join-Path $src 'third_party\minhook'
+$imgui   = Join-Path $src 'third_party\imgui'
+$cIncludes = @('-I', (Join-Path $minhook 'include'), '-I', (Join-Path $minhook 'src'), '-I', $src)
+$cppIncludes = $cIncludes + @('-I', $imgui, '-I', (Join-Path $imgui 'backends'))
+
+$cFlags   = @('cc',  '-target', 'x86_64-windows-gnu', '-std=c11',   '-O2', '-fno-optimize-sibling-calls')
+$cppFlags = @('c++', '-target', 'x86_64-windows-gnu', '-std=c++17', '-O2', '-fno-optimize-sibling-calls', '-DWIDL_EXPLICIT_AGGREGATE_RETURNS')
+$strict   = @('-Wall', '-Wextra', '-Werror', '-Wno-unused-function')
+
+# 1. Strict warning checks on our own C & C++ sources
+Invoke-Native 'Warning check (CelestialPath.c)' $Zig ($cFlags + @('-c', '-o', (Join-Path $obj 'CelestialPath.o')) + $strict + $cIncludes + @((Join-Path $src 'CelestialPath.c')))
+Invoke-Native 'Warning check (overlay_dx12.cpp)' $Zig ($cppFlags + @('-c', '-o', (Join-Path $obj 'overlay_dx12.o')) + $strict + $cppIncludes + @((Join-Path $src 'overlay_dx12.cpp')))
+Invoke-Native 'Warning check (selftest.c)' $Zig ($cFlags + @('-c', '-o', (Join-Path $obj 'selftest_warn.o')) + $strict + $cIncludes + @((Join-Path $src 'selftest.c')))
+
+# 2. Compile vendored MinHook & Dear ImGui object files
+$minhookFiles = @(
+    @{ src = 'src\buffer.c';      obj = 'mh_buffer.o' },
+    @{ src = 'src\hook.c';        obj = 'mh_hook.o' },
+    @{ src = 'src\trampoline.c';  obj = 'mh_trampoline.o' },
+    @{ src = 'src\hde\hde64.c';   obj = 'mh_hde64.o' }
 )
-$strict = @('-Wall', '-Wextra', '-Werror', '-Wno-unused-function')
-$warnObject = Join-Path $test 'warncheck.o'
+$mhObjs = @()
+foreach ($m in $minhookFiles) {
+    $o = Join-Path $obj $m.obj
+    Invoke-Native "Compile MinHook ($($m.src))" $Zig ($cFlags + @('-c', '-o', $o) + $cIncludes + @((Join-Path $minhook $m.src)))
+    $mhObjs += $o
+}
 
-Invoke-Native 'Warning check (CelestialPath.c)' $Zig (@('cc', '-target', 'x86_64-windows-gnu', '-std=c11', '-c', '-o', $warnObject) + $strict + $includes + @((Join-Path $src 'CelestialPath.c')))
-Invoke-Native 'Warning check (selftest.c)' $Zig (@('cc', '-target', 'x86_64-windows-gnu', '-std=c11', '-c', '-o', $warnObject) + $strict + $includes + @((Join-Path $src 'selftest.c')))
+$imguiFiles = @(
+    @{ src = 'imgui.cpp';                     obj = 'imgui.o' },
+    @{ src = 'imgui_draw.cpp';                obj = 'imgui_draw.o' },
+    @{ src = 'imgui_tables.cpp';              obj = 'imgui_tables.o' },
+    @{ src = 'imgui_widgets.cpp';             obj = 'imgui_widgets.o' },
+    @{ src = 'backends\imgui_impl_win32.cpp'; obj = 'imgui_impl_win32.o' },
+    @{ src = 'backends\imgui_impl_dx12.cpp';  obj = 'imgui_impl_dx12.o' }
+)
+$imguiObjs = @()
+foreach ($im in $imguiFiles) {
+    $o = Join-Path $obj $im.obj
+    Invoke-Native "Compile Dear ImGui ($($im.src))" $Zig ($cppFlags + @('-c', '-o', $o) + $cppIncludes + @((Join-Path $imgui $im.src)))
+    $imguiObjs += $o
+}
 
+# 3. Link CelestialPath.asi (static libstdc++/libgcc via Zig gnu target, native Windows system DLLs only)
 $asi = Join-Path $install 'CelestialPath.asi'
-Invoke-Native 'ASI compilation' $Zig ($common + @('-shared', (Join-Path $src 'CelestialPath.c')) + $hookSources + @('-o', $asi))
+$asiLibs = @('-lkernel32', '-lbcrypt', '-luser32', '-lgdi32', '-ldwmapi', '-ld3d12', '-ldxgi', '-ld3dcompiler_47', '-lwindowscodecs', '-lole32', '-luuid')
+Invoke-Native 'Link CelestialPath.asi' $Zig (
+    @('c++', '-target', 'x86_64-windows-gnu', '-O2', '-shared', '-o', $asi,
+      (Join-Path $obj 'CelestialPath.o'), (Join-Path $obj 'overlay_dx12.o')) +
+    $mhObjs + $imguiObjs + $asiLibs
+)
 
+# 4. Build & run native unit selftest
 $selftest = Join-Path $test 'CelestialPathSelfTest.exe'
-Invoke-Native 'Selftest compilation' $Zig ($common + @((Join-Path $src 'selftest.c')) + $hookSources + @('-o', $selftest))
+Invoke-Native 'Selftest compilation' $Zig ($cFlags + $cIncludes + @((Join-Path $src 'selftest.c')) + $mhObjs + @('-lkernel32', '-lbcrypt', '-luser32', '-o', $selftest))
 Invoke-Native 'Native selftest' $selftest @()
 
+# 5. Build & run live headless DX12 + WIC + ImGui SRV smoke test
+$smoke = Join-Path $test 'Dx12SmokeTest.exe'
+$smokeObj = Join-Path $obj 'dx12_smoketest.o'
+Invoke-Native 'Dx12SmokeTest compilation' $Zig ($cppFlags + @('-c', '-o', $smokeObj) + $strict + $cppIncludes + @((Join-Path $src 'dx12_smoketest.cpp')))
+Invoke-Native 'Dx12SmokeTest link' $Zig (
+    @('c++', '-target', 'x86_64-windows-gnu', '-O2', '-municode', '-o', $smoke,
+      $smokeObj, (Join-Path $obj 'overlay_dx12.o')) +
+    $mhObjs + $imguiObjs + $asiLibs
+)
+$atlasPng = Join-Path $src 'assets\celestial_atlas_bg.png'
+Invoke-Native 'Headless DX12 + WIC + ImGui SRV smoke test' $smoke @($atlasPng)
+
+# 6. Build & run non-game LoadProbe (ASI must remain completely inert outside CrimsonDesert.exe)
 $probe = Join-Path $test 'LoadProbe.exe'
 Invoke-Native 'LoadProbe compilation' $Zig @('cc', '-target', 'x86_64-windows-gnu', '-std=c11', '-O2', (Join-Path $src 'load_probe.c'), '-o', $probe)
 Invoke-Native 'LoadProbe (must stay inactive outside CrimsonDesert.exe)' $probe @($asi)
 
+# 7. Stage deployment package in build\poc1_5\install
 Copy-Item -LiteralPath (Join-Path $src 'CelestialPath.ini') -Destination (Join-Path $install 'CelestialPath.ini') -Force
-Copy-Item -LiteralPath (Join-Path $src 'POC1_TEST_GUIDE.txt') -Destination (Join-Path $install 'POC1_TEST_GUIDE.txt') -Force
-Remove-Item -LiteralPath (Join-Path $install 'CelestialPath.lib'), (Join-Path $install 'CelestialPath.pdb'), $warnObject -ErrorAction SilentlyContinue
-
-Get-ChildItem -LiteralPath $install -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
-    "SHA256 $($_.Hash)  $(Split-Path $_.Path -Leaf)"
+Copy-Item -LiteralPath $atlasPng -Destination (Join-Path $installAssets 'celestial_atlas_bg.png') -Force
+if (Test-Path -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json')) {
+    Copy-Item -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json') -Destination (Join-Path $install 'CelestialAstrolabe.field.json') -Force
 }
-Write-Output 'POC1_BUILD_SELFTEST_PROBE_PASSED'
+Copy-Item -LiteralPath (Join-Path $src 'POC1_5_TEST_GUIDE.txt') -Destination (Join-Path $install 'POC1_5_TEST_GUIDE.txt') -Force
+Remove-Item -LiteralPath (Join-Path $install 'CelestialPath.lib'), (Join-Path $install 'CelestialPath.pdb') -ErrorAction SilentlyContinue
+
+Get-ChildItem -LiteralPath $install -Recurse -File | Sort-Object FullName | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+    $rel = $_.Path.Substring($install.Length + 1)
+    "SHA256 $($_.Hash)  $rel"
+}
+Write-Output 'POC1_5_BUILD_SELFTEST_DX12SMOKE_PROBE_PASSED'

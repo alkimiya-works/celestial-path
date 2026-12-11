@@ -102,6 +102,9 @@ OFFSET_MAP = {
     'OFF_SKILL_LIST3_COUNT': 'SkillComp.List3Count',
     'OFF_SKILL_LIST4_COUNT': 'SkillComp.List4Count',
     'OFF_SKILL_LIST5_COUNT': 'SkillComp.List5Count',
+    'OFF_PACKET_TOTAL_LEN': 'Packet.TotalLen',
+    'OFF_PACKET_RAW_PTR': 'Packet.RawPtr',
+    'OFF_PACKET_RAW_PAYLOAD_LEN': 'PacketRaw.PayloadLen',
 }
 
 pe = pefile.PE(str(EXE), fast_load=True)
@@ -141,7 +144,8 @@ def run(sig_override=None):
         check(f'code gate {name} @{rva:#x}{" (soft)" if soft else ""}', read(rva, length) == gbytes)
     for h in ('FrameLoop_Update', 'LoadingManager_QueueRequest', 'SaveCatalogue_CheckSaveRules',
               'ServerTransformSync_MoveField', 'ServerTransformSync_ExecuteCrossField',
-              'ServerField_SendActorAppear', 'SceneActor_LookupCompByType'):
+              'ServerField_SendActorAppear', 'SceneActor_LookupCompByType',
+              'TrocOpenUIAck_Slot2'):
         rva = macros[f'CP_RVA_{h}']
         first = read(rva, 2)
         check(f'hook target {h} starts pdata function, non-stub',

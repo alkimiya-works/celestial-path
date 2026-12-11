@@ -89,6 +89,26 @@ int main(void) {
     CHECK(cp_skill_estimate_bytes(10, 5, 20, 2, 1, 100) == (27u + 634u + 624u + 112u + 58u + 404u),
           "non-empty SkillComp estimate matches S0..S5 weights");
 
+    /* 8. TrocTrProcessUseItemOpenUIAck (0xD8B9F0) wire payload parser */
+    uint8_t openui_pkt[13] = {0};
+    uint16_t plen = 8u;
+    uint32_t exp_actor = 0xA0100001u;
+    uint32_t exp_use = CP_DEFAULT_ASTROLABE_USE_KEY;
+    memcpy(openui_pkt + OFF_PACKET_RAW_PAYLOAD_LEN, &plen, 2);
+    memcpy(openui_pkt + 5u, &exp_actor, 4);
+    memcpy(openui_pkt + 9u, &exp_use, 4);
+    uint32_t got_actor = 0, got_use = 0;
+    CHECK(cp_parse_openui_ack_bytes(13u, openui_pkt, sizeof(openui_pkt), &got_actor, &got_use),
+          "valid 8B OpenUIAck payload parses");
+    CHECK(got_actor == exp_actor && got_use == exp_use, "OpenUIAck actorKey & itemUseInfoKey match");
+    CHECK(!cp_parse_openui_ack_bytes(12u, openui_pkt, sizeof(openui_pkt), &got_actor, &got_use),
+          "mismatched total_len rejected");
+    plen = 4u;
+    memcpy(openui_pkt + OFF_PACKET_RAW_PAYLOAD_LEN, &plen, 2);
+    CHECK(!cp_parse_openui_ack_bytes(9u, openui_pkt, sizeof(openui_pkt), &got_actor, &got_use),
+          "non-8B payload rejected");
+    CHECK(!cp_parse_openui_ack_bytes(13u, NULL, 13u, &got_actor, &got_use), "NULL raw buffer rejected");
+
     if (failures) {
         fprintf(stderr, "SELFTEST FAILED (%d failures)\n", failures);
         return 1;

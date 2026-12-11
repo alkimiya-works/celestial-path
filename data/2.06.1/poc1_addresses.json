@@ -81,6 +81,17 @@
       "meaning": "Component type lookup on scene owner (void*(void* owner)); guards NULL deref during unload"
     },
     {
+      "name": "TrocOpenUIAck.Slot2",
+      "rva": "0xd8b9f0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1009,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8b ec 48 81 ec 10 01 00 00 49 8b f8 48 8b da",
+      "meaning": "TrocTrProcessUseItemOpenUIAck::Slot2 (u32*(this, u32* err, pkt)): Astrolabe OpenUI trigger"
+    },
+    {
       "name": "SerializeStream.Ctor",
       "rva": "0x16cdda0",
       "use": "C",
@@ -478,6 +489,33 @@
       "meaning": "Detached controller passes rcx=0 to 0x5764A0; caller handles NULL return safely"
     },
     {
+      "name": "OpenUIAck.PacketHeader",
+      "rva": "0xd8ba16",
+      "len": 27,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4d 8b 70 18 41 0f b7 4e 03 41 0f b7 40 10 48 83 e8 05 48 3b c1 0f 85 e2 02 00 00",
+      "meaning": "packet+0x18 raw ptr, raw+0x03 payload len, packet+0x10 total len - 5 == payload len"
+    },
+    {
+      "name": "OpenUIAck.ItemUseInfoRead",
+      "rva": "0xd8bb2b",
+      "len": 35,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 b8 04 00 00 00 48 8d 55 58 48 8d 4d 80 41 ff d1 84 c0 0f 84 ab 01 00 00 41 0f b7 46 03 39 45 ac 74 15",
+      "meaning": "reads 4B itemUseInfoKey into [rbp+0x58] after 4B actorKey and checks len == 8"
+    },
+    {
+      "name": "OpenUIAck.OpenUICall",
+      "rva": "0xd8bc4f",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 78 18 11 4c 0f 44 c0 4d 85 c0 74 2c 49 8d 50 38 48 8b 02 48 8b 08 48 85 c9 74 1d 80 39 00 74 18 41 b1 01 45 0f b6 40 30 48 8b 0d 51 50 66 06 48 8b 49 78 e8 f8 d6 9d ff",
+      "meaning": "checks byte [action+0x18]==0x11 (OpenUI) and calls OpenUI (0x769380)"
+    },
+    {
       "name": "ServerActor.SerializeComps",
       "rva": "0xba3bd62",
       "len": 48,
@@ -707,6 +745,18 @@
     {
       "name": "SkillComp.List5Count",
       "value": "0x228"
+    },
+    {
+      "name": "Packet.TotalLen",
+      "value": "0x10"
+    },
+    {
+      "name": "Packet.RawPtr",
+      "value": "0x18"
+    },
+    {
+      "name": "PacketRaw.PayloadLen",
+      "value": "0x3"
     }
   ],
   "gates_failed": []

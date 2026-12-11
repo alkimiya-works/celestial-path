@@ -1,0 +1,863 @@
+{
+  "format": 3,
+  "format_minor": 1,
+  "modinfo": {
+    "title": "Celestial Path - Celestial Astrolabe (PoC #1.5)",
+    "version": "0.2.0-poc1.5",
+    "author": "alkimiya-works",
+    "description": "Additive non-consumed Celestial Astrolabe trigger item (knowledge_info=0) for Celestial Path."
+  },
+  "targets": [
+    {
+      "file": "iteminfo.pabgb",
+      "intents": [
+        {
+          "op": "clone_record",
+          "source_key": 75000,
+          "new_key": 997001,
+          "patches": [
+            {
+              "path": "string_key",
+              "field": "string_key",
+              "new": "CP_CelestialAstrolabe"
+            },
+            {
+              "path": "max_stack_count",
+              "field": "max_stack_count",
+              "new": 1
+            },
+            {
+              "path": "knowledge_info",
+              "field": "knowledge_info",
+              "new": 0
+            },
+            {
+              "path": "knowledge_obtain_type",
+              "field": "knowledge_obtain_type",
+              "new": 0
+            },
+            {
+              "path": "item_memo",
+              "field": "item_memo",
+              "new": "CP_CelestialAstrolabe"
+            },
+            {
+              "path": "item_use_info_list",
+              "field": "item_use_info_list",
+              "new": [
+                997011
+              ]
+            },
+            {
+              "path": "price_list",
+              "field": "price_list",
+              "new": [
+                {
+                  "key": 1,
+                  "price": {
+                    "price": 1,
+                    "sym_no": 0,
+                    "item_info_wrapper": 1
+                  }
+                }
+              ]
+            },
+            {
+              "path": "item_name",
+              "field": "item_name",
+              "new": {
+                "category": 7,
+                "index": 4255997001000001,
+                "default": "4255997001000001"
+              }
+            },
+            {
+              "path": "item_desc",
+              "field": "item_desc",
+              "new": {
+                "category": 7,
+                "index": 4255997001000002,
+                "default": "4255997001000002"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "itemuseinfo.pabgb",
+      "intents": [
+        {
+          "op": "clone_record",
+          "source_key": 1009309,
+          "new_key": 997011,
+          "patches": []
+        }
+      ]
+    },
+    {
+      "file": "storeinfo.pabgb",
+      "intents": [
+        {
+          "entry": "Store_Her_General",
+          "key": 3101,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 3101,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 3101,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        },
+        {
+          "entry": "Store_Cal_General",
+          "key": 3201,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 3201,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 3201,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        },
+        {
+          "entry": "Store_Del_General",
+          "key": 3301,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 3301,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 3301,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        },
+        {
+          "entry": "Store_Pai_General",
+          "key": 3407,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 3407,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 3407,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        },
+        {
+          "entry": "Store_Pailun_General",
+          "key": 3409,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 3409,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 3409,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        },
+        {
+          "entry": "Store_Camp_General",
+          "key": 6100,
+          "op": "array_append",
+          "field": "stock_data_list",
+          "value": {
+            "lookup_a": 6100,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            }
+          },
+          "new": {
+            "lookup_a": 6100,
+            "raw_a": 1000000,
+            "raw_b": 1000000,
+            "raw_c": 2,
+            "raw_d": 8,
+            "raw_e": 14,
+            "flag_a": 1,
+            "flag_b": 0,
+            "flag_c": 1,
+            "is_restore_item": 0,
+            "lookup_b": 0,
+            "lookup_c": 0,
+            "order_index_113": 4294967295,
+            "low_price_threshold_count_116": 4294967295,
+            "max_refill_condition_201": 0,
+            "sub_data": null,
+            "effect_list": [],
+            "value": {
+              "disc": 0,
+              "payload": {
+                "type": "Disc0",
+                "body": 997001
+              },
+              "lookup_a": 0,
+              "lookup_b": 0,
+              "lookup_c": 0,
+              "raw_a": 0,
+              "raw_b": 0,
+              "raw_d": 0,
+              "raw_f": 0,
+              "raw_e": 1,
+              "raw_g": 65535,
+              "raw_q": 997001
+            },
+            "low_price_threshold_count": 4294967295
+          }
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_eng.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_kor.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_jpn.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_rus.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_tur.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_spa-es.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_spa-mx.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_fre.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_ger.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_ita.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_pol.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_por-br.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_zho-tw.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_zho-cn.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    },
+    {
+      "file": "localizationstring_ara.paloc",
+      "intents": [
+        {
+          "op": "new_record",
+          "entry": "4255997001000001",
+          "key": 7,
+          "field": "value",
+          "new": "Celestial Astrolabe"
+        },
+        {
+          "op": "new_record",
+          "entry": "4255997001000002",
+          "key": 7,
+          "field": "value",
+          "new": "An ancient astrolabe attuned to the Great Library of the Abyss. Use from your inventory or quickslot to open the Celestial Atlas and chart unstable rifts across Pywel."
+        }
+      ]
+    }
+  ]
+}
