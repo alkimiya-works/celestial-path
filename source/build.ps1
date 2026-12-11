@@ -45,11 +45,24 @@ function Invoke-Native([string]$What, [string]$Exe, [string[]]$Arguments) {
 
 $minhook = Join-Path $src 'third_party\minhook'
 $imgui   = Join-Path $src 'third_party\imgui'
+$atlasPng = Join-Path $src 'assets\celestial_atlas_bg.png'
+$embedHdr = Join-Path $obj 'embedded_atlas_bg.h'
+
+# 0. Generate embedded PNG header into build\poc1_5\obj\ so DMM single-ASI deploy carries the high-res star-chart
+$py = $env:PYTHON_EXE
+if (-not $py -or -not (Test-Path -LiteralPath $py -PathType Leaf)) {
+    $venvPy = Join-Path $env:USERPROFILE 'Documents\Codex\2026-11-11\new-chat\work\venus-tools-venv\Scripts\python.exe'
+    if (Test-Path -LiteralPath $venvPy -PathType Leaf) { $py = $venvPy }
+    elseif (Get-Command python -ErrorAction SilentlyContinue) { $py = (Get-Command python).Source }
+}
+if (-not $py) { throw 'python not found to generate embedded_atlas_bg.h (set PYTHON_EXE or put python on PATH)' }
+Invoke-Native 'Generate embedded star-chart header' $py @('-I', (Join-Path $src 'gen_embedded_asset.py'), $atlasPng, $embedHdr, 'kEmbeddedAtlasBgPng')
+
 $cIncludes = @('-I', (Join-Path $minhook 'include'), '-I', (Join-Path $minhook 'src'), '-I', $src)
-$cppIncludes = $cIncludes + @('-I', $imgui, '-I', (Join-Path $imgui 'backends'))
+$cppIncludes = $cIncludes + @('-I', $imgui, '-I', (Join-Path $imgui 'backends'), '-I', $obj)
 
 $cFlags   = @('cc',  '-target', 'x86_64-windows-gnu', '-std=c11',   '-O2', '-fno-optimize-sibling-calls')
-$cppFlags = @('c++', '-target', 'x86_64-windows-gnu', '-std=c++17', '-O2', '-fno-optimize-sibling-calls', '-DWIDL_EXPLICIT_AGGREGATE_RETURNS')
+$cppFlags = @('c++', '-target', 'x86_64-windows-gnu', '-std=c++17', '-O2', '-fno-optimize-sibling-calls', '-DWIDL_EXPLICIT_AGGREGATE_RETURNS', '-DCP_HAS_EMBEDDED_ATLAS_BG=1')
 $strict   = @('-Wall', '-Wextra', '-Werror', '-Wno-unused-function')
 
 # 1. Strict warning checks on our own C & C++ sources
@@ -109,7 +122,6 @@ Invoke-Native 'Dx12SmokeTest link' $Zig (
       $smokeObj, (Join-Path $obj 'overlay_dx12.o')) +
     $mhObjs + $imguiObjs + $asiLibs
 )
-$atlasPng = Join-Path $src 'assets\celestial_atlas_bg.png'
 Invoke-Native 'Headless DX12 + WIC + ImGui SRV smoke test' $smoke @($atlasPng)
 
 # 6. Build & run non-game LoadProbe (ASI must remain completely inert outside CrimsonDesert.exe)
