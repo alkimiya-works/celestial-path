@@ -57,7 +57,9 @@ Build outputs are placed under `build/poc1/install/` (deployment files) and `bui
 
 ---
 
-## Contributing Conventions
+## Contributing & Releases
 
-- **Language:** All repository files, documentation, code comments, commit messages, issues, and pull requests are written in **English**.
-- **Commits:** Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `chore:`).
+This repository follows the organization-wide policies maintained in [`alkimiya-works/.github`](https://github.com/alkimiya-works/.github):
+
+- **[Contribution Policy](https://github.com/alkimiya-works/.github/blob/main/CONTRIBUTING.md):** English-only repository artifacts, simplified Gitflow (`main` + `dev`, rebase merge, `--ff-only` promotion), and [Conventional Commits](https://www.conventionalcommits.org/).
+- **[Release and Versioning Process](https://github.com/alkimiya-works/.github/blob/main/docs/release-process.md):** Semantic Versioning 2.0.0, immutable tags/releases, and published `SHA-256` checksums.

@@ -16,10 +16,12 @@ Shared local modding procedures follow the local `cd-moding` skill (`%USERPROFIL
 
 ## Repository & Git Conventions
 
-- **English-Only Repository & Project Artifacts:** All files committed to this repository—documentation, reports, test guides, code comments, JSON metadata, commit messages, pull requests, GitHub Issues, and GitHub Project items—**MUST be written in English** (even when working conversation with the user is conducted in Korean).
-- **Conventional Commits:** Every commit message MUST follow [Conventional Commits](https://www.conventionalcommits.org/) in English (e.g., `feat(poc1): ...`, `fix(hooks): ...`, `docs: ...`, `chore: ...`, `refactor: ...`, `test: ...`).
-- **Pull Requests:** Write PR titles (Conventional Commit format) and descriptions in English, clearly separating offline verification from live in-game verification.
-- **No Personal Machine Paths or Secrets:** Avoid hardcoding local user directories (e.g., `C:\Users\<name>\...`), tokens, save backups (`backups/`), or game binaries into committed files. Prefer repo-relative paths, `%USERPROFILE%`, or environment variables (`ZIG_EXE`, `CRIMSON_DESERT_EXE`, `ANALYSIS_DEPS_DIR`).
+This repository inherits the organization-wide [Contribution Policy](https://github.com/alkimiya-works/.github/blob/main/CONTRIBUTING.md), [Pull Request Template](https://github.com/alkimiya-works/.github/blob/main/pull_request_template.md), and [Release and Versioning Process](https://github.com/alkimiya-works/.github/blob/main/docs/release-process.md) from [`alkimiya-works/.github`](https://github.com/alkimiya-works/.github):
+
+- **English-Only Repository & Project Artifacts:** All files committed to this repository—documentation, reports, test guides, code comments, JSON metadata, commit messages, pull requests, GitHub Issues, and release notes—**MUST be written in English**.
+- **Simplified Gitflow:** Work branches branch from `origin/dev`, PRs target `dev` (rebase merge only, no merge/squash commits), and `main` is updated strictly via `git merge --ff-only dev`.
+- **Conventional Commits:** Every commit message and PR title MUST follow [Conventional Commits](https://www.conventionalcommits.org/) in English (e.g., `feat(poc1): ...`, `fix(hooks): ...`, `docs: ...`, `chore: ...`, `refactor: ...`, `test: ...`).
+- **No Personal Machine Paths or Secrets:** Avoid hardcoding local user directories, tokens, save backups (`backups/`), or game binaries into committed files. Prefer repo-relative paths, `%USERPROFILE%`, or environment variables (`ZIG_EXE`, `CRIMSON_DESERT_EXE`, `ANALYSIS_DEPS_DIR`).
 
 ## Directory Structure
 
