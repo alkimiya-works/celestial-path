@@ -46,7 +46,6 @@ constexpr float kPi = 3.14159265358979323846f;
 
 typedef BOOL(WINAPI *SetCursorPosFn)(int x, int y);
 typedef BOOL(WINAPI *ClipCursorFn)(const RECT *rect);
-typedef int(WINAPI *ShowCursorFn)(BOOL show);
 typedef HRESULT(STDMETHODCALLTYPE *PresentFn)(IDXGISwapChain *sc, UINT sync_interval, UINT flags);
 typedef HRESULT(STDMETHODCALLTYPE *Present1Fn)(IDXGISwapChain1 *sc, UINT sync_interval, UINT flags,
                                                const DXGI_PRESENT_PARAMETERS *present_params);
@@ -223,7 +222,6 @@ static ResizeBuffers1Fn g_orig_resize_buffers1 = nullptr;
 static ExecuteCommandListsFn g_orig_execute_cmd_lists = nullptr;
 static SetCursorPosFn g_orig_set_cursor_pos = nullptr;
 static ClipCursorFn g_orig_clip_cursor = nullptr;
-static ShowCursorFn g_orig_show_cursor = nullptr;
 static thread_local bool t_in_present = false;
 static thread_local bool t_in_resize = false;
 static float g_ui_scale = 1.0f;
@@ -741,13 +739,6 @@ BOOL WINAPI hk_clip_cursor(const RECT *rect) {
         return g_orig_clip_cursor(nullptr);
     }
     return g_orig_clip_cursor(rect);
-}
-
-int WINAPI hk_show_cursor(BOOL show) {
-    if (InterlockedCompareExchange(&g_atlas_open, 0, 0) != 0 && !show) {
-        return 0;
-    }
-    return g_orig_show_cursor(show);
 }
 
 float compute_ui_scale(uint32_t height_px) {
@@ -1551,22 +1542,19 @@ cleanup:
     if (hooked_r1) MH_QueueEnableHook(p_resize1);
     MH_QueueEnableHook(p_exec);
 
-    /* Hook cursor-lock APIs so opening Atlas from 3D gameplay unlocks mouse immediately without Alt-Tab. */
+    /* Hook cursor-lock APIs (SetCursorPos + ClipCursor ONLY; never hook ShowCursor because games
+     * commonly loop `while (ShowCursor(FALSE) >= 0);` and ImGui draws its own software cursor). */
     bool hooked_cursor = false;
     HMODULE h_user32 = GetModuleHandleW(L"user32.dll");
     if (h_user32) {
         void *p_scp = (void *)GetProcAddress(h_user32, "SetCursorPos");
         void *p_cc  = (void *)GetProcAddress(h_user32, "ClipCursor");
-        void *p_sc  = (void *)GetProcAddress(h_user32, "ShowCursor");
         if (p_scp && MH_CreateHook(p_scp, (void *)&hk_set_cursor_pos, (void **)&g_orig_set_cursor_pos) == MH_OK) {
             MH_QueueEnableHook(p_scp);
             hooked_cursor = true;
         }
         if (p_cc && MH_CreateHook(p_cc, (void *)&hk_clip_cursor, (void **)&g_orig_clip_cursor) == MH_OK) {
             MH_QueueEnableHook(p_cc);
-        }
-        if (p_sc && MH_CreateHook(p_sc, (void *)&hk_show_cursor, (void **)&g_orig_show_cursor) == MH_OK) {
-            MH_QueueEnableHook(p_sc);
         }
     }
 
