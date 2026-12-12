@@ -345,6 +345,234 @@ int main(void) {
         CHECK((uint32_t)CP_RUN_PROFILE_STANDARD == (uint32_t)CP_PROFILE_STANDARD, "UI standard profile id");
     }
 
+    /* 15. Spawn verification harness: test roles, companions, follow-up reports, candidate selection */
+    {
+        const uint32_t player = 0xA0000123u, npc = 0x80000042u, mob = 0xC0000001u, mob2 = 0xC0000002u;
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_NONE, mob, player, false, true) == (int)CP_REL_ENEMY,
+              "forced-hostile test actor vs player -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_NONE, CP_ROLE_TEST_HOSTILE, player, mob, false, true) == (int)CP_REL_ENEMY,
+              "player vs forced-hostile test actor -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_PACK, mob, mob2, false, true) == (int)CP_REL_ALLY,
+              "forced-hostile test actor joins the warband");
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_NONE, mob, npc, false, true) == -1,
+              "forced-hostile test actor leaves NPC relations vanilla");
+        CHECK(cp_hostility_override(CP_ROLE_COMPANION, CP_ROLE_NONE, mob, player, true, true) == -1,
+              "companions are never forced");
+        CHECK(cp_hostility_override(CP_ROLE_COMPANION, CP_ROLE_PACK, mob, mob2, true, true) == -1,
+              "companion vs pack stays vanilla");
+        CHECK((CP_ROLES_ALL & CP_ROLE_BIT(CP_ROLE_COMPANION)) == 0u, "companions are outside CP_ROLES_ALL");
+        CHECK((CP_ROLES_ALL & CP_ROLES_TEST) == CP_ROLES_TEST, "test roles are inside CP_ROLES_ALL");
+        CHECK(CP_ROLE_BIT(CP_ROLE_COMPANION) != 0u && CP_ROLE_COMPANION < 32, "role bit fits the mask");
+        CHECK(strcmp(cp_role_name(CP_ROLE_TEST_HOSTILE), "test-hostile") == 0 &&
+              strcmp(cp_role_name(CP_ROLE_COMPANION), "companion") == 0, "new role names");
+
+        static CpTrackSet ts;
+        memset(&ts, 0, sizeof(ts));
+        CpTracked *parent = cp_track_add(&ts, 0xB0100E95u, 50025u, CP_ROLE_PACK, 0, 1000u);
+        CpTracked *comp = cp_track_add(&ts, 0xB0100E96u, 50025u, CP_ROLE_COMPANION, 0, 1000u);
+        CHECK(parent && comp, "parent and companion tracked");
+        if (parent && comp) {
+            comp->parent_key = parent->key;
+            CHECK(!cp_companion_should_leave(comp, parent, 5000u, 1000u), "companion stays while the parent lives");
+            CHECK(!cp_companion_should_leave(parent, NULL, 5000u, 1000u), "the rule applies to companions only");
+            cp_track_mark_dead(&ts, parent->key, 6000u);
+            CHECK(!cp_companion_should_leave(comp, parent, 7000u, 1000u), "dead parent body still present: stay");
+            cp_track_mark_gone(&ts, parent->key, 8000u);
+            CHECK(parent->removed && parent->removed_tick == 8000u, "removal tick recorded");
+            cp_track_mark_gone(&ts, parent->key, 8500u);
+            CHECK(parent->removed_tick == 8000u, "removal tick kept on repeated polls");
+            CHECK(!cp_companion_should_leave(comp, parent, 8999u, 1000u), "waits for the companion delay");
+            CHECK(cp_companion_should_leave(comp, parent, 9000u, 1000u), "parent gone + delay -> leave");
+            CHECK(cp_companion_should_leave(comp, NULL, 1u, 1000u), "orphan companion leaves");
+            comp->leave_sent = 1;
+            CHECK(!cp_companion_should_leave(comp, parent, 9500u, 1000u), "leave is sent once");
+            CHECK(cp_track_count(&ts, CP_ROLES_ALL, CP_TRACK_ALIVE) == 0u, "companions never count as living run actors");
+
+            CpTracked probe;
+            memset(&probe, 0, sizeof(probe));
+            probe.role = CP_ROLE_TEST_HOSTILE;
+            probe.spawn_tick = 10000u;
+            CHECK(cp_probe_due(&probe, true, 12999u) == 0u, "no report before 3 s");
+            CHECK(cp_probe_due(&probe, true, 13000u) == 1u, "first report at 3 s");
+            CHECK(cp_probe_due(&probe, false, 13000u) == 0u, "unobserved actors get no report");
+            probe.probe_stage = 1;
+            CHECK(cp_probe_due(&probe, true, 19999u) == 0u, "second report waits for 10 s");
+            CHECK(cp_probe_due(&probe, true, 20000u) == 2u, "second report at 10 s");
+            probe.probe_stage = 0;
+            CHECK(cp_probe_due(&probe, true, 25000u) == 2u, "a late poll jumps to the final report");
+            probe.probe_stage = 2;
+            CHECK(cp_probe_due(&probe, true, 99999u) == 0u, "reports end after stage 2");
+            probe.probe_stage = 0;
+            probe.removed = 1;
+            CHECK(cp_probe_due(&probe, true, 13000u) == 0u, "removed actors get no report");
+        }
+
+        CHECK(cp_test_index_wrap(0u, 0u) == 0u && cp_test_index_wrap(5u, 0u) == 0u, "empty list -> index 0");
+        CHECK(cp_test_index_wrap(3u, 3u) == 0u && cp_test_index_wrap(4u, 3u) == 1u, "index wraps");
+        CHECK(CP_TEST_SPAWN_MAX <= 16u, "candidate index fits the 4-bit mailbox argument");
+        LONG word = cp_mailbox_pack(CP_CCMD_TEST, cp_start_arg(200u, CP_TEST_SPAWN_MAX - 1u));
+        CHECK(cp_mailbox_cmd(word) == CP_CCMD_TEST && cp_start_arg_field(cp_mailbox_arg(word)) == 200u &&
+              cp_start_arg_profile(cp_mailbox_arg(word)) == CP_TEST_SPAWN_MAX - 1u, "test spawn mailbox word");
+        uint32_t keys[CP_TEST_SPAWN_MAX];
+        CHECK(cp_parse_u32_list(L"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16", keys, CP_TEST_SPAWN_MAX) == 16u,
+              "16 test keys parsed");
+        CHECK(cp_parse_u32_list(L"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17", keys, CP_TEST_SPAWN_MAX) == 0u,
+              "17 test keys rejected");
+
+        CpOverlaySnapshot snap;
+        memset(&snap, 0, sizeof(snap));
+        CHECK(sizeof(snap.test_names[0]) >= sizeof("NHM_Hernand_Soldiers_OneHandSword_53201"), "candidate name fits");
+        CpOverlayLaunchRequest lr;
+        memset(&lr, 0, sizeof(lr));
+        lr.action = CP_UI_ACTION_TEST_SPAWN;
+        lr.test_index = 2u;
+        CHECK(lr.action == 6u && lr.test_index == 2u, "test spawn UI action");
+    }
+
+    /* 16. Density test: profiles, plan cap, wave gate, frame clock, run HUD */
+    {
+        CHECK(cp_profile_is_density(CP_PROFILE_DENSITY) && cp_profile_is_density(CP_PROFILE_STRESS) &&
+              !cp_profile_is_density(CP_PROFILE_STANDARD) && !cp_profile_is_density(CP_PROFILE_TWISTED),
+              "density profiles");
+        CHECK(strcmp(cp_profile_name(CP_PROFILE_DENSITY), "density") == 0 &&
+              strcmp(cp_profile_name(CP_PROFILE_STRESS), "stress") == 0 && strcmp(cp_profile_name(9u), "?") == 0,
+              "profile names");
+        CHECK((uint32_t)CP_RUN_PROFILE_DENSITY == (uint32_t)CP_PROFILE_DENSITY &&
+              (uint32_t)CP_RUN_PROFILE_STRESS == (uint32_t)CP_PROFILE_STRESS, "UI density profile ids match");
+        LONG word = cp_mailbox_pack(CP_CCMD_START, cp_start_arg(300u, CP_PROFILE_STRESS));
+        CHECK(cp_start_arg_field(cp_mailbox_arg(word)) == 300u &&
+              cp_start_arg_profile(cp_mailbox_arg(word)) == CP_PROFILE_STRESS, "stress start word");
+
+        /* Capacity: the largest plan plus one companion each and the reserve fits the track set; the key set is
+         * twice the track set (open addressing stays under half full). */
+        CHECK(cp_run_plan_cap(0u) >= CP_DENSITY_TOTAL_MAX, "an empty track set holds the largest plan");
+        CHECK(2u * CP_DENSITY_TOTAL_MAX + CP_TRACK_RESERVE <= CP_TRACK_MAX, "plan + companions + reserve fit");
+        CHECK(CP_KEYSET_SIZE >= 2u * CP_TRACK_MAX, "key set is at least twice the track set");
+        CHECK(cp_run_plan_cap(CP_TRACK_MAX) == 0u && cp_run_plan_cap(CP_TRACK_MAX - CP_TRACK_RESERVE) == 0u,
+              "a full track set plans nothing");
+        CHECK(cp_run_plan_cap(100u) == (CP_TRACK_MAX - 100u - CP_TRACK_RESERVE) / 2u, "plan cap leaves room for companions");
+        CHECK(CP_DEATH_RING_SIZE >= CP_DENSITY_WAVE_MAX * 4u, "death ring holds several waves of deaths");
+
+        CHECK(cp_density_waves(238u, 24u) == 10u && cp_density_waves(300u, 24u) == 13u, "238 -> 10 packs, 300 -> 13");
+        CHECK(cp_density_waves(24u, 24u) == 1u && cp_density_waves(0u, 24u) == 0u && cp_density_waves(5u, 0u) == 0u,
+              "pack count edges");
+
+        /* Gate: packs of 24, the next one when at most 2 are left alive. */
+        const uint32_t room = CP_TRACK_MAX;
+        CHECK(cp_density_wave_gate(0u, 24u, 2u, room, 60u, 15u, 1000u, 0u) == CP_WAVE_GO, "first pack goes");
+        CHECK(cp_density_wave_gate(0u, 24u, 2u, room, 60u, 15u, 1000u, 3000u) == CP_WAVE_WAIT_GAP, "gap holds the pack");
+        CHECK(cp_density_wave_gate(3u, 24u, 2u, room, 60u, 15u, 5000u, 3000u) == CP_WAVE_WAIT_ALIVE, "3 left: wait");
+        CHECK(cp_density_wave_gate(2u, 24u, 2u, room, 60u, 15u, 5000u, 3000u) == CP_WAVE_GO, "2 left: next pack");
+        CHECK(cp_density_wave_gate(0u, 24u, 0u, room, 60u, 15u, 5000u, 3000u) == CP_WAVE_GO &&
+              cp_density_wave_gate(1u, 24u, 0u, room, 60u, 15u, 5000u, 3000u) == CP_WAVE_WAIT_ALIVE,
+              "NextWaveAt=0 waits for a clear field");
+        CHECK(cp_density_wave_gate(2u, 24u, 2u, room, 10u, 15u, 5000u, 3000u) == CP_WAVE_WAIT_FPS, "low fps holds the pack");
+        CHECK(cp_density_wave_gate(0u, 24u, 2u, room, 10u, 15u, 5000u, 3000u) == CP_WAVE_GO,
+              "low fps with none of ours alive does not hold");
+        CHECK(cp_density_wave_gate(2u, 24u, 2u, room, 0u, 15u, 5000u, 3000u) == CP_WAVE_GO, "no fps sample yet: go");
+        CHECK(cp_density_wave_gate(2u, 24u, 2u, room, 10u, 0u, 5000u, 3000u) == CP_WAVE_GO, "MinFps=0 never waits");
+        CHECK(cp_density_wave_gate(0u, 24u, 2u, 2u * 24u + CP_TRACK_RESERVE - 1u, 60u, 15u, 5000u, 0u) == CP_WAVE_NO_ROOM,
+              "no room for the pack and its companions");
+        CHECK(cp_density_wave_gate(0u, 24u, 2u, 2u * 24u + CP_TRACK_RESERVE, 60u, 15u, 5000u, 0u) == CP_WAVE_GO,
+              "exactly enough room");
+        CHECK(strcmp(cp_wave_gate_name(CP_WAVE_WAIT_FPS), "low fps") == 0 && strcmp(cp_wave_gate_name(99), "?") == 0,
+              "gate names");
+
+        /* Whole run, one kill at a time: 238 in packs of 24, each pack only once 2 or fewer are left. */
+        {
+            uint32_t total = 238u, size = 24u, next_at = 2u, spawned = 0u, alive = 0u, packs = 0u, peak = 0u;
+            uint32_t worst_start = 0u;
+            while (spawned < total || alive > 0u) {
+                if (spawned < total && cp_density_wave_gate(alive, size, next_at, room, 60u, 15u, 0u, 0u) == CP_WAVE_GO) {
+                    if (alive > worst_start) worst_start = alive;
+                    uint32_t n = total - spawned < size ? total - spawned : size;
+                    spawned += n;
+                    alive += n;
+                    ++packs;
+                    if (alive > peak) peak = alive;
+                } else {
+                    --alive;
+                }
+            }
+            CHECK(packs == cp_density_waves(total, size) && packs == 10u, "simulated run: 10 packs");
+            CHECK(worst_start <= next_at, "simulated run: every pack starts with at most 2 left");
+            CHECK(peak == size + next_at, "simulated run: at most 26 alive at once");
+        }
+
+        /* Density plan: every entry is a pack actor; pack p = i / pack size. */
+        const uint32_t packs_k[3] = {50025u, 50028u, 50027u};
+        const uint32_t twisted_k[3] = {53201u, 53202u, 53228u};
+        uint32_t ck = 0, member = 0;
+        uint8_t role = 0, pack = 0;
+        bool all_pack = true;
+        for (uint32_t i = 0; i < 300u; ++i) {
+            cp_plan_spawn(i, CP_PROFILE_STRESS, 24u, 2u, packs_k, 3u, twisted_k, 3u, &ck, &role, &pack, &member);
+            all_pack = all_pack && role == CP_ROLE_PACK && ck != 0u && pack == (uint8_t)(i / 24u) && member == i % 24u;
+        }
+        CHECK(all_pack, "density plan: 300 pack actors, pack index and member");
+        float off[3];
+        float min_r = 1e9f, max_r = 0.0f, min_gap = 1e9f;
+        for (uint32_t p = 0; p < 13u; ++p) {
+            float prev[3] = {0.0f, 0.0f, 0.0f};
+            for (uint32_t m = 0; m < 24u; ++m) {
+                cp_pack_member_offset(6u, 24u, p, m, 14.0f, 6.0f, 0.5f, off);
+                float r = sqrtf(off[0] * off[0] + off[2] * off[2]);
+                if (r < min_r) min_r = r;
+                if (r > max_r) max_r = r;
+                if (m) {
+                    float gx = off[0] - prev[0], gz = off[2] - prev[2];
+                    float g = sqrtf(gx * gx + gz * gz);
+                    if (g < min_gap) min_gap = g;
+                }
+                memcpy(prev, off, sizeof(prev));
+            }
+        }
+        CHECK(min_r >= 7.9f && max_r <= 20.1f, "packs stay within radius +- spread");
+        CHECK(min_gap >= 1.5f, "24 members stand at least 1.5 m apart");
+
+        CpFrameStats fs;
+        memset(&fs, 0, sizeof(fs));
+        const uint64_t freq = 1000000u;          /* 1 tick = 1 us */
+        CHECK(!cp_frame_stats_tick(&fs, 5000000u, freq), "first frame starts the window");
+        bool closed = false;
+        uint64_t t = 5000000u;
+        for (int i = 0; i < 59 && !closed; ++i) {
+            t += (i == 30) ? 50000u : 16000u;    /* one 50 ms hitch */
+            closed = cp_frame_stats_tick(&fs, t, freq);
+        }
+        CHECK(!closed, "window still open below one second");
+        t += 100000u;
+        CHECK(cp_frame_stats_tick(&fs, t, freq), "window closes after one second");
+        CHECK(fs.fps >= 55u && fs.fps <= 61u, "about 60 frames in the window");
+        CHECK(fs.worst_us == 100000u, "worst frame interval measured");
+        CHECK(!cp_frame_stats_tick(&fs, t - 10u, freq) && fs.frames == 0u, "clock going backwards restarts");
+        CHECK(!cp_frame_stats_tick(NULL, t, freq) && !cp_frame_stats_tick(&fs, t, 0u), "bad input ignored");
+
+        CHECK(cp_run_remaining(238, 100, 3, 0) == 135 && cp_run_remaining(238, 238, 0, 0) == 0 &&
+              cp_run_remaining(10, 9, 5, 0) == 0, "remaining = planned - slain - vanished, never negative");
+        CHECK(cp_run_remaining(300, 280, 0, 20) == 0 && cp_run_remaining(300, 200, 2, 8) == 90,
+              "refused spawns are not left to kill");
+        CpOverlaySnapshot s;
+        memset(&s, 0, sizeof(s));
+        s.combat_enabled = 1u; s.hud_enabled = 1u; s.field_key = 200u; s.combat_phase = CP_RUN_PURGE;
+        CHECK(cp_run_hud_visible(&s), "HUD shows during a run in Field 200");
+        s.field_key = 1u;
+        CHECK(!cp_run_hud_visible(&s), "HUD never shows in MainField");
+        s.field_key = 300u; s.combat_phase = CP_RUN_BENCH;
+        CHECK(cp_run_hud_visible(&s), "HUD shows during a bench in Field 300");
+        s.combat_phase = CP_RUN_IDLE;
+        CHECK(!cp_run_hud_visible(&s), "HUD hidden while idle");
+        s.combat_phase = CP_RUN_COMPLETE; s.combat_phase_age_ms = CP_RUN_HUD_LINGER_MS - 1u;
+        CHECK(cp_run_hud_visible(&s), "HUD lingers after the run ends");
+        s.combat_phase_age_ms = CP_RUN_HUD_LINGER_MS;
+        CHECK(!cp_run_hud_visible(&s), "HUD hides after the linger time");
+        s.combat_phase = CP_RUN_SPAWNING; s.hud_enabled = 0u;
+        CHECK(!cp_run_hud_visible(&s), "RunHud=0 hides the HUD");
+        s.hud_enabled = 1u; s.combat_enabled = 0u;
+        CHECK(!cp_run_hud_visible(&s) && !cp_run_hud_visible(NULL), "combat off / no snapshot hides the HUD");
+        CHECK(cp_run_phase_is_live(CP_RUN_REWARD) && !cp_run_phase_is_live(CP_RUN_FAILED), "live phases match the run");
+    }
+
     if (failures) {
         fprintf(stderr, "SELFTEST FAILED (%d failures)\n", failures);
         return 1;

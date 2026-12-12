@@ -1,0 +1,159 @@
+Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.3 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+===============================================================================================================
+
+[What's New in 0.4.0-dev.3]
+  - Boss candidates: [TestSpawn] now lists the design track's eight boss candidates after the three PoC 2
+    actors (11 in all): #3 Sizlek, #4 Walter Lanford, #5 Bradie Gu, #6 Satyros (DLC), #7 Gregor,
+    #8 Knight of Void (DLC), #9 Priscus, #10 Clockwork White Horn. See [3].
+  - Mercenary/summon screen: analysis/resolve_keys.py now refuses any character that could reach the
+    persisted mercenary, pet or mount data (_spawnActorType 4, or any hire, mercenary or vehicle link).
+    All 11 candidates pass.
+  - Longer names (up to 63 characters) show in full in the log and the Atlas list.
+  - Nothing else changed since 0.4.0-dev.2; [2] (density test) is the same.
+
+[What's New in 0.4.0-dev.2]
+  - Density test (map-scale spawn count + load test), only inside Field 200 / 300:
+      Ctrl+Alt+D          : density run, [Density] Total = 238 actors
+      Shift + Ctrl+Alt+D  : stress run, [Density] StressTotal = 300 actors (same pack rules)
+      Atlas sidebar       : "Density Test (238)" / "Stress Test (300)" buttons next to the run buttons
+    The [Spawn] PackKeys bandits arrive in packs of 24 (238 = 10 packs, 300 = 13 packs), each from the next of
+    6 directions, about 14 m from you. The next pack comes once 2 or fewer bandits of the earlier packs are
+    still alive, so at most 26 are alive at once. It also waits at least 2 s after the previous pack, and
+    while the game runs below 15 fps. After the last kill the run continues as usual (boss, reward, COMPLETE).
+    Ctrl+Alt+8 aborts at any time.
+  - Run HUD: while a run is live in Field 200 / 300 and the Atlas is closed, a small panel on the left shows
+    slain / planned, remaining (and how many are on the field), pack (and "next at 2 left"), boss, run time
+    and fps. It takes no input and does not change the cursor. It stays 10 s after the run ends.
+    [Overlay] RunHud=0 turns it off.
+  - Load lines in the log: every 10 s and at each pack start, "Load (...)" gives alive / companions / bodies,
+    fps and worst frame, and the server pump time. The run ends with one "Density summary" line.
+  - Quiet logging: a density run writes the first 40 per-actor lines, then only counts them (every log line
+    is flushed to disk, which would itself slow the game). Refusals and anomalies are always written.
+
+[What's New in 0.4.0-dev.1]
+  - Spawn verification harness: spawn any [TestSpawn] candidate by name, in front of you, inside Field 200 / 300.
+      Ctrl+Alt+0          : spawn the next candidate (the list cycles)
+      Shift + Ctrl+Alt+0  : spawn the last candidate again
+      Atlas sidebar       : "Test Spawn (harness)" list, one button per candidate (the Atlas closes on click)
+  - Every test spawn logs each actor the request created: class (RTTI), spawn reason, state, parent key,
+    despawn distance, and the game's own relation to the player in both directions.
+    Follow-up reports at +3 s and +10 s give how far the actor moved and how far it is from you.
+  - Companions: bandit spawns create a second actor. It is now tracked as a "companion" of the first one,
+    logged, never counted as a kill, and sent away (cheat-spawned actors only) if it is still there 1 s
+    after its parent is gone.
+  - [TestSpawn] ForceHostile=1 (default) makes test actors hostile to you like a run boss (scoped override,
+    run actors only). Set it to 0 to see the game's own relations.
+
+  NOTHING IN THIS BUILD HAS BEEN VERIFIED IN GAME YET. Stop at the first unexpected result and send the log.
+
+[0] Prerequisites (Save Safety)
+  1. Back up %LOCALAPPDATA%\Pearl Abyss\CD\save in full (keep the copy outside the Steam Cloud folder).
+  2. Use the dedicated TEST save slot.
+  3. Close CrimsonDesert.exe before files are deployed.
+  4. Check CelestialPath.ini [TestSpawn]: Names and Keys have the same number of entries
+     (python -I analysis/resolve_keys.py --write fills Keys from Names; at most 16 names; it refuses
+     mercenaries, summons, pets and mounts).
+  5. Load the test slot somewhere outdoors and quiet.
+
+[1] Staged Live Verification
+
+  A. Startup
+     - Log: "Celestial Path 0.4.0-dev.3 (... spawn verification harness + density test ...)".
+     - Log: "Test spawn harness: 11 candidates (11 names), 8.0m ahead, forced hostile, HP scaling off, companion
+       delay 1000 ms." followed by one "candidate #N: <name> = <key>" line each.
+     - Log: "Density test: total=238 stress=300 (plan cap 504) pack=24 nextAt<=2 ... run HUD on ...".
+
+  B. Enter RoguelikeField (200) with Ctrl+Alt+2. Wait until the world has loaded.
+
+  C. Candidate #0 (bandit, NIM_Bandit_OneHandAxe_50025): press Ctrl+Alt+0.
+     - Look at the spawn spot: what appears there? One bandit only, or something else as well
+       (a second figure, a mount, an object)? Note it.
+     - Log: "Test spawn #0 NIM_Bandit_OneHandAxe_50025: char=50025 ..." then the actor line
+       (ServerNormalInGameActor, reason 0x21) and "relation (vanilla) player->actor=... scoped override=Enemy".
+     - Log: "companion apply #1 key=0x... of 0x..." and the companion's class line. THIS IS THE KEY RESULT.
+     - Log at +3 s and +10 s: "Harness +3s: key=... moved=...m since spawn, ...m from player".
+     - The bandit should attack you. Kill it.
+     - Log: "Death (NotifyDead): key=... role=test-hostile", then about 4 s later "Reclaim (dead body)".
+     - Log, one of:
+         "Track: companion key=... left with its parent"      (the game removed it with the bandit)
+         "Reclaim (companion of 0x...)"                        (the harness sent it away)
+         "companion ... outlived its parent; left in place"    (not a cheat-spawned actor: report it)
+
+  D. Candidate #1 (bandit leader, NGM_Bandit_Leader_OneHandDagger_50011): press Ctrl+Alt+0 again.
+     - Does it engage you? Does it use its own attack patterns? Does a boss HP bar appear?
+     - Kill it, or press Ctrl+Alt+8 to send it away (log: "Reclaim (abort command)").
+
+  E. Candidate #2 (Hernand soldier, NHM_Hernand_Soldiers_OneHandSword_53201): press Ctrl+Alt+0.
+     - Expected: a single actor (no companion line), hostile to you, no crime or wanted status.
+     - Press Ctrl+Alt+8. The soldier leaves within about 0.25 s.
+
+  F. Atlas list: open the Atlas (Ctrl+Alt+A), expand "Test Spawn (harness)", click candidate #0.
+     - The Atlas closes and the bandit spawns. Then Shift+Ctrl+Alt+0 spawns the same candidate again.
+     - Press Ctrl+Alt+8: both bandits leave; their companions follow (see C).
+
+  G. Status: press Ctrl+Alt+6.
+     - Log: "Companions: seen=N leftWithParent=N sentAway=N outlivedParent=N."
+
+  H. Optional pool bench (CP-Q6): press Ctrl+Alt+9 and wait for "Bench result: attempted=... alive=...".
+
+  I. Return to MainField with Ctrl+Alt+4. NPCs nearby behave normally; no crime or wanted status.
+
+[2] Density and load test (Field 200)
+  Optional first pass: with the game closed, set [Density] Total=60 to see three packs end to end quickly,
+  then put it back to 238.
+
+  A. Enter RoguelikeField (200) with Ctrl+Alt+2. Stand somewhere open. Press Ctrl+Alt+D.
+     - Log: "Run #N START field=200 profile=density: 238 actors in 10 packs of 24, next pack when <=2 are left
+       alive (at most 26 alive), ...".
+     - Log: "Load (pack 1 start, 24 actors, waited 0.0s) ...".
+     - HUD (left side): "CHRONICLE - DENSITY TEST  SPAWNING", Slain 0 / 238, Remaining 238, Pack 1 / 10.
+       One bandit appears about every 0.15 s, so a full pack takes about 3.6 s.
+  B. Fight. Check while you play:
+     - The HUD counts match what you see: Slain goes up by one per kill, "on field" matches the bandits around
+       you, Remaining = 238 - slain (minus any that vanished, and any spawn the game refused).
+     - A "Refused N spawns" line on the HUD means the game turned spawns down. The cheat-spawn ceiling is still
+       unmeasured (CP-Q6), so note when it started and how many were alive; the log has the refusal code.
+     - The next pack starts only when 2 or fewer are left, from a new direction; never more than 26 alive.
+     - Whether the pacing feels right (pack size, how early the next pack comes). [Density] WaveSize and
+       NextWaveAt change it with the game closed.
+     - Whether the game stutters, how low the HUD fps goes, and when (many alive? many bodies? a new pack?).
+     - Bodies disappear about 4 s after death.
+  C. After the last kill: boss (about 3 s later), reward, "RUN COMPLETE" on the HUD for 10 s.
+     - Log: "Density summary (density): planned=238 attempted=238 slain=... gone=... | peak alive=...
+       companions=... bodies=... | min fps=... worst frame=...ms | pump max=...ms | ...".
+  D. Stress run: press Shift+Ctrl+Alt+D (300 actors, 13 packs, same pack rules). The same checks, with the
+     focus on frame rate over a longer run: when it drops, and whether it recovers once the field thins out.
+     For a heavier load, raise [Density] WaveSize or NextWaveAt (each at most 60) with the game closed: at most
+     WaveSize + NextWaveAt are alive at once.
+  E. Abort: during a run, press Ctrl+Alt+8. Every living bandit leaves; the HUD shows "RUN FAILED" for 10 s
+     (an abort is recorded as a failed run); the log has a "Density summary" line.
+  F. Ctrl+Alt+6 during a run: "Run counts: profile=density slain=... pack=.../10 ... peaks ...".
+  G. Return to MainField with Ctrl+Alt+4. The HUD disappears.
+
+[3] Boss candidates (#3 - #10, CP-Q17)
+  The design track's trial cards (design/BOSS_CANDIDATES.md, design/BOSS_PLAYTEST.md) say what to try with
+  each one. #1 (the PoC 2 bandit leader) is the control: test it first so the others can be compared with it.
+  Satyros (#6) and Knight of Void (#8) exist only in the DLC tables.
+
+  1. Enter RoguelikeField (200) with Ctrl+Alt+2 somewhere open and flat. Use the Atlas list ("Test Spawn
+     (harness)") to pick a candidate by number, or Ctrl+Alt+0 to step through the list.
+  2. One candidate at a time. For each, note:
+     - what appears at the spawn spot (the boss alone, or extra actors: the log lists every actor created);
+     - whether it engages you, and whether it uses its own attack patterns away from its home arena;
+     - whether a boss HP bar appears;
+     - how it ends: killed ("Death (NotifyDead)" then "Reclaim (dead body)") or sent away with Ctrl+Alt+8
+       ("Reclaim (abort command)"), and whether anything stays behind.
+  3. If a candidate does nothing, gets stuck, or behaves oddly, press Ctrl+Alt+8, return with Ctrl+Alt+4 and
+     enter again before the next candidate, so every candidate starts from a fresh field.
+  4. ScaleHp stays 0 here: these are native-HP observations. [TestSpawn] ForceHostile=1 makes each candidate
+     hostile to you like a run boss.
+  5. To try other names: with the game closed, edit [TestSpawn] Names (at most 16), run
+     python -I analysis/resolve_keys.py --write (it refuses unknown, blocked, unspawnable and mercenary/summon
+     rows), and redeploy CelestialPath.ini.
+
+[4] What to send back
+  - CelestialPath.log (it is overwritten on every launch: copy it before restarting the game).
+  - Per candidate (#0 - #10): what appeared at the spawn spot, whether it fought, its patterns, the HP bar,
+    and how it ended.
+  - Density / stress runs: how long the run took, where the frame rate dropped, whether the HUD counts
+    matched what you saw, and a screenshot of the HUD if anything looked wrong.

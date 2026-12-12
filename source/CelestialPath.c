@@ -35,7 +35,7 @@
 #include "gates_2_06_1.h"
 #include "overlay_bridge.h"
 
-#define CP_VERSION "0.3.0-poc2"
+#define CP_VERSION "0.4.0-dev.3"
 
 /* Return addresses verified by verify_gates.py against CrimsonDesert.exe 1.0.0.3850. */
 #define CP_RET_LOADSLOT_QUEUE          0x98EC6D5u  /* LoadSlot's QueueRequest call (soft .sxdata gate) */
@@ -433,6 +433,7 @@ static void combat_fill_snapshot(CpOverlaySnapshot *snap);
 static void combat_ui_start(uint32_t profile, const char *why);
 static void combat_ui_abort(const char *why);
 static void combat_ui_status(void);
+static void combat_ui_test_spawn_index(uint32_t index, const char *why);
 static void combat_arm_autostart(uint32_t field_key, uint32_t profile);
 static void combat_log_client_status(void);
 
@@ -980,6 +981,18 @@ static void execute_status(void) {
                 (long long)od.present_frames, (long long)od.rendered_frames);
 }
 
+static CpOverlaySnapshot overlay_last_snapshot;      /* client frame thread only */
+static bool overlay_last_snapshot_valid;
+
+/* Run HUD: refresh the combat counters ten times a second between the once-per-second field polls. */
+static void refresh_overlay_combat_snapshot(void) {
+    if (!overlay_last_snapshot_valid || !overlay_last_snapshot.combat_enabled) return;
+    if (overlay_last_snapshot.field_key != CP_FIELD_ROGUELIKE && overlay_last_snapshot.field_key != CP_FIELD_BOSSRUSH)
+        return;
+    combat_fill_snapshot(&overlay_last_snapshot);
+    cp_overlay_update_snapshot(&overlay_last_snapshot);
+}
+
 static void push_overlay_snapshot(uint32_t field_key, uint32_t player_key) {
     CpOverlaySnapshot snap;
     memset(&snap, 0, sizeof(snap));
@@ -1004,6 +1017,8 @@ static void push_overlay_snapshot(uint32_t field_key, uint32_t player_key) {
     snap.astrolabe_triggers = (int32_t)InterlockedCompareExchange(&diagnostics.astrolabe_triggers, 0, 0);
     snap.astrolabe_use_info_key = config.astrolabe_use_info_key;
     combat_fill_snapshot(&snap);
+    overlay_last_snapshot = snap;
+    overlay_last_snapshot_valid = true;
     cp_overlay_update_snapshot(&snap);
 }
 
@@ -1023,11 +1038,14 @@ static void execute_overlay_launch(const CpOverlayLaunchRequest *lreq) {
         combat_ui_start(lreq->run_profile, lreq->label[0] ? lreq->label : "Atlas Chronicle run");
     } else if (lreq->action == CP_UI_ACTION_COMBAT_ABORT) {
         combat_ui_abort("Atlas abort");
+    } else if (lreq->action == CP_UI_ACTION_TEST_SPAWN) {
+        combat_ui_test_spawn_index(lreq->test_index, "Atlas test spawn");
     }
 }
 
 static void run_client_pump(void) {
     static ULONGLONG next_field_poll;
+    static ULONGLONG next_hud_refresh;
     ULONGLONG now = GetTickCount64();
 
     cp_overlay_notify_game_frame_tick();
@@ -1068,7 +1086,12 @@ static void run_client_pump(void) {
             }
             combat_note_field(st.field_key, now);
             push_overlay_snapshot(st.field_key, pkey);
+            next_hud_refresh = now + 100;
         }
+    }
+    if (now >= next_hud_refresh) {
+        next_hud_refresh = now + 100;
+        refresh_overlay_combat_snapshot();
     }
 
     /* Finish any deferred Atlas launch once UiPhaseManager has closed the open menu. */
@@ -1775,7 +1798,7 @@ static void post_command(LONG command, const char *name) {
 }
 
 static void hotkey_loop(void) {
-    const UINT keys[11] = {
+    const UINT keys[12] = {
         config.key_enter_300_here,
         config.key_enter_200_here,
         config.key_enter_300_abyss,
@@ -1787,15 +1810,16 @@ static void hotkey_loop(void) {
         combat_config.key_run_abort,
         combat_config.key_pool_bench,
         combat_config.key_test_spawn,
+        combat_config.key_density_run,
     };
-    bool down[11] = {0};
+    bool down[12] = {0};
     ULONGLONG next_report = GetTickCount64() + 60000;
     unsigned reports = 0;
     for (;;) {
         Sleep(40);
         bool chord = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
         bool focused = chord && game_window_focused();
-        for (int i = 0; i < 11; ++i) {
+        for (int i = 0; i < 12; ++i) {
             bool now = focused && (GetAsyncKeyState((int)keys[i]) & 0x8000);
             if (now && !down[i]) {
                 switch (i) {
@@ -1812,7 +1836,13 @@ static void hotkey_loop(void) {
                     break;
                 case 8: combat_ui_abort("Run abort hotkey"); break;
                 case 9: combat_post(CP_CCMD_BENCH, cp_start_arg(combat_current_field(), 0), "Pool bench hotkey"); break;
-                case 10: combat_post(CP_CCMD_TEST, cp_start_arg(combat_current_field(), 0), "Test spawn hotkey"); break;
+                case 10:
+                    combat_ui_test_spawn((GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0, "Test spawn hotkey");
+                    break;
+                case 11:
+                    combat_ui_start((GetAsyncKeyState(VK_SHIFT) & 0x8000) ? CP_PROFILE_STRESS : CP_PROFILE_DENSITY,
+                                    "Density run hotkey");
+                    break;
                 }
             }
             down[i] = now;
@@ -1858,7 +1888,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         log_file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     }
-    log_message("Celestial Path " CP_VERSION " (PoC #2 combat loop + DX12 Atlas build); pid=%lu.", GetCurrentProcessId());
+    log_message("Celestial Path " CP_VERSION " (PoC #2 combat loop + spawn verification harness + density test + DX12 Atlas build); pid=%lu.", GetCurrentProcessId());
     if (sibling_path(ini, L".ini")) {
         read_config(ini);
         combat_read_config(ini);
@@ -2000,11 +2030,11 @@ static DWORD WINAPI start_plugin(void *parameter) {
                 (char)config.key_toggle_atlas,
                 (char)config.key_enter_300_here, (char)config.key_enter_200_here, (char)config.key_enter_300_abyss,
                 (char)config.key_return_reload, (char)config.key_return_native, (char)config.key_status);
-    log_message("Combat hotkeys (Ctrl+Alt): %c=Run start (+Shift: twisted), %c=Run abort, %c=Pool bench, %c=Test spawn. "
-                "Reclaim gate=%ld.",
+    log_message("Combat hotkeys (Ctrl+Alt): %c=Run start (+Shift: twisted), %c=Run abort, %c=Pool bench, %c=Test spawn, "
+                "%c=Density run (+Shift: stress). Reclaim gate=%ld.",
                 (char)combat_config.key_run_start, (char)combat_config.key_run_abort,
                 (char)combat_config.key_pool_bench, (char)combat_config.key_test_spawn,
-                InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0));
+                (char)combat_config.key_density_run, InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0));
     combat_log_config();
     hotkey_loop();
     return 0;
@@ -2017,7 +2047,7 @@ done:
 }
 
 __declspec(dllexport) const char *CelestialPathBuildInfo(void) {
-    return "Celestial Path " CP_VERSION " (PoC #2); Crimson Desert " CP_GAME_PATCH " verified executable only";
+    return "Celestial Path " CP_VERSION " (Phase 4 development); Crimson Desert " CP_GAME_PATCH " verified executable only";
 }
 
 __declspec(dllexport) LONG CelestialPathStatus(void) {

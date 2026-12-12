@@ -2,20 +2,20 @@
   "mod": "Celestial Path",
   "repository": "alkimiya-works/celestial-path",
   "project_board": "https://github.com/orgs/alkimiya-works/projects/1",
-  "active_branch": "feature/poc2-combat-loop",
-  "active_issue": "#4",
+  "active_branch": "feature/spawn-harness",
+  "active_issue": "#18 (spawn verification harness + density/load test, PR #27), #19 (automatic reward grant); parent #5",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_3_POC2_LIVE_VERIFIED",
+  "status": "PHASE_4_DENSITY_TEST_DEPLOYED_BOSS_CANDIDATES_STAGED",
   "phase": {
-    "current": "Phase 3 (PoC #2, Issue #4) LIVE-VERIFIED (2026-12-12, v0.3.0-poc2, ASI 7B12EC47...2A106, 253/253 gates, 15 hooks). POC2_TEST_GUIDE stages A-E passed in RoguelikeField(200):\n- server pump: from349=67998;\n- spawns: 39/39 succeeded with 0 refusals;\n- RequestLeave(0x19): 36/36 OK;\n- runs: the standard run completed in 68.3 s and the twisted Atlas run (auto-start) in 55.2 s, each with an HP-scaled boss and 720002 x5 ground loot;\n- twisted soldiers: hostile to the player only, with no infighting and no crime;\n- abort: the return was deferred until 12 actors had left (0.38 s), then completed;\n- save: the test slot saved and reloaded cleanly.\nOptional F (pool bench) and G (Field 300 direct inventory) were not run.\nPlaytest feedback, recorded in PLAN as decisions:\n- rewards should be granted automatically on map completion instead of dropped on the ground (CP-Q16);\n- an HP-scaled bandit leader is not a threatening boss, so use real boss characters (CP-Q17).",
-    "next": "Merge PR #9 (feature/poc2-combat-loop -> dev, rebase merge) after review, then start Phase 4 (Alpha MVP, Issue #5).\nPhase 4 first tasks:\n- CP-Q16: design and statically validate an automatic, save-safe reward grant on map completion;\n- CP-Q17: survey real boss characters that can be cheat-spawned with their own AI."
+    "current": "Phase 4 (Alpha MVP, Issue #5) in progress as two tracks: design (#10-#16, run by the user's own design bot; standing brief and Engine Contract v0 in #10) and engine (#17-#23).\n- #18 spawn verification harness: 0.4.0-dev.1 built and offline-verified on feature/spawn-harness (PR #27). NOT deployed and NOT live-verified. Spawns [TestSpawn] candidates by internal name (Ctrl+Alt+0, Shift+Ctrl+Alt+0, Atlas list), logs class, relation and +3 s / +10 s movement, and tracks the second bandit actor as a companion (CP-Q18).\n- Density / load test + run HUD: 0.4.0-dev.2 built and offline-verified, committed to the same branch (PR #27) (ASI FA4ABB98...9217C, 253/253 gates, self-test suite 16, DX12 smoke test, LoadProbe). Deployed through DMM on 2026-12-13 (replacing 0.3.0-poc2); NOT live-verified. Ctrl+Alt+D runs 238 actors, Shift runs 300, in packs of 24; the next pack comes when 2 or fewer are left alive (at most 26 alive). The HUD shows slain / remaining / on field while the Atlas is closed (CP-Q19).\n- Boss candidates + mercenary/summon screen: 0.4.0-dev.3 built and offline-verified on the same branch (ASI 21AD0A80...2AEB4B, 253/253 gates). [TestSpawn] lists the design track's eight boss candidates after the bandit-leader control (11 in all); analysis/resolve_keys.py refuses _spawnActorType 4 and any hire, mercenary or vehicle link. Staged, NOT deployed (0.4.0-dev.2 stays deployed for the running density test).\n- Design PR review (#28, #31, #32, #34, #45): delivered to the design bot on 2026-12-13 with the owner's decisions (pack model for pacing; Constellation native Skills tab as the goal with an overlay fallback; reward delivery method open). All design PRs held.\n- #19 automatic reward grant (CP-Q16): GiveItem path analysed and key claims verified directly; nothing implemented yet.\nPoC 2 (0.3.0-poc2) remains the last live-verified build; it is backed up under backups/ for rollback.",
+    "next": "Analyse the 0.4.0-dev.2 log from the owner's density test (CP-Q19: seconds per kill, peak alive, fps, pump time, refusals) and the harness steps. Then, with approval and the game closed, deploy 0.4.0-dev.3 and run the boss candidate trial (guide section 3). #19: owner to decide whether to implement the inventory grant."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/poc2-live-verification-2026-12-12.md",
+    "latest_report": "reports/density-test-build-2026-12-13.md",
     "poc1_5_build_report": "reports/poc1-5-build-2026-12-11.md",
     "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
@@ -33,7 +33,10 @@
     "poc2_keys": "data/2.06.1/poc2_keys.json",
     "poc2_gate_verification": "build/poc2/gate-verification.json",
     "poc2_install_dir": "build/poc2/install",
-    "poc2_test_guide": "source/POC2_TEST_GUIDE.txt"
+    "poc2_test_guide": "source/POC2_TEST_GUIDE.txt",
+    "spawn_harness_build_report": "reports/spawn-harness-build-2026-12-12.md",
+    "harness_test_guide": "source/HARNESS_TEST_GUIDE.txt",
+    "density_test_build_report": "reports/density-test-build-2026-12-13.md"
   },
   "hub_design": {
     "primary": "Region_Node_Abyssone_0002 (52002, Great Library of the Abyss / abyssisland_alustin.palevel, base game)",
@@ -45,19 +48,21 @@
   "file_version": "1.0.0.3850",
   "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
   "next_steps": [
-    "Review and rebase-merge PR #9 (PoC 2) into dev. After merge, close Issue #4 (exit criteria met; see reports/poc2-live-verification-2026-12-12.md)",
-    "CP-Q16 (Phase 4): automatic reward grant on map completion. Validate the TrItemValue parser 0x27A2E30 behind TrocTrCreateItemFromTrItemValueCheatReq (0x2E337C0), and research a vanilla reward/drop-set grant path. Then live-test grant -> save -> reload -> uninstall -> reload on a dedicated slot; keep ground drop as the fallback",
-    "CP-Q17 (Phase 4): list boss characters by name (resolve_keys.py) and test whether a cheat-spawned boss keeps its AI, patterns and HP bar outside its arena. Apply tier HP/stat scaling on top",
-    "Phase 4 cleanups from the PoC 2 live test:\n- decide whether objectives count all run-actor deaths or only player kills;\n- identify the second ApplyToActor actor of bandit spawns;\n- raise or summarize the capped diagnostic logs;\n- fix the abort log wording;\n- exercise the run-time save block",
-    "Optional: run the Ctrl+Alt+9 pool bench (CP-Q6) before scaling pack density in Phase 4",
-    "Phase 4 (Alpha MVP, Issue #5): 5-8 curated tilesets, Tiers 1-5, prefix/suffix map modifiers, Purge/Hunt/Twisted Chronicle objectives, dual-hub proximity + Astrolabe trigger, and %LOCALAPPDATA%\\CelestialPath\\ external Atlas profile"
+    "0.4.0-dev.2 is deployed (2026-12-13) and the owner is testing it: analyse CelestialPath.log for section 1 (harness A-I; CP-Q18 companion class, vanilla relation lines) and section 2 (density 238 / stress 300; pacing feel, HUD counts, Density summary peaks, minimum fps, pump max, refused spawns). Publish measured seconds per kill, peak alive and fps for the design track",
+    "0.4.0-dev.3 (staged): with approval, the game closed and a full save backup, deploy it and run HARNESS_TEST_GUIDE.txt section 3: control #1 first, then boss candidates #3-#10 (CP-Q17: AI engages, own patterns, HP bar, clean leave)",
+    "#19 (CP-Q16): record the verified GiveItem (0x2D4EF80) findings in RESEARCH.md; the owner decides whether to implement now. Live test only on a dedicated slot: grant -> save -> reload -> uninstall -> reload. The owner doubts the ground drop as the player-facing fallback (mid-air drops, low visibility)",
+    "#21: a refused boss still pays out (PoC test behaviour in combat_loop.c); gate it before real runs. Add a glyph range for the bullet and arrow characters used in design HUD strings",
+    "#44 (Constellation native Skills tab): clean-room research of how SkillTreePanel builds its character tabs, from CrimsonDesert.exe only; overlay page as the fallback",
+    "Remaining engine issues: #17 data-driven run definitions, #20 external Atlas profile, #22 run failure handling, #23 dual-hub activation and Post-Umbra unlock"
   ],
   "open_questions": [
-    "CP-Q6 (live, optional): cheat-spawn ceiling still unmeasured. Cheat spawns do not use the player child pool (3/100 across 39 spawns); TrocTrSpawnMiniGameCharacterReq ruled out",
+    "CP-Q6 (live): cheat-spawn ceiling still unmeasured. Cheat spawns do not use the player child pool (3/100 across 39 spawns); TrocTrSpawnMiniGameCharacterReq ruled out. The 0.4.0-dev.2 density/stress runs count and log refused spawns",
     "CP-Q9 (live): Default state of locked doors/bridges/stronghold phases in outdoor instances with _disableGamePlayTrigger=1",
     "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1 (PoC #2 fails the run on player death)",
-    "CP-Q16 (Phase 4): save-safe automatic reward grant on map completion (direct inventory 0x2E337C0 with a validated TrItemValue, or a vanilla reward/drop-set path)",
-    "CP-Q17 (Phase 4): do real boss characters keep their AI, patterns and HP bar when cheat-spawned outside their native arena?"
+    "CP-Q16 (Phase 4): save-safe automatic reward grant on map completion (direct inventory 0x2E337C0 with a validated TrItemValue, or a vanilla reward/drop-set path). Owner (2026-12-13): the player-facing delivery method stays open; ground drops sometimes appear in mid-air and are hard to see",
+    "CP-Q17 (Phase 4): do real boss characters keep their AI, patterns and HP bar when cheat-spawned outside their native arena? 0.4.0-dev.3 lists the eight design candidates in the #18 harness (staged, not yet live)",
+    "CP-Q18 (Phase 4): what is the second actor that every bandit cheat spawn applies, and does it leave with its parent? Tracked as a companion by the #18 harness (not yet live)",
+    "CP-Q19 (Phase 4): can one run spawn, count and clean up 238-300 enemies (design #13), and at what frame-rate and server-pump cost? The 0.4.0-dev.2 density/stress runs measure it (not yet live)"
   ],
   "game_files_modified": false,
   "game_tested": true,
@@ -66,7 +71,7 @@
     "commit_style": "Conventional Commits (English)",
     "pr_and_issue_language": "en"
   },
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-13",
   "principles": [
     "save-neutral: never mutate persisted MainField quests, factions, or world state; keep atlas progression and chronicle state in %LOCALAPPDATA%\\CelestialPath\\; keep DMM trigger item strictly knowledge_info=0",
     "instance-first isolation: run maps in engine-native instance fields (RoguelikeField 200 / BossRushField 300 with _enableAutoSpawn=0, _isSaveEnabled=0, _isRollbackOnExit=0) so MainField quests, NPCs, and saves stay untouched",
@@ -83,5 +88,45 @@
     "ini_sha256": "CBF5F4760FF8A06F54889E7F0D50AC2C0B73145EABA06EACFEA2A0B44051935C",
     "field_json": "unchanged (AD02841B...6749A)",
     "backups": "full save folder and the previous PoC #1.5 deployment backed up locally under the gitignored backups/ folder before replacement"
+  },
+  "spawn_harness_build": {
+    "date": "2026-12-12",
+    "version": "0.4.0-dev.1",
+    "branch": "feature/spawn-harness",
+    "asi_sha256": "4726DD39797747879D1844F4989D43185F15F014DE058E3060FB6E3BAC22838B",
+    "ini_sha256": "21FADCB843B1941D82E517372E03B48AE3CF7501219421928BA5D013AD653731",
+    "deployed": false,
+    "live_tested": false,
+    "boss_candidates_addendum": {
+      "version": "0.4.0-dev.3",
+      "report": "reports/spawn-harness-build-2026-12-12.md (Addendum 2026-12-13)",
+      "candidates": 11,
+      "mercenary_summon_screen": "_spawnActorType 4 refused; _isHirable=0, _mercenaryInfo=255, _ownedMercenaryCharacterInfo=0, _vehicleInfo=0 required (analysis/resolve_keys.py)",
+      "asi_sha256": "21AD0A805A30C14BA69E7878FC455D5719BF30A42CCFDAC02FDFD786882AEB4B",
+      "ini_sha256": "383F99E9A8288601854E8452A0DA21C09BFC33603A8BF6C03611B5BA4F844F3C",
+      "guide_sha256": "D13E4BFE0396D0C2DA8876FEA5E0D768ABDEFF658FC46B1C0D9358225265BFE7",
+      "gates": "253/253",
+      "deployed": false,
+      "live_verified": false
+    }
+  },
+  "density_test_build": {
+    "date": "2026-12-13",
+    "version": "0.4.0-dev.2",
+    "branch": "feature/spawn-harness",
+    "committed": true,
+    "asi_sha256": "FA4ABB9847D76CB5745887A0FFE03BB7B10C182E96D6434BE53F06E7D7D9217C",
+    "ini_sha256": "D51FF10201B6565F125128B0DE0988B6D8F5B98C28A856FE6A04CB565B1D820B",
+    "guide_sha256": "FA9ED15207670551A24719171DE28CE325C6E646EAC3902F693FF23EA5FADE9E",
+    "deployed": true,
+    "live_tested": false,
+    "pacing": "packs of 24 ([Density] WaveSize); next pack when <= 2 earlier-pack primaries are alive ([Density] NextWaveAt); at most 26 alive",
+    "pull_request": "#27",
+    "deployment": {
+      "date": "2026-12-13",
+      "method": "DMM 4.6.4: in-place update of the existing DMM mod entry 'Celestial Path PoC1.5' (asi, ini, README.txt = HARNESS_TEST_GUIDE.txt, mod.json 0.4.0-dev.2; field.json untouched) plus the bin64 copies, with the game closed",
+      "replaced": "0.3.0-poc2 (asi 7B12EC47...2A106, ini CBF5F476...1935C)",
+      "backups": "full save folder (19 files) and the previous deployment (DMM mod folder + bin64 copies and last log), SHA-256 checked, under the gitignored backups/ folder"
+    }
   }
 }

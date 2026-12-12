@@ -8,7 +8,7 @@ param(
 # present) the read-only gate replay verify_gates.py.
 # Outputs:
 #   <project>\build\poc2\install   CelestialPath.asi, CelestialPath.ini, assets\celestial_atlas_bg.png,
-#                                  CelestialAstrolabe.field.json, POC2_TEST_GUIDE.txt
+#                                  CelestialAstrolabe.field.json, POC2_TEST_GUIDE.txt, HARNESS_TEST_GUIDE.txt
 #   <project>\build\poc2\test      CelestialPathSelfTest.exe, Dx12SmokeTest.exe, LoadProbe.exe (never installed)
 #   <project>\build\poc2\gate-verification.json
 # Never touches game or DMM folders.
@@ -148,6 +148,7 @@ if (Test-Path -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json'))
     Copy-Item -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json') -Destination (Join-Path $install 'CelestialAstrolabe.field.json') -Force
 }
 Copy-Item -LiteralPath (Join-Path $src 'POC2_TEST_GUIDE.txt') -Destination (Join-Path $install 'POC2_TEST_GUIDE.txt') -Force
+Copy-Item -LiteralPath (Join-Path $src 'HARNESS_TEST_GUIDE.txt') -Destination (Join-Path $install 'HARNESS_TEST_GUIDE.txt') -Force
 Remove-Item -LiteralPath (Join-Path $install 'CelestialPath.lib'), (Join-Path $install 'CelestialPath.pdb') -ErrorAction SilentlyContinue
 
 Get-ChildItem -LiteralPath $install -Recurse -File | Sort-Object FullName | Get-FileHash -Algorithm SHA256 | ForEach-Object {
