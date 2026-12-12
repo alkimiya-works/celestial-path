@@ -1,8 +1,12 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+**Last updated 2026-12-13.** See the [current tier review](#tiers-and-modifiers) for #12.
 
-## Next steps
+## December 12 baseline
+
+The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+
+### Original queue
 
 The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
 
@@ -15,7 +19,7 @@ The boss survey is ready for design review and handoff to engine. The other five
 | 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Propose 5–8 sites with entry sources and a route for checking gates, pack movement and return at each site. |
 | 6 | [#16 Atlas progression](https://github.com/alkimiya-works/celestial-path/issues/16) | Define unlocks, chronicle rolls and a minimal versioned profile for persistence. |
 
-## Open questions
+### Original open questions
 
 | Question | Owner and evidence needed |
 | --- | --- |
@@ -26,3 +30,11 @@ The boss survey is ready for design review and handoff to engine. The other five
 | What does a clear unlock, and what survives a restart? | Design owes an example progression and roll in #16. Engine tests round-trip persistence and recovery against that schema in [#20](https://github.com/alkimiya-works/celestial-path/issues/20). Unlock costs and reward economics remain open. |
 
 **Separate follow-up risk.** A required target might never spawn, disappear without a death event or remain alive beyond a gate while the player stays in bounds. PoC 2 observed a self-death and zero spawn failures. Design owns a scenario matrix including a reachable control for the maintainer to test. Recovery, credit, attempts and payout in those cases remain open. [#24 Missing or unreachable targets](https://github.com/alkimiya-works/celestial-path/issues/24) · [PoC 2 observations](../reports/poc2-live-verification-2026-12-12.md)
+
+## Tiers and modifiers
+
+**[Issue #12](https://github.com/alkimiya-works/celestial-path/issues/12) · [PR #31](https://github.com/alkimiya-works/celestial-path/pull/31) · 2026-12-13.** This entry supersedes row 3 of the original queue. [Five tiers](TIERS.md#five-choices) use the six [objective v5](https://github.com/alkimiya-works/celestial-path/blob/4ff4631426b5c0d7a7c5ef054f14ee65c076f1a6/design/OBJECTIVES.md) routes, 320 original primaries in eight full packs, up to 20 earlier occupants including queued replacements and zero ordinary boss requests. The 400 control is stress only.
+
+- **Offline.** The [v4 tier draft](data/tiers.json), [modifier pool](data/modifiers.json) and [checker](../analysis/design/check_tiers.py) cover [eight standard and four higher proposals](TIERS.md#risk-by-pair). All twelve have conflicts across adjacent packs at fixed pose. At IV 14/9 a single survivor can be 0.0114 m from the next landing. Every layout stays held.
+- **Open for CHII.** Can every request, replacement and revival use safe ground with a clear exit? Can the engine maintain up to 60 live primaries, track all dependents, enforce the proposed [elapsed deadlines](TIERS.md#admission-and-clocks) through required cleanup and suppress payouts independently of the boss? No live result is claimed for 0.4.0-dev.7. Production limits, aid, effects and #19 delivery remain open.
+- **Next.** Apply the [exact pairs and both v5 hashes](TIERS.md#handoff) to reward, site and Atlas previews. Keep tickets, points, Star Remnants and progression in the external profile only. The maintainer owns the [tier comparisons](TIERS.md#maintainer-playtest) and [footage review](TIERS.md#import-observations). Check the 300 active second target and measure contacts independently without a 300-enemy ceiling. Honour fast victories.
