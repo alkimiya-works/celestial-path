@@ -3,6 +3,7 @@
 from collections import Counter
 from fractions import Fraction
 from decimal import Decimal, ROUND_HALF_UP
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
@@ -14,9 +15,18 @@ ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
 PENDING = {
     "objectives": "6eabc27280bb4dcf14d84da3d5fba3cb8009ee60",
-    "tilesets": "f7991a365ed2220210b16bd448231e27fded1176",
+    "tilesets": "db193044f794e2545f852768b34a4a1ce6d94cf2",
     "tiers": "a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228",
     "modifiers": "a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228",
+    "legacy": "12d675586ef77a3411da4d810b4f6faf2ed0f300",
+}
+# Hash sorted JSON for both Git and compact stdin. Reject a newer draft at the same schema.
+DIGESTS = {
+    "objectives": "8d9e776923ba3edbe020cd5395b3dd2f087ee9285f8ad1bcc8cbeeae59f17894",
+    "tilesets": "a5f846b6e19561776f7fb9ad9baf74fc924ee2821b3118de22bc1bcf59a2c338",
+    "tiers": "c19d9c73243d665f013ccd5c3764ee1f5d401a6499f70d1d573677a87a97889e",
+    "modifiers": "03025d97ecf7a783fe9bdc9f8f0cfc18679f7fdc1c0de23a7c9f5f48a7b22011",
+    "legacy": "f303b9d0056caf6329cc4a87741a158d7731ff5954ed8cecc3d4c3d2ef1f543e",
 }
 GOALS = ("purge", "hunt", "twisted_chronicle")
 ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
@@ -30,7 +40,7 @@ def unique(pairs):
 
 
 def draft(name):
-    path = DESIGN / "data" / f"{name}.json"
+    path = DESIGN / "data" / ("rewards.json" if name == "legacy" else f"{name}.json")
     if name in PENDING and sys.argv[1:] == ["--stdin"]:
         raw = sys.stdin.readline()
     elif name not in PENDING:
@@ -40,9 +50,11 @@ def draft(name):
         raw = subprocess.check_output(["git", "show", ref], cwd=ROOT)
         print(f"Using {ref}")
     data = json.loads(raw, object_pairs_hook=unique)
-    version = {"rewards": 3, "objectives": 2, "tiers": 2, "modifiers": 2}.get(name, 1)
+    if name in DIGESTS:
+        assert sha256(json.dumps(data, sort_keys=True).encode()).hexdigest() == DIGESTS[name], name
+    version = {"rewards": 4, "legacy": 3, "bosses": 1}.get(name, 2)
     assert type(data["schema_version"]) is int and data["schema_version"] == version
-    assert data["status"] == ("hold_for_live_verification" if version > 1 else "pending_playtest")
+    assert data["status"] == ("hold_for_live_verification" if name not in ("bosses", "tilesets") else "pending_playtest")
     return data
 
 
@@ -106,7 +118,7 @@ def pacing(obj, tiers):
             minimum = total - roles["escort"] - roles["soldier"]
             assert 100 <= minimum == plan["minimum_target_deaths"] <= total == plan["planned_primaries"] <= 300
             assert total - minimum == plan["max_withdrawals"] and roles["soldier"] == roles["raider"]
-            values = {}
+            values, ordinary = {}, {}
             for case in ("fast", "typical", "slow"):
                 model = timing[case]
                 deaths = minimum + int((total - minimum) * model["optional_death_fraction"])
@@ -114,11 +126,15 @@ def pacing(obj, tiers):
                 # Hundredths of a second, using the two net pack rates in the objective draft.
                 combat = 195 * deaths + (15 * mixed if case != "fast" else 0)
                 secs = Decimal(combat) * Decimal(str(model["pack_time_factor"])) / 100
-                secs += Decimal(str(model["boss_s"])) + 3 * model["move_per_chapter_change_s"]
+                secs += 3 * model["move_per_chapter_change_s"]
+                ordinary[case] = float(secs.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                # Reconstruct old totals separately so the ordinary estimate excludes boss time.
+                secs += Decimal(str(model["boss_s"]))
                 values[case] = float(secs.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
                 if case != "slow":
                     assert deaths == plan["projected_faced"][case]
                     assert values[case] == plan[case + "_active_s"] >= 300
+                    assert ordinary[case] >= 300
             stress = obj["alternates"]["stress"]
             factor, = [m["pack_time_factor"] for m in timing["stress"] if m["id"] == stress["pack_time_case"]]
             combined = round((minimum - stress["pre_contact_deaths"]) * 1.95 * factor, 2)
@@ -132,13 +148,15 @@ def pacing(obj, tiers):
             assert summary["active_s"] == {**values, "combined_stress": combined}
             assert summary["encounters"] == len(sequence)
             assert summary["elites"] == {"count": roles["leader"], "out_of": total}
-            # Use the full approved variant's duration, which already includes the boss.
-            times[key, route_name] = summary["active_s"]
-            print(key, route_name, total, minimum, summary["active_s"])
+            assert stress["boss_s"] == 0
+            ordinary["combined_stress"] = combined
+            times[key, route_name] = ordinary
+            print(key, route_name, total, minimum, ordinary)
+    assert not tier_routes
     return times
 
 
-def reachable(obj, tiers, pool, sites):
+def legacy_control(obj, tiers, pool, sites, legacy):
     assert obj["example_field"] == tiers["shared"]["field"] == sites["field"] == "RoguelikeField"
     candidates = draft("bosses")["candidates"]
     bosses = {b["name"]: b for b in candidates}
@@ -166,13 +184,50 @@ def reachable(obj, tiers, pool, sites):
         x = site["trial"]
         pair = x["radius_m"], x["spread_m"]
         assert ("base", x["tier"], pair, x["objective"], x["boss"]) in cases
-    return cases
+    assert legacy["trigger"] == "committed_boss_clear"
+    cards = {c["boss"]: c for c in legacy["boss_cards"]}
+    assert len(cards) == 8 and cards.keys() == {k[-1] for k in cases}
+    print("Legacy only: 63 base and 78 DLC boss combinations per schedule and edition.")
+
+
+def ordinary_sites(obj, tiers, pool, sites):
+    """Only the trial's ordinary inputs are projected from the historical #34 fixture."""
+    assert obj["example_field"] == tiers["shared"]["field"] == sites["field"] == "RoguelikeField"
+    assert not sites["admission"]["live_allowlist"]
+    weights = set()
+    legal = {}
+    for tier in tiers["tiers"]:
+        for pair, risk in layouts(tier, tiers["shared"]["layout"], pool):
+            t, band = tier["tier"], tier["reward_band"]
+            legal[t, pair] = band, risk
+            weights.update((t, band, risk, goal) for goal in GOALS)
+    trials = {}
+    for site in sites["sites"]:
+        trial = site["trial"]
+        goal, t = trial["objective"], trial["tier"]
+        band, risk = legal[t, (trial["radius_m"], trial["spread_m"])]
+        assert trial["risk"] == risk and site["id"] not in trials
+        assert [s["variant"] for s in trial["schedules"]] == ["normal", ALTERNATES[goal]]
+        for schedule in trial["schedules"]:
+            assert schedule["site_approval"] == "hold"
+            assert schedule["reward_proof"] == {"material": None, "socket": None}
+        trials[site["id"]] = t, band, risk, goal
+    assert len(trials) == 7
+    return trials, weights
 
 
 def validate(data, cases):
+    sites, bands = cases
+    assert data.keys() == {"schema_version", "status", "field", "live_allowlist", "scope", "trigger",
+                           "boss_requests", "elite_bonus", "withdrawal_penalty", "requests_per_run",
+                           "requests_per_encounter", "invalid_offer", "outcome_order", "higher_delta_pp",
+                           "families", "ordinary_cards", "weights_pct"}
+    assert data["schema_version"] == 4 and data["status"] == "hold_for_live_verification"
+    assert data["scope"] == "ordinary_map" and data["field"] == "RoguelikeField"
+    assert data["trigger"] == "final_objective_and_required_departures_resolved"
+    assert data["elite_bonus"] is False and data["withdrawal_penalty"] is False
     assert data["live_allowlist"] == [] and data["invalid_offer"] == "withhold_chronicle"
-    assert data["trigger"] == "committed_boss_clear" and data["field"] == "RoguelikeField"
-    for field, n in (("requests_per_run", 1), ("requests_per_encounter", 0)):
+    for field, n in (("requests_per_run", 1), ("requests_per_encounter", 0), ("boss_requests", 0)):
         assert type(data[field]) is int and data[field] == n
     assert data["outcome_order"] == ["regular", "double", "rare"]
     assert data["higher_delta_pp"] == [-8, 5, 3]
@@ -187,13 +242,14 @@ def validate(data, cases):
         assert f == {"items": items, "review": "material" if len(items) == 1 else "socket",
                      "counts": [1, 2, 3] if len(items) == 1 else [1, 1, 1]}
         assert all(type(n) is int and 1 <= n <= 50 for n in f["counts"])
-    cards = {row["boss"]: row for row in data["boss_cards"]}
-    assert len(cards) == len(data["boss_cards"]) and cards.keys() == {k[-1] for k in cases}
-    for card in cards.values():
-        assert set(card) == {"boss", "material", "socket"}
+    cards = {row["site"]: row for row in data["ordinary_cards"]}
+    assert len(cards) == len(data["ordinary_cards"]) and cards.keys() == sites.keys()
+    for site, card in cards.items():
+        assert set(card) == {"site", "tier", "objective", "material", "socket"}
+        tier, _, _, goal = sites[site]
+        assert type(card["tier"]) is int and (card["tier"], card["objective"]) == (tier, goal)
         for review in ("material", "socket"):
-            assert set(card[review]) == set(GOALS)
-            assert all(n in families and families[n]["review"] == review for n in card[review].values())
+            assert card[review] in families and families[card[review]]["review"] == review
     weights = {}
     for row in data["weights_pct"]:
         assert set(row) == {"tier", "band", "risk", *GOALS} and type(row["tier"]) is int
@@ -203,7 +259,7 @@ def validate(data, cases):
             assert key not in weights and isinstance(probs, list) and len(probs) == 3
             assert all(type(n) is int and 0 < n < 100 for n in probs) and sum(probs) == 100
             weights[key] = probs
-    assert weights.keys() == set(cases.values()) and len(weights) == 21
+    assert weights.keys() == bands and len(weights) == 21
     for (t, band, risk, goal), w in weights.items():
         if risk == "higher":
             base = weights[t, band, "standard", goal]
@@ -219,8 +275,11 @@ def stale_and_invalid(data, cases):
         (("requests_per_encounter",), 1), (("weights_pct",), data["weights_pct"][1:]),
         (("weights_pct", 0, "hunt"), [93, 5, 1]), (("weights_pct", 0, "hunt"), [90, 11, -1]),
         (("weights_pct", 0, "hunt"), [90, 9, True]), (("weights_pct", 0, "risk"), "higher"),
-        (("weights_pct", -1, "purge"), [50, 40, 10]), (("boss_cards", 0, "socket", "hunt"), "scale"),
-        (("families", "scale", "items"), [data["grant_fixtures"][0]["item"]]),
+        (("weights_pct", -1, "purge"), [50, 40, 10]), (("ordinary_cards", 0, "socket"), "scale"),
+        (("ordinary_cards", 0, "site"), "sunrise"), (("ordinary_cards", 1, "tier"), 3),
+        (("ordinary_cards", 0, "objective"), "hunt"), (("trigger",), "committed_boss_clear"),
+        (("boss_requests",), 1), (("elite_bonus",), True), (("withdrawal_penalty",), True),
+        (("families", "scale", "items"), ["Spider_Poison"]),
         (("families", "component", "counts"), [1, 2, 51]),
     ):
         bad = deepcopy(data)
@@ -235,14 +294,19 @@ def stale_and_invalid(data, cases):
         raise AssertionError(path)
 
     # Hypothetically admitted plan. Compare complete resolved values on load and entry.
-    sample = dict(content="dlc_01", site="trial", approved=True, goal="hunt", variant="dispatch",
-                  roster="snapshot", boss="Boss_Void_Knight_1", layout=[10, 4], delivery="inventory",
-                  offer=data["families"]["component"], odds=data["weights_pct"][4]["hunt"], revision=3)
+    sample = dict(content="dlc_01", site="red_mountain", approved=True, goal="hunt", variant="dispatch",
+                  roster="snapshot", terminal=data["trigger"], layout=[10, 4], delivery="inventory",
+                  tier=4, effect="pack_snapshot", effect_supported=True, access=True, edition="material",
+                  offer=data["families"]["component"], odds=data["weights_pct"][4]["hunt"], revision=4)
 
     def accepted(saved, loaded, entering, allowlist):
         if not (saved == loaded == entering and set(saved) == set(sample)):
             return False
+        if entering["terminal"] != data["trigger"] or entering["revision"] != data["schema_version"]:
+            return False
         if any(value is None for value in entering.values()) or entering["approved"] is not True:
+            return False
+        if not (entering["effect_supported"] and entering["access"] and entering["effect"]):
             return False
         return all((item, count) in allowlist for item in entering["offer"]["items"]
                    for count in entering["offer"]["counts"])
@@ -252,11 +316,18 @@ def stale_and_invalid(data, cases):
     assert not accepted(saved, sample, sample, data["live_allowlist"])
     assert not accepted(saved, sample, sample, proofs[:2])
     assert accepted(saved, sample, sample, proofs)
-    for k, v in dict(content="base", approved=False, variant="normal", layout=[14, 4], revision=2,
-                     boss=None, delivery="ground", odds=[70, 24, 6], offer=None, roster="changed").items():
+    for k, v in dict(content="base", approved=False, variant="normal", layout=[14, 4], revision=3,
+                     terminal="boss", effect=None, effect_supported=False, access=False, edition="socket",
+                     delivery="ground", odds=[70, 24, 6], offer=None, roster="changed").items():
         changed = {**sample, k: v}
         assert not accepted(saved, changed, sample, proofs) and not accepted(saved, sample, changed, proofs)
         assert not accepted(changed, sample, sample, proofs)
+        if k in ("revision", "terminal", "effect", "effect_supported", "access", "approved"):
+            assert not accepted(changed, changed, changed, proofs)
+    socket = {**sample, "edition": "socket", "offer": data["families"]["insight"]}
+    gear_proofs = [(name, 1) for name in socket["offer"]["items"]]
+    assert not accepted(socket, socket, socket, proofs + gear_proofs[:2])
+    assert not accepted(saved, sample, socket, proofs + gear_proofs)
     print("Rejected invalid rewards, missing evidence and stale plans at both boundaries.")
 
 
@@ -286,30 +357,29 @@ def upgrade(weights, target):
 
 def economy(data, cases, times, doc):
     cards, weights = validate(data, cases)
-    possible = Counter()
-    for (_, _, _, goal, boss), key in cases.items():
+    trials, _ = cases
+    for site, key in trials.items():
+        _, _, _, goal = key
         for review, variant in product(("material", "socket"), ("normal", ALTERNATES[goal])):
             assert (goal, variant) in times
-            family = cards[boss][review][goal]
-            possible[family] += 1
-            group = data["families"][family]
-            nums = group["counts"]
-            items = group["items"]
+            group = data["families"][cards[site][review]]
+            nums, items = group["counts"], group["items"]
             w = weights[key]
             tickets = Counter()
             for draw in range(100):
                 i = 0 if draw < w[0] else 1 if draw < sum(w[:2]) else 2
                 tickets[items[i] if review == "socket" else items[0], nums[i]] += 1
             assert tickets.total() == 100 and list(tickets.values()) == w
-    assert possible.keys() == data["families"].keys()
-    assert possible.total() == 2 * 2 * len(cases)
-    print("Base 126 and DLC 156 cases per edition.", possible.total() * 100, "draws across six schedules.")
-    example = cards["Boss_AncientPriscus_60014"]
-    assert example["material"]["purge"] == "scale" and example["socket"]["purge"] == "destruction"
+    assert {k for k, v in cards.items() if v["material"] == "scale"} == {"stone_altar", "icemoor", "abyss_0009"}
+    assert {k for k, v in cards.items() if v["socket"] == "insight"} == {"stonemire", "abyss_0089", "red_mountain"}
+    assert {v["socket"] for v in cards.values()} == {"destruction", "insight"}
+    for components, departure in product((False, True), repeat=2):
+        available = [c for c in cards.values() if (components or c["material"] != "component")
+                     and (departure or c["objective"] == "purge")]
+        assert {c["tier"] for c in available} == ({1, 2, 3, 4, 5} if components and departure else {1, 3, 5})
     assert weights[5, "V", "higher", "purge"] == [57, 35, 8]
     assert weights[4, "IV", "higher", "hunt"] == [59, 33, 8]
-    assert all(cards[b]["material"]["twisted_chronicle"] == "component" for _, t, _, _, b in cases if t == 2)
-    assert cards["MiddleBoss_Sizlek_DualDagger_50801"]["material"]["purge"] == "scale"
+    print("7 sites x 2 variants x 2 editions: all 28 held. 2,800 draws. 21 odds rows including comparisons.")
     print("Upgrade mean clears, median, p90. Minutes at fast / typical / slow / alternate typical.")
     for key, w in weights.items():
         tier, band, risk, goal = key
@@ -321,8 +391,11 @@ def economy(data, cases, times, doc):
             amount = sum(n * Fraction(p, 100) for n, p in zip((1, 2, target), w))
             if target == 4 and (tier, risk) == (5, "higher"):
                 rates = [float(amount) * 3600 / v["typical"] for v in (regular, alternate)]
+                print(f"Equivalents/hour {rates[0]:.2f} → {rates[1]:.2f}")
                 assert f"{rates[0]:.2f} → {rates[1]:.2f}" in doc
             mean, median, p90 = upgrade(w, target)
+            if target == 4 and goal == "purge" and tier == 5:
+                assert mean == Fraction("3.037125" if risk == "standard" else "2.829093")
             stats.append(f"{float(mean):.2f}")
             minutes = "/".join(f"{float(mean) * s / 60:.2f}" for s in times_s)
             print(band, risk, goal, unit, f"EV {float(amount):.2f}", f"miss10 {float(no_rare):.2%}",
@@ -364,53 +437,106 @@ def fixtures(data):
 
 
 def outcomes(rules):
-    """Exercise the proposed handoff for a single run. Each batch belongs to one attempt."""
-    def replay(batches, route="inventory", field="RoguelikeField"):
+    """Replay two short encounters at the reward boundary, using hypothetical approvals."""
+    def replay(events, delivery="inventory", field="RoguelikeField", mission="ordinary"):
+        if delivery == "ground" and field != "RoguelikeField":
+            return (0, 0, 0, [])
+        # A short sweep then a target and an optional escort. The same slot is reused.
+        targets = {(1, "primary"), (2, "primary")}
+        if mission == "boss":
+            targets = {(1, "boss")}
+        dead, player, left = set(), set(), set()
         requests = []
-        state = "active"
-        attempt = 1
-        for owner, signals in batches:
-            if owner != attempt or state == "closed":
+        current = attempt = 1
+        stopped = closed = False
+        clears = 0
+        for owner, encounter, signals in events:
+            if closed or owner != attempt or encounter != current:
                 continue
-            if state == "stopped":
+            if stopped:
                 if "retry_authorized" in signals:
                     attempt += 1
-                    state = "active"
+                    current = 1
+                    dead.clear()
+                    player.clear()
+                    left.clear()
+                    stopped = False
                 continue
             stop = next((s for s in rules["stop_before_progress"] if s in signals), None)
             if stop or "failed" in signals:
-                state = "closed" if stop == "abort" or "failed" in signals else "stopped"
+                closed = stop == "abort" or "failed" in signals
+                stopped = True
                 continue
-            if {"settled", "active_boss_death"} <= set(signals):
-                state = "closed"
-                if route == "inventory" or (route == "ground" and field == "RoguelikeField"):
-                    requests.append(route)
-        return requests
+            if "missing" in signals or "failed_bind" in signals:
+                closed = True  # Hold. No inferred resolution or automatic recovery.
+                continue
+            for signal in signals:
+                if not isinstance(signal, tuple):
+                    continue
+                role, source = signal
+                slot = encounter, role
+                escort = mission == "ordinary" and slot == (2, "escort")
+                if (slot not in targets and not escort) or slot in dead or slot in left:
+                    continue
+                if source in ("fall", "player", "self", "other"):
+                    dead.add(slot)
+                    if source == "player":
+                        player.add(slot)
+                elif escort and source == "departed" and (2, "primary") in dead:
+                    left.add(slot)
+            if not all(slot in dead for slot in targets if slot[0] == current):
+                continue
+            if mission == "ordinary" and current == 1:
+                current = 2
+                continue
+            if mission == "ordinary" and (2, "escort") not in dead | left:
+                continue
+            if ("planner", "all_settled") not in signals:
+                continue
+            closed = True
+            clears += 1
+            if mission == "ordinary":
+                requests.append(delivery)
+        return clears, len(dead & targets), len(player), requests
 
-    clear = ["settled", "active_boss_death", "fall"]
-    for stop in STOPS + ["failed"]:
-        assert not replay([(1, clear + [stop]), (1, clear)])
-        assert not replay([(1, [stop]), (1, clear)])
-    for signal in ("missing", "withdrawn", "kill", "companion_death", "phase_change", "late_callback"):
-        assert not replay([(1, ["settled", signal])])
-    assert not replay([(1, ["active_boss_death"])])
-    assert not replay([(1, ["encounter_settled"])] * 28 + [(1, ["active_boss_death"])])
-    assert replay([(1, ["encounter_settled"])] * 28 + [(1, clear)]) == ["inventory"]
-    retry = [(1, ["player_death"]), (1, ["retry_authorized"]), (1, clear)]
-    assert not replay(retry)
-    assert replay([(1, clear + ["boundary_warning"])]) == ["inventory"]
-    for result in ("verified", "denied", "full", "unknown", "partial", "timeout"):
-        events = retry + [(2, clear * 2), (2, [result]), (2, clear), (2, ["retry_authorized"]),
-                          (3, clear), (2, ["ground", "verified"])]
-        assert replay(events) == ["inventory"]
-        assert replay(events, "ground") == ["ground"]
-        assert not replay(events, "ground", "BossRushField")
-    print("Stop, stale event, fall, duplicate, callback and fallback model passed.")
+    first = (1, 1, [("primary", "player")])
+    fall = ("primary", "fall")
+    gone = ("escort", "departed")
+    settled = ("planner", "all_settled")
+    finish = (1, 2, [fall, gone, settled])
+    won = (1, 2, 1, ["inventory"])
+    assert replay([first, first]) == (0, 1, 1, [])
+    assert replay([first, (1, 2, [fall, settled])]) == (0, 2, 1, [])
+    assert replay([first, (1, 2, [fall, gone])]) == (0, 2, 1, [])
+    delayed = [first, (1, 2, [fall, fall, ("primary", "player")]), (1, 2, [gone, gone, settled])]
+    assert replay(delayed + [finish]) == won
+    assert replay([first, (1, 2, [fall, ("escort", "player"), settled])]) == (1, 2, 2, ["inventory"])
+    for killer in ("self", "other", "fall", "player"):
+        assert replay([first, (1, 2, [("primary", killer), gone, settled])]) == (
+            1, 2, 1 + int(killer == "player"), ["inventory"])
+    for role, signal in (("primary", "departed"), ("primary", "cleanup"), ("elite", "fall"),
+                         ("dependent", "player"), ("boss", "player"), ("primary", "unconfirmed")):
+        assert replay([first, (1, 2, [(role, signal), gone, settled])]) == (0, 1, 1, [])
+    for stop in STOPS + ["failed", "missing", "failed_bind"]:
+        assert replay([first, (1, 2, [fall, gone, settled, stop]), finish]) == (0, 1, 1, [])
+    retry = [first, (1, 2, ["player_death"]), (1, 2, ["retry_authorized"]), finish]
+    assert replay(retry) == (0, 0, 0, [])
+    assert replay(retry + [(2, 1, first[2]), (2, 2, finish[2]), finish]) == won
+    for result in ("verified", "denied", "full", "unknown", "partial", "timeout", "restore"):
+        events = [first, finish, (1, 2, [result]), finish, (1, 2, ["retry_authorized"])]
+        assert replay(events) == won
+        assert replay(events, "ground") == (1, 2, 1, ["ground"])
+        assert replay(events, "ground", "BossRushField") == (0, 0, 0, [])
+    assert replay([first, finish], mission="boss") == (0, 0, 0, [])
+    boss = (1, 1, [("boss", "fall"), settled])
+    assert replay([boss, boss], mission="boss") == (1, 1, 0, [])
+    assert replay([boss]) == (0, 0, 0, [])
+    print("Separate terminals, objective credit, tactical departures, stops and duplicate replays passed.")
 
 
 def check_docs():
     links = 0
-    for name in ("REWARDS", "REWARD_RESEARCH", "README", "STATUS"):
+    for name in ("REWARDS", "REWARD_RESEARCH", "REWARD_LOOP", "README", "STATUS"):
         page = DESIGN / f"{name}.md"
         text = page.read_text("utf-8")
         for link in re.findall(r"\]\(([^)]+)\)", text):
@@ -429,12 +555,20 @@ def check_docs():
 if __name__ == "__main__":
     if not __debug__ or sys.argv[1:] not in ([], ["--stdin"]):
         sys.exit("Run check_rewards.py [--stdin] without -O.")
-    objectives, sites, tiers, pool = map(draft, PENDING)
+    objectives, sites, tiers, pool, legacy = map(draft, PENDING)
     data = draft("rewards")
     times = pacing(objectives, tiers)
-    cases = reachable(objectives, tiers, pool, sites)
+    legacy_control(objectives, tiers, pool, sites, legacy)
+    fixtures(legacy)
+    cases = ordinary_sites(objectives, tiers, pool, sites)
+    assert legacy["weights_pct"] == data["weights_pct"] and legacy["families"] == data["families"]
+    # Removing every legacy boss field must leave the ordinary lookup unchanged.
+    for site in sites["sites"]:
+        del site["trial"]["boss"]
+    for tier in tiers["tiers"]:
+        del tier["candidates"]
+    assert cases == ordinary_sites(objectives, tiers, pool, sites)
     stale_and_invalid(data, cases)
     economy(data, cases, times, (DESIGN / "REWARDS.md").read_text("utf-8"))
-    fixtures(data)
     outcomes(objectives["shared"])
     check_docs()

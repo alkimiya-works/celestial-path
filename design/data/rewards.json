@@ -1,9 +1,13 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "status": "hold_for_live_verification",
   "field": "RoguelikeField",
   "live_allowlist": [],
-  "trigger": "committed_boss_clear",
+  "scope": "ordinary_map",
+  "trigger": "final_objective_and_required_departures_resolved",
+  "boss_requests": 0,
+  "elite_bonus": false,
+  "withdrawal_penalty": false,
   "requests_per_run": 1,
   "requests_per_encounter": 0,
   "invalid_offer": "withhold_chronicle",
@@ -36,47 +40,14 @@
       "counts": [1, 1, 1]
     }
   },
-  "boss_cards": [
-    {
-      "boss": "MiddleBoss_Sizlek_DualDagger_50801",
-      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
-      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
-    },
-    {
-      "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101",
-      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
-      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
-    },
-    {
-      "boss": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
-      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
-      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
-    },
-    {
-      "boss": "MiddleBoss_Gregor_TwoHandHalberd_50807",
-      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
-      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
-    },
-    {
-      "boss": "Boss_Satyros",
-      "material": { "purge": "scale", "hunt": "component", "twisted_chronicle": "scale" },
-      "socket": { "purge": "insight", "hunt": "destruction", "twisted_chronicle": "fortification" }
-    },
-    {
-      "boss": "Boss_Void_Knight_1",
-      "material": { "purge": "scale", "hunt": "component", "twisted_chronicle": "scale" },
-      "socket": { "purge": "insight", "hunt": "destruction", "twisted_chronicle": "fortification" }
-    },
-    {
-      "boss": "Boss_AncientPriscus_60014",
-      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
-      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
-    },
-    {
-      "boss": "Boss_GearhornRENW_55510",
-      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
-      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
-    }
+  "ordinary_cards": [
+    { "site": "stone_altar", "tier": 1, "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "stonemire", "tier": 1, "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "sunrise", "tier": 2, "objective": "twisted_chronicle", "material": "component", "socket": "destruction" },
+    { "site": "abyss_0089", "tier": 2, "objective": "twisted_chronicle", "material": "component", "socket": "insight" },
+    { "site": "icemoor", "tier": 3, "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "red_mountain", "tier": 4, "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "abyss_0009", "tier": 5, "objective": "purge", "material": "scale", "socket": "destruction" }
   ],
   "weights_pct": [
     { "tier": 1, "band": "I", "risk": "standard", "purge": [93, 6, 1], "hunt": [88, 10, 2], "twisted_chronicle": [86, 12, 2] },
@@ -86,9 +57,5 @@
     { "tier": 4, "band": "IV", "risk": "higher", "purge": [64, 29, 7], "hunt": [59, 33, 8], "twisted_chronicle": [57, 35, 8] },
     { "tier": 5, "band": "V", "risk": "standard", "purge": [65, 30, 5], "hunt": [60, 34, 6], "twisted_chronicle": [58, 36, 6] },
     { "tier": 5, "band": "V", "risk": "higher", "purge": [57, 35, 8], "hunt": [52, 39, 9], "twisted_chronicle": [50, 41, 9] }
-  ],
-  "grant_fixtures": [
-    { "item": "Spider_Poison", "ticket": 45, "bonus_pct": 45, "count": 1, "before": 7, "after": 8 },
-    { "item": "Spider_Poison", "ticket": 44, "bonus_pct": 45, "count": 2, "before": 7, "after": 9 }
   ]
 }

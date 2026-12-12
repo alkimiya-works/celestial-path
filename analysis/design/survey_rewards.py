@@ -77,7 +77,7 @@ def references(data, field):
 def inspect_items(rows, body, draft, source):
     pool = [n for f in draft["families"].values() for n in f["items"]]
     assert len(pool) == 11 and set(pool) == HASHES.keys() - {CONTROL}
-    assert {x["item"] for x in draft["grant_fixtures"]} == {CONTROL}
+    assert "grant_fixtures" not in draft and CONTROL not in pool
     keys = {}
     copper = unique(rows, "Money_Copper").key
     for name in HASHES:
