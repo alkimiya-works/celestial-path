@@ -200,6 +200,9 @@ Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with
 1. **Character Scale Vector Limitation:** Spawn packet `scale` applies reliably to client gimmicks, whereas the character path (`0xB7C8D0`) primarily consumes position and rotation—distinguish elites/mutants visually via buffs, VFX, or HUD indicators.
 2. **Child-Actor Pool Pressure:** Live, cheat spawns did not occupy the player's `CommonChildContainerActorComponent`: it stayed at 3/100 across 39 spawns. The engine-wide ceiling is still unmeasured (Ctrl+Alt+9 bench, CP-Q6). Dead bodies are reclaimed with `RequestLeave(0x19)` (§5.1).
 3. **Exclude Mercenary/Summon Types (`nativeType 4`):** Prevents spillover into persisted mercenary save structures.
+   - **Table form (2026-12-13, CDMW alpha.8, base + DLC `characterinfo`):** all 317 rows with `_spawnActorType` 4 are hirable companions (`Damian`, `Oongka`, `Yann`, `Nairah`, hirable townsfolk). All 512 type 5 rows (mounts, wagons, boats) carry a vehicle and a mercenary profile; all 438 type 6 rows (animals, pets) are hirable. All 6,330 type 3 rows have `_isHirable=0`, `_mercenaryInfo=255`, `_ownedMercenaryCharacterInfo=0` and `_vehicleInfo=0`.
+   - `analysis/resolve_keys.py` enforces it for every spawned name: type 4 is refused, and those four fields must hold the values above in every archive copy.
+   - The runtime `nativeType` field itself has not been located in `CrimsonDesert.exe`; the screen relies on the table fields.
 4. **Name-Based Table Lookups:** Sequential row keys shift across patches; resolve every vanilla key by name across base + DLC tables.
 
 ---

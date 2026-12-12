@@ -119,3 +119,75 @@ Extra applied keys of a spawn are tracked as `companion` actors with the first k
 ## 6. Next Step
 
 With user approval, the game closed and a full save backup: deploy through DMM, then run `source/HARNESS_TEST_GUIDE.txt` steps A–I on the test slot and send back `CelestialPath.log`.
+
+---
+
+## Addendum 2026-12-13: Boss Candidates and the Mercenary/Summon Screen (`0.4.0-dev.3`)
+
+Open item 4 of §5 is now covered. The design track's boss shortlist (`design/BOSS_CANDIDATES.md`, field queue) and its playtest sheet (`design/BOSS_PLAYTEST.md`) ask the engine for two things before the boss trials: the eight names in the harness, and an independent mercenary/summon check.
+
+- **Verification scope:** offline only. Nothing in this addendum has run in game. `0.4.0-dev.2` (density test) is the deployed build; `0.4.0-dev.3` is staged and not deployed.
+
+### Changes
+
+| File | Change |
+| --- | --- |
+| `source/CelestialPath.ini` | `[TestSpawn] Names` gains the eight candidates after the three PoC 2 actors (11 in all); `Keys` rewritten by the resolver |
+| `analysis/resolve_keys.py` | Mercenary/summon screen for every `characterinfo` name (packs, twisted soldiers, boss, test spawns), in every archive copy; `[TestSpawn]` names longer than 63 characters are refused; the JSON record keeps the screened fields per name |
+| `data/2.06.1/poc2_keys.json` | Regenerated: 20 resolved names, no problems |
+| `source/overlay_bridge.h` | `CP_TEST_NAME_LEN` 48 → 64; the longest candidate name has 49 characters and was cut in the log and the Atlas list |
+| `source/CelestialPath.c` | Version `0.4.0-dev.3` |
+| `source/HARNESS_TEST_GUIDE.txt` | `0.4.0-dev.3` notes; §3 rewritten as the boss candidate trial |
+
+### Candidate list
+
+| # | Name | Key | Archives |
+| ---: | --- | ---: | --- |
+| 0 | `NIM_Bandit_OneHandAxe_50025` (pack bandit) | 50025 | base + DLC |
+| 1 | `NGM_Bandit_Leader_OneHandDagger_50011` (control, PoC 2 boss) | 50011 | base + DLC |
+| 2 | `NHM_Hernand_Soldiers_OneHandSword_53201` | 53201 | base + DLC |
+| 3 | `MiddleBoss_Sizlek_DualDagger_50801` | 1002617 | base + DLC |
+| 4 | `MiddleBoss_Walter_Lanford_OneHandShotgun_54101` | 1002624 | base + DLC |
+| 5 | `MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151` | 1000914 | base + DLC |
+| 6 | `Boss_Satyros` | 1004275 | DLC only |
+| 7 | `MiddleBoss_Gregor_TwoHandHalberd_50807` | 1002618 | base + DLC |
+| 8 | `Boss_Void_Knight_1` | 1004269 | DLC only |
+| 9 | `Boss_AncientPriscus_60014` | 1002650 | base + DLC |
+| 10 | `Boss_GearhornRENW_55510` | 1002037 | base + DLC |
+
+### Mercenary/summon screen
+
+The resolver refuses `_spawnActorType` 4 and requires `_isHirable=0`, `_mercenaryInfo=255`, `_ownedMercenaryCharacterInfo=0` and `_vehicleInfo=0` (RESEARCH.md, Known Engine Constraint 3). Evidence from the 2.06.1 tables (base + DLC, CDMW alpha.8):
+
+| `_spawnActorType` | Rows | Screen result |
+| ---: | ---: | --- |
+| 3 | 6,330 | All pass (no hire, mercenary, owned-mercenary or vehicle link) |
+| 4 | 317 | All refused: every row is hirable (`Damian`, `Oongka`, `Yann`, `Nairah`, hirable townsfolk) |
+| 5 | 512 | All refused: every row has a vehicle and a mercenary profile (mounts, wagons, boats) |
+| 6 | 438 | All refused: every row is hirable (animals, pets) |
+
+A negative check refused `Damian`, `Oongka`, `NHM_Unique_Eric_708`, `Animal_Goat_Wild_32214`, `Riding_BlackBear_Cannon_1` and `Animal_Ride_Battle_Boar_30271`, and passed `NIM_Bandit_OneHandAxe_50025`. All 20 names in the INI pass. The runtime `nativeType` field itself has not been located in the executable; the screen relies on these table fields.
+
+### Offline verification
+
+| Check | Result |
+| --- | --- |
+| Build (`source/build.ps1`), strict warnings | **PASS** (`POC2_BUILD_SELFTEST_DX12SMOKE_PROBE_GATES_PASSED`) |
+| Native self-test | **PASS** (`SELFTEST PASSED (all checks ok)`) |
+| Headless DX12 + WIC + ImGui SRV smoke test | **PASS** |
+| LoadProbe (non-game host) | **PASS** (`initialization_status=0`, `log_created=0`) |
+| Gate replay | **253 / 253 PASS** |
+| Name resolution (`resolve_keys.py --write`) | **PASS**: 20 names, no problems |
+
+### Staged package (`build/poc2/install`)
+
+| File | SHA-256 |
+| --- | --- |
+| `CelestialPath.asi` | `21AD0A805A30C14BA69E7878FC455D5719BF30A42CCFDAC02FDFD786882AEB4B` |
+| `CelestialPath.ini` | `383F99E9A8288601854E8452A0DA21C09BFC33603A8BF6C03611B5BA4F844F3C` |
+| `HARNESS_TEST_GUIDE.txt` | `D13E4BFE0396D0C2DA8876FEA5E0D768ABDEFF658FC46B1C0D9358225265BFE7` |
+| `CelestialAstrolabe.field.json` | `AD02841B13C3500292226997D5F2CE72760D01BE0352D66D9115AAA375C6749A` (unchanged) |
+
+### Next step
+
+After the `0.4.0-dev.2` density test log is analysed, and with user approval, the game closed and a full save backup: deploy `0.4.0-dev.3` and run `HARNESS_TEST_GUIDE.txt` §3 (control first, then #3 to #10).
