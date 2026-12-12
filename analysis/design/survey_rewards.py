@@ -12,25 +12,29 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from survey_bosses import ARCHIVES, ROOT, activate, table, table_prefix
 
-POISON = "Spider_Poison"
-ORE = "SilverOre"
-DROP = "DropSet_Animal_Poison_Common"
-SOURCE = "Animal_Cobra_Wild_31515"
-# 2.06.1 CDMW item rows excluding the key and table index.
-DIGESTS = {
-    POISON: "d9952ac2ae93c3609f08b99e933813dc298e28bbcb15cc9b226e9b39d9b9d1eb",
-    "Tomato_Seed": "55c493d4abbfbbc2941e43ace6b8c2d5667fae98e9840c27e134ddedde148164",
-    "Corn_seed": "c43d0b83af70c3008dcd56d5fc2cb0e7aed3d0022a82bef620f8a3f255b6eaa7",
-    "cacao_Seed": "c6975e3e25e85aa5d0894ac18c4ce00cfe6bc16b32f814a34c6c2282a1c8307d",
-    "Rubber_seed": "6b47724a070ef053328c2f0e4f07d28a72ceb70344fe213be40d40a17e1c7986",
-}
-# Seed -> farm reference, camp refill cap
-SEEDS = {
-    "Tomato_Seed": ("gimmick_camp_farm_tomato_01_seed", 2),
-    "Corn_seed": ("gimmick_camp_farm_Corn_01_seed", 2),
-    "cacao_Seed": ("gimmick_camp_farm_cacao_01_seed", 1),
-    "Rubber_seed": ("gimmick_camp_farm_Rubber_01_seed", 1),
-}
+SCALE = "Item_gimmick_snake_boss_scales_01"
+PART = "Item_gimmick_attach_mechanical_powerplant_0001"
+CELL = "AbyssRuinsCreatureCore"
+ART = "Abyss_Artifact"
+CONTROL = "Spider_Poison"
+STATS = ("DDD", "CriticalRate", "DPV")
+RANKS = {stat: [f"Item_Stat_AbyssGear_{stat}_LV{i}" for i in (1, 2, 3)] for stat in STATS}
+GEAR = [item for group in RANKS.values() for item in group]
+# Ordered by rank, then stat. CDMW row after key and index, 2.06.1.
+HASHES = dict(zip([SCALE, PART, CONTROL, *[n for group in zip(*RANKS.values()) for n in group]], [
+    "9e27dc116565f32476080a172f5e5e8c092a998ee7ed3d97460bb9bbbd804782",
+    "21b658d353621bd7d7821a9e8d53a4eb16514ffa781c108d06f0f0c1793f3b70",
+    "d9952ac2ae93c3609f08b99e933813dc298e28bbcb15cc9b226e9b39d9b9d1eb",
+    "d678aaa42f79b1e91c518a9be840247d885da849f335addd8cbbdd16a50a3baa",
+    "7edf55ea4f1672812073cd714a05501758ad6475b034ebdfe81bd4caa3310d1c",
+    "4bfc45ba8456583960fd52d9d6373871c97ab88dab6f2954be4d31372f8d79c0",
+    "70cf386bc935272af396410baf6800a2eea7656911347846d3edb0a044dfc025",
+    "03947c27e0d19d3f609901ccfb78e4c6984c22a93af382de4c289b5419f3c386",
+    "e840c6abbdd0988ffd1dfc724caae2f2ec5c09ff68467ac3690452990936f0a1",
+    "779c264c08e24e4dd558656bb24b2992c95d264f9e3b593e82d5bab586fdfd88",
+    "2c5859798681f7035d5dab55fe2f6d9be5179ce13b8785025abf6960480f3621",
+    "dc16eb8c1bd0a67c57d6b5abc440bc8f8d85a563a63e95e27eefc4ec288f733e",
+], strict=True))
 
 
 def fields(row):
@@ -62,191 +66,189 @@ def members(data, wanted):
     return result
 
 
-def inspect_items(rows, body, draft):
-    assert draft["sources"] == list(ARCHIVES) and draft["reference_unit"] == "Money_Copper"
-    specs = {m["name"]: m for m in draft["materials"]}
-    assert len(specs) == len(draft["materials"]) and specs.keys() == DIGESTS.keys()
-    excluded = [ORE, "Corn", "Tomato", "Cacao", "Item_Rare_Collect_Rubber", "IronStone", "Wood", "Leather"]
-    items = {n: unique(rows, n) for n in [*specs, *excluded, "SmallAnimal_Poop"]}
-    for name in excluded:
-        f = fields(items[name])
-        assert f["_knowledgeInfo"] and f["_knowledgeObtainType"] == 3, name
+def references(data, field):
+    """Validate a counted list of 32-bit references inside a CDMW field span."""
+    span = data.fields[field]
+    values = [int.from_bytes(data.raw[i:i+4], "little") for i in range(span.start, span.end, 4)]
+    assert span.end - span.start == 4 * len(values) and values[0] == len(values) - 1
+    return values[1:]
 
-    slots = {}
-    money = {unique(rows, n).key: n for n in ("Money_Copper", "Money_Camp_Money", "Money_Camp_Stone")}
-    for name in [*specs, ORE]:
-        row = items[name]
-        data = layout(body, row, "iteminfo")
-        prices = members(data, {"_price", "_itemInfoWrapper", "_symNo"})
-        lines = [v for path, v in prices.items() if path[0] == "_priceList"]
-        expected = {"Money_Copper": 135, "Money_Camp_Stone": 34} if name == ORE else {
-            "Money_Copper": specs[name]["reference_price"]}
-        if name == POISON:
-            expected["Money_Camp_Money"] = 12
-        assert len(lines) == len(expected) and all(p["_symNo"] == 0 for p in lines)
-        assert {money[p["_itemInfoWrapper"]]: p["_price"] for p in lines} == expected, name
+
+def inspect_items(rows, body, draft, source):
+    pool = [n for f in draft["families"].values() for n in f["items"]]
+    assert len(pool) == 11 and set(pool) == HASHES.keys() - {CONTROL}
+    assert {x["item"] for x in draft["grant_fixtures"]} == {CONTROL}
+    keys = {}
+    copper = unique(rows, "Money_Copper").key
+    for name in HASHES:
+        row = unique(rows, name)
         f = fields(row)
-        if name == ORE:
-            assert f["_maxStackCount"] == 100
-            continue
-        assert f["_maxStackCount"] == specs[name]["max_stack"] >= specs[name]["cap"] > 1
-        assert f["_itemType"] == 31 and f["_isRewardLootDrop"] == f["_discardable"] == 1
-        for flag in ("_knowledgeInfo", "_knowledgeObtainType", "_lookDetailMissionInfo", "_equipTypeInfo",
-                     "_equipAbleHash", "_useImmediately", "_isBlockedStoreSell", "_isHousingOnly",
-                     "_isPreorderItem", "_isSaveGameDataAtUseItem", "_hideFromInventoryOnPopItem",
-                     "_itemChargeType", "_packedItemInfo", "_unpackedItemInfo", "_applyMaxStackCap"):
-            assert f[flag] == 0, (name, flag)
+        data = layout(body, row, "iteminfo")
         index = data.fields["_staticInfoIndex"]
         assert data.fields["_key"].end == index.start
-        assert sha256(data.raw[index.end:]).hexdigest() == DIGESTS[name], f"Reassess {name}"
-        refs = members(data, {"_reserveSlotInfo"})
-        slots[name] = {v["_reserveSlotInfo"] for v in refs.values()}
-
-    for category in {fields(items[n])["_categoryInfo"] for n in specs}:
-        peers = (fields(row) for row in rows)
-        peers = [p for p in peers if p["_categoryInfo"] == category and p["_itemType"] == 31
-                 and p["_maxStackCount"] > 1 and not p["_isBlocked"]]
-        assert all(p["_deleteByGimmickUnlock"] == p["_enableEquipInCloneActor"] == 1 for p in peers)
-        print(f"{len(peers)} peers share the two flags with",
-              *(n for n in specs if fields(items[n])["_categoryInfo"] == category))
-    return items, money, slots
-
-
-def inspect_stores(rows, body, items, money, source):
-    wanted = {items[n].key: n for n in [*DIGESTS, ORE]}
-    expected = {("Store_Her_Ore", ORE): 2}
-    expected.update({("Store_Camp_Seed", n): refill for n, (_, refill) in SEEDS.items()})
+        assert sha256(data.raw[index.end:]).hexdigest() == HASHES[name], name
+        assert f["_maxStackCount"] == (99 if name == CONTROL else 50)
+        assert f["_isRewardLootDrop"] == 1 and f["_itemChargeType"] == (0 if name == CONTROL else 2)
+        for flag in ("_knowledgeInfo", "_knowledgeObtainType", "_lookDetailMissionInfo", "_equipTypeInfo",
+                     "_useImmediately", "_packedItemInfo", "_unpackedItemInfo", "_applyMaxStackCap",
+                     "_isSaveGameDataAtUseItem", "_hideFromInventoryOnPopItem"):
+            assert f[flag] == 0, (name, flag)
+        assert bool(f["_equipAbleHash"]) == (name in GEAR)
+        assert bool(f["_isBlockedStoreSell"]) == (name in (PART, SCALE))
+        assert bool(f["_isPreservedOnExtract"]) == (name == SCALE)
+        assert f["_itemType"] == (74 if name in GEAR else 31 if name == CONTROL else 103)
+        if name in (PART, SCALE):
+            prices = members(data, {"_itemInfoWrapper", "_price"})
+            assert [v["_price"] for k, v in prices.items() if k[0] == "_priceList"
+                    and v["_itemInfoWrapper"] == copper] == [1]
+        keys[name] = row.key
+    for name in (CELL, ART, "Ruby", "BlueStone", "Item_Rare_Collect_Mercury", "Item_Rare_Collect_Platinum"):
+        f = fields(unique(rows, name))
+        assert f["_knowledgeInfo"] and f["_knowledgeObtainType"] == 3
+    assert fields(unique(rows, ART))["_isPreservedOnExtract"] == 1
+    special = fields(unique(rows, "Item_Stat_AbyssGear_DDD_Special"))
+    assert special["_maxStackCount"] == 1 and special["_maxEndurance"] == 100
     if source == "base":
-        expected.update({("Store_Her_Grocery", "Tomato_Seed"): 2, ("Store_Del_Grocery", "Corn_seed"): 2,
-                         ("Store_Del_Grocery", "cacao_Seed"): 1, ("Store_Var_Grocery", "Rubber_seed"): 1})
-    matches = {}
-    for row in rows:
-        stock = members(layout(body, row, "storeinfo"),
-                        {"_keyRaw", "_isStockBuyable", "_isStockSellable", "_maxRefillCount",
-                         "_minPricePercent", "_maxPricePercent"})
-        for path, entry in stock.items():
-            name = wanted.get(entry.get("_keyRaw"))
-            if path[0] == "_stockDataList" and name:
-                assert name != POISON, f"Recheck direct stock in {row.name}"
-                if (row.name, name) in expected:
-                    assert (row.name, name) not in matches
-                    matches[row.name, name] = stock[path[:-1]]
-    for (store, name), refill in expected.items():
-        assert money[fields(unique(rows, store))["_exchangeItemInfoForBuy"]] == "Money_Copper"
-        line = matches[store, name]
-        assert line["_isStockBuyable"] == 1 and line["_isStockSellable"] == 0
-        assert line["_maxRefillCount"] == refill
-        assert line["_minPricePercent"] == line["_maxPricePercent"] == 1_000_000
+        assert not any(r.name == "Leviathan_Scale" for r in rows)
+    else:
+        assert fields(unique(rows, "Leviathan_Scale"))["_knowledgeObtainType"] == 3
+    return keys
 
 
-def inspect_drops(rows, body, items, source):
-    # A raw stock/drop key is not a typed reference. Track cross-table collisions.
-    collisions = {n for n in DIGESTS if any(r.key == items[n].key for r in rows)}
-    assert collisions == (SEEDS.keys() - ({"Rubber_seed"} if source == "base" else set()))
-    print("Drop-set row keys overlap these item keys:", ", ".join(sorted(collisions)))
-    sets = {POISON: (DROP, 2, 4), ORE: ("DropSet_SilverOre", 1, 3)}
-    sets.update({name: ("DropSet_" + name, 1, 1) for name in SEEDS})
-    for name, (label, low, high) in sets.items():
-        row = unique(rows, label)
-        f = fields(row)
-        assert f["_dropRollCount"] == 1 and f["_rollDiceSkipRate"] == 0 and f["_totalDropRate"] == 1_000_000
-        data = members(layout(body, row, "dropsetinfo"),
-                       {"_keyRaw", "_minValue", "_maxValue", "_percent", "_playerConditionInfo",
-                        "_ownerConditionInfo", "_gimmickCachedTargetConditionInfo"})
-        assert list(data) == [("_list", 0)]
-        line = data["_list", 0]
-        assert line["_keyRaw"] == items[name].key and line["_percent"] == 1_000_000
-        assert (line["_minValue"], line["_maxValue"]) == (low, high)
-        assert all(not v for k, v in line.items() if k.endswith("ConditionInfo"))
-    chest = unique(rows, "DropSet_ChestItem_0005")
-    lines = members(layout(body, chest, "dropsetinfo"), {"_keyRaw", "_minValue", "_maxValue", "_percent"})
-    for name in SEEDS:
-        assert [(v["_minValue"], v["_maxValue"], v["_percent"]) for v in lines.values()
-                if v["_keyRaw"] == items[name].key] == [(1, 2, 50_000)]
-    return unique(rows, DROP)
+def drop_lines(body, row):
+    m = members(layout(body, row, "dropsetinfo"),
+                {"_keyRaw", "_minValue", "_maxValue", "_percent", "_enchantLevel"})
+    return [(v["_keyRaw"], v["_minValue"], v["_maxValue"], v["_percent"], v["_enchantLevel"])
+            for path, v in m.items() if path[0] == "_list"]
 
 
-def inspect_uses(entries, source, items):
-    rows, body = table(entries, "gimmickinfo", source)
-    for name, (farm, _) in SEEDS.items():
-        assert fields(unique(rows, farm))["_convertItemInfo"] == items[name].key
+def inspect_recipes(entries, source, item, drops, drop_body):
+    knowledge, _ = table(entries, "knowledgeinfo", source)
     rows, body = table(entries, "multichangeinfo", source)
-    recipes = [("Poison_Arrow_0", POISON, 1), ("Item_Chocolate_0", "Cacao", 5),
-               ("Item_gimmick_foodstorage_0002_0", "Item_Rare_Collect_Rubber", 3)]
-    if source == "dlc_01":
-        recipes.append(("Jellyfish_Salad", "Food_JellyFish", 1))
-    for recipe, ingredient, count in recipes:
-        row = unique(rows, recipe)
-        assert fields(row)["_needKnowledgeInfo"]
-        refs = members(layout(body, row, "multichangeinfo"), {"_itemInfo", "_count"})
-        assert [v["_count"] for path, v in refs.items() if path[0] == "_fixedMaterialDataList"
-                and v.get("_itemInfo") == items[ingredient].key] == [count]
+    by_key = {row.key: row for row in drops}
+    groups = {}
+
+    def recipe(name, inputs, result, level=0, gate=None, sealed=False):
+        row = unique(rows, name)
+        f = fields(row)
+        assert f["_needKnowledgeInfo"] == (unique(knowledge, gate).key if gate else 0)
+        assert bool(f["_isWithSealedItem"]) == sealed
+        d = layout(body, row, "multichangeinfo")
+        refs = members(d, {"_count", "_enchantLevel", "_itemInfo", "_itemGroupInfo"})
+        fixed = [(v["_itemInfo"], v["_count"], v["_enchantLevel"]) for path, v in refs.items()
+                 if path[0] == "_fixedMaterialDataList"]
+        assert fixed == [(item[n], count, rank) for n, count, rank in inputs], name
+        group = [(v["_itemGroupInfo"], v["_count"]) for path, v in refs.items()
+                 if path[0] == "_recipeItemGroupInfoList"]
+        out, = references(d, "_resultDropInfoList")
+        target = by_key[out]
+        assert not fields(target)["_isBlocked"]
+        if result:
+            assert drop_lines(drop_body, target) == [(item[result], 1, 1, 1_000_000, level)], name
+        else:
+            assert target.name == "DropSet_AbyssGear_Fusion_Lv3"
+        return group
+
+    helm = "Marni_Devotee_PlateArmor_Helm"
+    assert not recipe(helm + "_9", [(helm, 1, 9), (SCALE, 1, 0), (ART, 1, 0)], helm, 10)
+    assert not recipe("JumpUp_Boots_0", [("Item_Kuku_Pot_02", 1, 0), (PART, 3, 0),
+                      ("Item_gimmick_puzzle_antumbra_tokamak_02_parts21", 1, 0)],
+                      "JumpUp_Boots", 3, "Knowledge_king_JumpUp_Boots", True)
+    assert not recipe("Item_Kuku_Pot_02_0", [("Item_Kuku_Pot", 1, 0), (CELL, 1, 0)],
+                      "Item_Kuku_Pot_02", gate="Knowledge_Recipe_KuKu_Pot_Enhanced", sealed=True)
+    assert not recipe("Deactived_Abyss_Artifact_0", [(CELL, 1, 0), ("Item_Rare_Collect_Mercury", 2, 0)],
+                      "Deactived_Abyss_Artifact", gate="Knowledge_Recipe_Deactived_Abyss_Artifact")
+    for stat, (one, two, three) in RANKS.items():
+        gate = "Knowledge_Recipe_" + one
+        gem = "BlueStone" if stat == "DPV" else "Ruby"
+        group, = recipe(one + "_0", [(CELL, 1, 0), (gem, 1, 0)], one, gate=gate)
+        assert group[1] == 1
+        groups[stat] = group[0]
+        for before, after in ((one, two), (two, three)):
+            assert not recipe(after + "_0", [(before, 2, 0)], after, gate=gate)
+    if source == "base":
+        group_rows, group_body = table(entries, "itemgroupinfo", source)
+        for stat, key in groups.items():
+            group = "Defence" if stat == "DPV" else "Attack"
+            assert unique(group_rows, f"ItemGroup_Material_Alchemy_{group}_Main").key == key
+        fusion = recipe("Item_AbyssGear_Stat_Lv3_Box", [], None, gate="Knowledge_Abyssgear_First")
+        stats = unique(group_rows, "ItemGroup_Equip_Stat_AbyssGear_Lv3")
+        skills = unique(group_rows, "ItemGroup_Equip_Skill_AbyssGearLv3")
+        assert fusion == [(stats.key, 1), (skills.key, 1)]
+        accepted = references(layout(group_body, stats, "itemgroupinfo"), "_itemInfoList")
+        assert all(item[n[2]] in accepted for n in RANKS.values())
+    else:
+        assert not any(r.name == "Item_AbyssGear_Stat_Lv3_Box" for r in rows)
+    return groups
 
 
-def inspect_quests(entries, source, items):
-    # Check direct scalar references only. A list descriptor cannot prove membership.
-    keys = {items[n].key for n in DIGESTS}
-    rows, body = table(entries, "missioninfo", source)
-    found = set()
-    for row in rows:
-        refs = members(layout(body, row, "missioninfo"), {"_haveCountItemInfo", "_popItemInfo"})
-        found.update(value for ref in refs.values() for value in ref.values())
-    assert not keys.intersection(found) and items["SmallAnimal_Poop"].key in found
-    rows, body = table(entries, "questinfo", source)
-    seen = set()
-    for row in rows:
-        seen.update(m.name for m in layout(body, row, "questinfo").members if "iteminfo" in m.name.lower())
-    assert seen == {"_popItemInfoList"}, "Review additional quest references"
-    print("No direct mission matches. Quest list contents unresolved.")
+def inspect_supply(entries, source, item, drops, body):
+    def lines(label, rolls, total):
+        row = unique(drops, label)
+        assert fields(row)["_dropRollCount"] == rolls and fields(row)["_totalDropRate"] == total
+        return [v[:4] for v in drop_lines(body, row)]
+
+    assert (item[SCALE], 1, 3, 700_000) in lines("DropSet_Operation_Explore_Del", 4, 6_300_000)
+    # Zero rolls in the wrapper. Its quantity alone says nothing about encounter yield.
+    assert (item[PART], 1, 1, 1_000_000) in lines(f"Item({PART},1)", 0, 1_000_000)
+    assert (item[CELL], 1, 2, 1_000_000) in lines("DropSet_Operation_Explore_Dem", 4, 6_500_000)
+    elite = lines("DropSet_Character_Elite_Grade1", 1, 1_991_000)
+    assert (item[ART], 1, 1, 10_000) in elite
+    for group in RANKS.values():
+        assert (item[group[0]], 1, 1, 1_000) in elite
+        for i, name in enumerate(group, 1):
+            assert (item[name], 1, 1, 60_000) in lines(f"DropSet_AbyssGear_Stat_Lv{i}", 1, 1_000_000)
+    assert lines("DropSet_AbyssGear_Fusion_Lv3", 1, 1_000_000) == [
+        (item["Item_AbyssGear_Stat_Lv3_Box"], 1, 1, 480_000),
+        (item["Item_AbyssGear_SKill_Lv3_Box"], 1, 1, 480_000),
+        (item["Item_AbyssGear_Special_Box"], 4, 6, 40_000)]
+
+    stores, stock_body = table(entries, "storeinfo", source)
+    for stat in STATS:
+        store = unique(stores, "Store_Dem_Witch" if stat == "DPV" else "Store_Crim_Witch")
+        stock = members(layout(stock_body, store, "storeinfo"), {"_keyRaw", "_isStockBuyable", "_maxRefillCount"})
+        ref = item["Recipe_" + RANKS[stat][0]]
+        assert [stock[k[:-1]] for k, v in stock.items() if v.get("_keyRaw") == ref] == [
+            {"_isStockBuyable": 1, "_maxRefillCount": 1}]
+    actors, _ = table(entries, "gimmickinfo", source)
+    for name in (PART, SCALE):
+        assert fields(unique(actors, name.removeprefix("Item_")))["_convertItemInfo"] == item[name]
 
 
 def survey(source, entries, draft):
     rows, body = table(entries, "iteminfo", source)
-    item_count = len(rows)
-    items, money, slots = inspect_items(rows, body, draft)
-    keys = {n: items[n].key for n in DIGESTS}
-    if source == "dlc_01":
-        jelly = unique(rows, "Food_JellyFish")
-        assert fields(jelly)["_maxStackCount"] == 100
-        items[jelly.name] = jelly
+    keys = inspect_items(rows, body, draft, source)
+    item = {r.name: r.key for r in rows if not fields(r)["_isBlocked"]}
+    assert len(item) == sum(not fields(r)["_isBlocked"] for r in rows)
+    if source == "base":
+        cats, _ = table(entries, "categoryinfo", source)
+        for name in (PART, SCALE, *GEAR):
+            group = "Category_ElementalStones" if name in GEAR else "Category_Materials"
+            assert unique(cats, group).key == fields(unique(rows, name))["_categoryInfo"]
+        quest_category = unique(cats, "Category_QuestItems").key
+        hires, _ = table(entries, "mercenaryinfo", source)
+        assert not any(fields(r)["_recoveryCostItemInfo"] in keys.values() for r in hires)
     else:
-        assert not any(r.name == "Food_JellyFish" for r in rows)
-    rows, body = table(entries, "knowledgeinfo", source)
-    assert unique(rows, "Knowledge_SilverOre").key == fields(items[ORE])["_knowledgeInfo"]
-    for kind in ("categoryinfo", "reserveslot", "mercenaryinfo"):
-        prefix = table_prefix(kind, source)
-        if source == "dlc_01":
+        quest_category = fields(unique(rows, "Leviathan_Scale"))["_categoryInfo"]
+        for kind in ("categoryinfo", "mercenaryinfo"):
+            prefix = table_prefix(kind, source)
             assert prefix + ".staticinfoheader" in entries and prefix + ".staticinfobody" not in entries
-            continue
-        rows, body = table(entries, kind, source)
-        if kind == "categoryinfo":
-            for name in DIGESTS:
-                category = "Category_RefiningMaterials" if name == POISON else "Category_Materials"
-                assert unique(rows, category).key == fields(items[name])["_categoryInfo"]
-        elif kind == "reserveslot":
-            assert slots[POISON] == {unique(rows, n).key for n in ("ActionUseItem", "ActionUseItem_Vehicle")}
-            buff = unique(rows, "ItemQuickslot_Buff")
-            assert all(slots[n] == {buff.key} for n in SEEDS)
-        else:
-            assert not any(fields(r)["_recoveryCostItemInfo"] in keys.values() for r in rows)
-
-    rows, body = table(entries, "storeinfo", source)
-    store_count = len(rows)
-    inspect_stores(rows, body, items, money, source)
-    rows, body = table(entries, "dropsetinfo", source)
-    drop_count = len(rows)
-    drop = inspect_drops(rows, body, items, source)
-    inspect_uses(entries, source, items)
-    inspect_quests(entries, source, items)
-    rows, body = table(entries, "characterinfo", source)
-    actor = unique(rows, SOURCE)
-    assert not fields(actor)["_isHirable"] and not fields(actor)["_ownedMercenaryCharacterInfo"]
-    refs = members(layout(body, actor, "characterinfo"), {"_dropSetInfo", "_repeatCount"})
-    assert [v["_repeatCount"] for k, v in refs.items()
-            if k[0] == "_characterRewardDataList" and v["_dropSetInfo"] == drop.key] == [1]
-    print(f"{source}: {item_count} items, {drop_count} sets, {store_count} stores, {len(rows)} characters. "
-          f"{SOURCE} -> {DROP} -> {POISON} x2-4. Four seed sets x1, chest lines x1-2.")
-    return keys, items[ORE].key, money, slots, drop.key, actor.key
+    drops, body = table(entries, "dropsetinfo", source)
+    groups = inspect_recipes(entries, source, item, drops, body)
+    inspect_supply(entries, source, item, drops, body)
+    missions, body = table(entries, "missioninfo", source)
+    found = set()
+    for row in missions:
+        refs = members(layout(body, row, "missioninfo"), {"_haveCountItemInfo", "_popItemInfo"})
+        found.update(value for ref in refs.values() for value in ref.values())
+    assert item[CELL] in found and not found.intersection(keys.values())
+    quests, body = table(entries, "questinfo", source)
+    seen = {m.name for row in quests for m in layout(body, row, "questinfo").members
+            if "iteminfo" in m.name.lower()}
+    assert seen == {"_popItemInfoList"}, "Review additional quest references"
+    print(f"{source}: {len(rows)} items, {len(drops)} sets. Refinement, crafting, sources and gates checked. "
+          "Quest lists unresolved. No live admission.")
+    return keys, groups, quest_category
 
 
 def main():
@@ -270,7 +272,7 @@ def main():
             entries[name] = e
         results.append(survey(source, entries, draft))
     assert results[0] == results[1], "Identity, item row or reference differs between archives"
-    print("Matching copies, stacks, knowledge 0/0 and Money_Copper prices for", *DIGESTS)
+    print("Two materials and nine stat items match. Engineering control checked separately.")
 
 
 if __name__ == "__main__":

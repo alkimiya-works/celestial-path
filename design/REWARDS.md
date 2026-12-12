@@ -1,112 +1,110 @@
-# What a clear pays
+# What a full map pays
 
-**Choose a material before entry.** Purge for Poison, Hunt for seeds that change with the tier, or take Twisted Chronicle for cacao seeds whichever side survives. Only V Hunt offers Rubber Tree Seed. IV and V Purge guarantee enough Poison for two single-unit recipe inputs. Each [offer](data/rewards.json) pays one vanilla stack on a committed clear. All five items await [grant tests](https://github.com/alkimiya-works/celestial-path/issues/19) and [inventory evidence](https://github.com/alkimiya-works/celestial-path/issues/33). Keep automatic delivery disabled.
+After Umbra, choose which lost page Alustin should restore. An account of Priscus can supply the last scale for a refinement. Another leads to a socket upgrade. The [owner's brief](https://github.com/alkimiya-works/celestial-path/issues/15#issuecomment-7651378848) calls for a reason to return even after missing the rare result. [Mapping inspiration](https://www.pathofexile.com/siege) informs the choice of destination and boss. The Great Library offers one known pursuit per chronicle.
 
-## Read the offer
+**Everything is on hold.** The [schema v3 draft](data/rewards.json) has an empty live allowlist. Test **materials** first with #19 and #33. **Socket** offers require an additional equipment review. [Archive evidence, exact names, restrictions and options for finished builds](REWARD_RESEARCH.md) explain why. No cheap replacement, partial pool or automatic fallback to another family. Chronicle acquisition remains open in #16.
 
-Read **2 + 35%** as two guaranteed units with a 35% chance of three total. Hunt labels abbreviate seed names. The last two columns use listed copper value in Purge / Hunt / Twisted order. No currency is granted.
+## Choose before entry
 
-| Band and risk | Purge · Poison | Hunt · seed | Twisted · Cacao Seed | Target (s) | Mean per clear | Mean per minute |
-| --- | ---: | ---: | ---: | ---: | --- | --- |
-| I standard | 1 + 25% | Tomato 1 + 45% | 1 + 0% | 65 | 45 / 29 / 40 | 41.54 / 26.77 / 36.92 |
-| II standard | 1 + 50% | Tomato 1 + 75% | 1 + 10% | 70 | 54 / 35 / 44 | 46.29 / 30.00 / 37.71 |
-| III standard | 1 + 70% | Corn 1 + 0% | 1 + 25% | 75 | 61.2 / 40 / 50 | 48.96 / 32.00 / 40.00 |
-| IV standard | 2 + 0% | Corn 1 + 15% | 1 + 40% | 80 | 72 / 46 / 56 | 54.00 / 34.50 / 42.00 |
-| IV higher | 2 + 15% | Corn 1 + 30% | 1 + 55% | 80 | 77.4 / 52 / 62 | 58.05 / 39.00 / 46.50 |
-| V standard | 2 + 35% | Rubber 1 + 30% | 1 + 60% | 85 | 84.6 / 52 / 64 | 59.72 / 36.71 / 45.18 |
-| V higher | 2 + 50% | Rubber 1 + 45% | 1 + 75% | 85 | 90 / 58 / 70 | 63.53 / 40.94 / 49.41 |
+The planner binds one approved site, objective, boss, edition and layout. Each edition is a separate proposed chronicle. Only its named family can roll. These are design associations, independent of native drops. Each row reads **Purge / Hunt / Twisted Chronicle**. See [boss names and cues](BOSS_CANDIDATES.md) and exact `boss_cards` in the draft.
 
-The boss contributes one unit to every `floor`. IV and V Purge include one more for the full objective. `odds_pct` gives [floor, floor + 1] probabilities in percent. Zero bonus means a fixed stack. Cap Poison at three, seeds at two. Standard includes required affixes. Higher adds **15 percentage points once**, already included. Never roll per affix, kill or survivor. Ignore `grant_fixtures` in all player offers.
+| Final boss | Material edition | Socket edition |
+| --- | --- | --- |
+| Sizlek, Bradie Gu or Priscus | Scale / Scale / Component | Destruction / Fortification / Insight |
+| Walter Lanford, Gregor or Clockwork White Horn | Component / Component / Component | Fortification / Insight / Destruction |
+| Satyros or Knight of Void, DLC only | Scale / Component / Scale | Insight / Destruction / Fortification |
 
-Use the [tier draw](https://github.com/alkimiya-works/celestial-path/blob/a76c2e24b971349fd4ee8e2a6c3b6cceeef57a7e/design/TIERS.md#what-rolls) first. Only legal, site-approved layouts qualify. Higher means radius 9 m, radius minus spread 6 m or their sum 20 m. That gives IV (10, 4) and V (9, 1.5), (15, 5), (16, 4). All other legal pairs are standard. Freeze the quote and delivery mode with the selected objective, boss, band and exact roll. Withhold invalid, unsupported or stale offers. Declining a preview cannot reveal or reroll a bonus.
+Each material roll chooses **×1 / ×2 / ×3** of Aeserion's Scale or Electrical Component. A socket roll chooses **I / II / III** of the displayed Abyss Gear family, always ×1. Rank II replaces two rank I inputs. Rank III replaces four. The boss supplies the whole stack, including the guaranteed first unit. The [tier rules](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/TIERS.md#roll-once-before-entry) contribute the band and layout risk. Percentages below are final, in regular / double / rare order.
 
-> **Atlas · IV Hunt · Gregor · Folded, of the Loose Leaves (10 m / 4 m)**
+| Band | Purge | Hunt | Twisted Chronicle |
+| --- | --- | --- | --- |
+| I standard | 93/6/1 | 88/10/2 | 86/12/2 |
+| II standard | 86/12/2 | 81/16/3 | 79/18/3 |
+| III standard | 79/18/3 | 74/22/4 | 72/24/4 |
+| IV standard | 72/24/4 | 67/28/5 | 65/30/5 |
+| IV higher | 64/29/7 | 59/33/8 | 57/35/8 |
+| V standard | 65/30/5 | 60/34/6 | 58/36/6 |
+| V higher | 57/35/8 | 52/39/9 | 50/41/9 |
+
+Higher moves eight points out of regular, five into double and three into rare, once. Use IV (10, 4) and V (9, 1.5), (15, 5), (16, 4) in radius/spread metres. These meet radius 9, difference 6 or sum 20. Other legal pairs are standard. No stacking by affix, actor, encounter, survivor or chapter. Longer Hunt and Twisted routes get modestly better odds. Retest if rushing reverses that trade.
+
+### A page from the Atlas
+
+Assume the [site trial](https://github.com/alkimiya-works/celestial-path/blob/f7991a365ed2220210b16bd448231e27fded1176/design/TILESETS.md), full route and all outcomes later pass independently. With all four V layouts approved, zero-based layout draw 2 selects (15, 5). A player with normal access, a +9 Visione and an Abyss Artifact could choose the material edition here and refine after one successful delivery. A player building attack sockets could instead select this separately approved page.
+
+> **The Last Landing · V Purge · Priscus the Ancient**
 >
-> Defeat three dagger leaders, then Gregor. Higher risk raises the bonus from 15% to 30%.
+> Unfurled · of the Loose Leaves · 15 m / 5 m · Higher risk
 >
-> **On clear · Corn Seed ×1 guaranteed · 30% for ×2 total · Automatic**
-
-With all layouts approved, layout ticket 1 selects this pair. On committed clear only, draw one independent uniform integer 0–99. A number below the quoted percentage wins. Here 24 beats 30. Suppose the player kills three leaders and Gregor falls. After exact confirmation show
-
-> **Rift sealed · Gregor defeated · Corn Seed ×2 added (7 → 9)**
+> Sweep 23 encounters across four chapters, 238 required bandits. Defeat Priscus after the last pocket. About 8 min 19 s of active play in the model.
 >
-> Boss ×1 · Higher-risk Hunt bonus ×1 · Your kills 3
+> **Automatic · One Destruction Abyss Gear on clear**
+>
+> I 57% · II 35% · III 8% (standard 65% / 30% / 5%). No clear reward on failure.
 
-In V Twisted against Clockwork White Horn, layout ticket 2 selects (15, 5). Six bandits die, six soldiers withdraw and the boss falls. A 75 misses the 75% bonus. Show **Cacao Seed ×1 added (7 → 8) · No bonus** on confirmation. In V higher Purge a 49 earns **Poison ×3** in one request.
+Draw a uniform integer 0–99 once on committed clear. Here 0–56 gives I, 57–91 gives II and 92–99 gives III. A 74 gives II. Suppose the player kills 238 bandits, Priscus falls to his death and the player already owns one loose II. Only on attributable confirmation show
+
+> **Rift sealed · Priscus defeated · Your kills 238**
+>
+> Destruction II ×1 added (1 → 2). Two II can make one III at the witch.
+
+No automatic crafting. The same layout on a separately approved material page would quote 57% ×1, 35% ×2 and 8% ×3 scales. A 92 gives **Aeserion's Scale ×3 added (0 → 3)** after verification. For boots, target Gregor at **The Wrong Standard**, IV higher Hunt. A 59 gives two components. A regular repeat supplies the third. No intermediate payout on any of the 28 encounters.
 
 ## One clear, one request
 
-1. Follow the [objective rules](https://github.com/alkimiya-works/celestial-path/blob/cb4edd65f667b081f565408ea9e7e087b16333ea/design/OBJECTIVES.md#from-selection-to-clear). Bind every slot, meet the goal, confirm deaths or withdrawals, then require terminal death of the bound active boss. A confirmed fall of a designated target or boss counts once, regardless of killer. Keep personal kills separate. Missing actors, cleanup, phases and adds earn nothing.
-2. Apply stops before progress in the same update. Abort, player death, timeout and declared boundary failure each pay zero. A warning alone allows play. [#22](https://github.com/alkimiya-works/celestial-path/issues/22) may authorize a fresh attempt identity. Reject old events. Only the run's first committed clear consumes the request, including across retries.
-3. **Before dispatch**, atomically mark the run's request consumed with the attempt, result and aggregate count. Never reopen it on duplicate death, callback, return, crash, reload or profile recovery. Never resume grants from history. Keep Atlas progress and history external under [#20](https://github.com/alkimiya-works/celestial-path/issues/20). A recorded clear cannot establish delivery. Report a profile write failure separately.
-4. For #33 correlate the run, request, item, quantity and observed inventory delta. An unrelated pickup proves nothing. A successful call alone is insufficient. Show **No delivery** and the proven reason (such as **Inventory full**) only on final refusal with zero change. Timeout, partial change or ambiguous evidence means **Delivery unconfirmed · Check inventory**. Show only amounts proven attributable. Neither case authorizes another request. Late proof may update the receipt only.
-5. If automatic delivery is unavailable, offer a separate **Ground pickup** mode before entry only in lootable `RoguelikeField`. Use the identical roll once instead of the inventory request. Show **At your feet · Pick up before leaving** only for a confirmed drop. Allow pickup before return. Never claim receipt until collected. No ground attempt after dispatch, in `BossRushField` or outside the run.
+- **Before travel.** Freeze edition, exact ordered names, counts, odds, layout, route variant, boss, delivery mode and content revision with the resolved plan. [#36](https://github.com/alkimiya-works/celestial-path/issues/36) compares it on load and again at entry including roster, site, DLC, recipe access and every required approval. Invalidate older drafts, missing values, changed odds, revoked rows or a remapped layout. Show the reason before entry or spending, preserve history, never silently reroll. Never expose the payout draw in previews.
+- **Preserve choice.** Both II Twisted site trials depend on components for the material edition. For [#35](https://github.com/alkimiya-works/celestial-path/issues/35), disable that family and then selective withdrawal independently. Test II Purge with Sizlek for scales as a separate candidate. Neither an alternative site nor an edition inherits approval. Keep prior eligible maps replayable and explain any blocked tier.
+- **During play.** Follow [full objectives](https://github.com/alkimiya-works/celestial-path/blob/6eabc27280bb4dcf14d84da3d5fba3cb8009ee60/design/OBJECTIVES.md) and [#37](https://github.com/alkimiya-works/celestial-path/issues/37). Settle every encounter and outstanding request. A confirmed terminal death of an active target or boss counts once regardless of killer. A fall counts, disappearance and withdrawal do not. Keep personal kills separate. Abort, player death, timeout and boundary failure win ties in that order. No reward on stops or failure. Ignore stale events after any authorized new attempt.
+- **At the final boss only.** Commit the first confirmed active boss death once. Seal the run's dispatch before calling out, including run and attempt identity, item, count and draw. A return, callback, retry, load, crash or restored backup never reopens it. Never pay from history. Keep [#20 Atlas state](https://github.com/alkimiya-works/celestial-path/issues/20) external and report storage faults separately.
+- **Receipt.** [#33](https://github.com/alkimiya-works/celestial-path/issues/33) needs an exact attributable delta. A profile clear, API success or unrelated pickup proves nothing. Final refusal with zero change gives **No delivery · Inventory full** if confirmed full. Partial, delayed or contradictory evidence gives **Delivery unconfirmed · Check inventory**. Show only proven amounts. Late proof may correct the receipt. Neither outcome permits another grant.
+- **Ground pickup.** Only when selected before entry in lootable `RoguelikeField` and independently validated for the entire family. Make one drop in place of the inventory call. Confirm appearance before prompting pickup, allow collection before return and confirm receipt separately. Never drop in `BossRushField` or after a grant attempt.
 
-## Why these materials
+## Time to an upgrade
 
-The [survey](../analysis/design/survey_rewards.py) checked 2.06.1 base `0008/0.pamt` and `dlc/dlc_01/0008/0.pamt` through CDMW. Each item resolves uniquely and unblocked in both, with matching keys and matching row hashes excluding key and index. Base-only runs use the same table. Linked 2.05.01 records supply English labels, historical player sale prices and uses. Recheck them live.
+Use [#28's schedules](https://github.com/alkimiya-works/celestial-path/blob/6eabc27280bb4dcf14d84da3d5fba3cb8009ee60/design/OBJECTIVES.md#alternate-schedules) across all bands. #31 supplies risk and bosses and cross-checks the route summaries. #34 supplies candidate settings only. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) measured single encounters and a ground drop. All map times below are **projections**, excluding setup, loading, idle time, shopping and crafting.
 
-| Exact item and label | Stack | Listed / historical sale, copper | Why choose it |
-| --- | ---: | ---: | --- |
-| `Spider_Poison` · [Poison](https://crimsondesert.gaming.tools/items/spider_poison) | 99 | 36 / 14 | Direct material for `Poison_Arrow_0` ×1 per recipe. |
-| `Tomato_Seed` · [Tomato Seed](https://crimsondesert.gaming.tools/items/tomato_seed) | 50 | 20 / 8 | Grow [fruit for cooking](https://crimsondesert.gaming.tools/items/tomato). |
-| `Corn_seed` · [Corn Seed](https://crimsondesert.gaming.tools/items/corn_seed) | 50 | 40 / 15 | Grow [grain or horse feed](https://crimsondesert.gaming.tools/items/corn). |
-| `Rubber_seed` · [Rubber Tree Seed](https://crimsondesert.gaming.tools/items/rubber_seed) | 50 | 40 / 15 | Grow rubber for the [Enhanced Kuku Cooler](https://crimsondesert.gaming.tools/items/item_gimmick_foodstorage_0002). `Item_gimmick_foodstorage_0002_0` takes `Item_Rare_Collect_Rubber` ×3. |
-| `cacao_Seed` · [Cacao Seed](https://crimsondesert.gaming.tools/items/cacao_seed) | 50 | 40 / 15 | Grow cacao for [Chocolate](https://crimsondesert.gaming.tools/items/item_chocolate). `Item_Chocolate_0` takes `Cacao` ×5. |
+| Route | Primaries / minimum deaths | Fast / typical / slow active s | Separate pre-entry alternate | Alternate typical s | Combined stress s, original → alternate |
+| --- | --- | --- | --- | ---: | --- |
+| Purge | 238 / 238 | 356.08 / 499.40 / 631.83 | Crossroads | 542.30 | 276.12 → 301.86 |
+| Hunt | 300 / 238 | 356.08 / 559.85 / 782.95 | Dispatch | 583.25 | 276.12 → 304.20 |
+| Twisted | 300 / 238 | 356.08 / 573.80 / 806.20 | Broken Ranks | 590.30 | 276.12 → 301.86 |
 
-Both copies link the four farm objects through `gimmickinfo._convertItemInfo`. The three named recipes have the indicated fixed inputs in `multichangeinfo` and nonzero knowledge requirements. Grant seeds alone. Planting, yield, other ingredients and recipe unlocks remain vanilla. No verified seed-to-harvest ratio.
+Fast Hunt still needs 67 leaders and 171 couriers. Up to 62 escorts can leave. Twisted requires 176 ordinary bandits plus one full side per pact, leaving up to 62 survivors. Typical removes half the optional actors by death. Track distinct live contacts separately. With 40% shorter pack fights, two pre-contact deaths and a boss fall, all originals miss 300 seconds. Honor the clear and withhold repeatably short routes. Test alternates independently at 260 / 262 / 260 required deaths. No added fights after entry, enforced wait or extra payment.
 
-- **Screen.** Type 31, discard and reward loot flags on, knowledge 0/0, mission detail, equipment, charge, immediate use and save-on-use off. Base categories are `Category_RefiningMaterials` for Poison and `Category_Materials` for seeds. Every unblocked stackable peer of that type in each category shares the clone and gimmick unlock flags. Reserve slots point to action and vehicle use or `ItemQuickslot_Buff` respectively. No base mercenary recovery cost matches. DLC category, reserve and mercenary tables have headers only. Never invoke use, equip or hiring.
-- **Quest limits.** Neither copy has a direct mission `_haveCountItemInfo` or `_popItemInfo` match. CDMW exposes the quest `_popItemInfoList` descriptor only. Indirect references and acquisition side effects remain unresolved. Hold any candidate with quest, progression, special state or access concerns.
-- **Exclusions.** [PoC 2](../reports/poc2-live-verification-2026-12-12.md#3-tester-observations-in-game) dropped five Silver Ore on the ground. `SilverOre` links to `Knowledge_SilverOre` with obtain type 3. The same type and nonzero knowledge exclude `IronStone`, `Wood`, `Leather` and all four harvested materials. `SmallAnimal_Poop` has a mission match. DLC-only `Food_JellyFish` stacks to 100 and feeds `Jellyfish_Salad` ×1 but would split the base route.
+Assume successful delivery each time, repeated access to the same family, no starting stock and all other requirements met. **Parts** gives mean clears for three components. **III** gives mean clears to own or make one rank III. Last column is mean active minutes for III. A direct rare still matters when the player wants to keep lower ranks.
 
-### Vanilla supply and price direction
+| Route | No rare in 10 | Parts | III | III median/p90 clears | Fast / typical / slow / alternate typical min |
+| --- | ---: | ---: | ---: | --- | --- |
+| I standard Purge | 90.4% | 2.85 | 3.77 | 4/4 | 22.38/31.39/39.71/34.08 |
+| I standard Hunt | 81.7% | 2.75 | 3.61 | 4/4 | 21.44/33.70/47.13/35.11 |
+| I standard Twisted | 81.7% | 2.72 | 3.56 | 4/4 | 21.14/34.07/47.86/35.04 |
+| V higher Purge | 43.4% | 2.24 | 2.83 | 3/4 | 16.79/23.55/29.79/25.57 |
+| V higher Hunt | 38.9% | 2.18 | 2.73 | 3/4 | 16.18/25.44/35.58/26.50 |
+| V higher Twisted | 38.9% | 2.16 | 2.69 | 3/4 | 15.99/25.77/36.21/26.51 |
 
-- `Animal_Cobra_Wild_31515` (hire off) references `DropSet_Animal_Poison_Common` once. One roll, one entry, weight and total 1,000,000 each, **2–4**. Peak Poison is three. No direct stock match in 441 base or 253 DLC stores.
-- Both copies have `DropSet_` plus each exact seed name with the same roll and weight fields, **1** unit. `DropSet_ChestItem_0005` has matching **1–2** lines at raw 50,000. Treat these as quantity comparisons only. Untyped `_keyRaw` can collide across tables, including unrelated drop sets for three seed keys in base and four in DLC. Named sets, farm references and earlier item sources corroborate the matches. Trigger frequency and realized yield remain unknown.
-- Use `_priceList` joined through `_itemInfoWrapper` to `Money_Copper`. Exclude Poison's separate 12 `Money_Camp_Money`. Player-buyable lines in `Store_Camp_Seed` in both and base `Store_Her_Grocery` (tomato), `Store_Del_Grocery` (corn, cacao) and `Store_Var_Grocery` (rubber) use copper and min/max shares 1,000,000. Refill caps are two for tomato and corn, one for cacao and rubber. [Hernand lists tomato at 20](https://crimsondesert.gaming.tools/people/ndem_unique_delkin_451). [Camp prices and supply contracts](https://vulkk.com/database/crimson-desert/stores/camp-gardener/) can differ. Treat listed value as a purchase comparison, never as resale proceeds. Preserve contracts and verify ordinary access before admission.
+The [model](../analysis/design/check_rewards.py) enumerates 100 draws per card. It propagates exact probabilities until three parts or four rank-I equivalents, using gains 1/2/3 or 1/2/4. Keep surplus. Every repeat helps even without a rare. The probability of no direct rare after n clears is (1 − rare chance)ⁿ. At 8%, median and p90 for the first direct rare are 9 and 28 clears. Four regular drops already cover III. This uses vanilla inventory with no new counter or pity grant.
 
-## Can one route crowd out the rest?
+### Pressure tests
 
-For a delivered clear, multiply (floor + bonus probability) by the item's listed price, then by 60 / seconds for rates. The [checker](../analysis/design/check_rewards.py) prints floor / mean / peak per clear and minute for all 21 offers at target, 75% and 125% time and minimum pack deaths. These times are hypotheses. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) measured 68.3 and 55.2 s with a different boss and all twelve deaths.
-
-Assume repeated access to the best layout. For rushed Hunt charge 3/12 of pack time, for Twisted with survivors 6/12. Hold boss and handoff fixed. Ignore withdrawal, travel and hub costs to favor shortcuts.
-
-| Route | Seconds | Expected units over ten clears | Reference per clear, floor / mean / peak | Per minute, same order |
-| --- | ---: | --- | --- | --- |
-| I Purge | 65 | 12.5 in 650 s | 36 / 45 / 72 | 33.23 / 41.54 / 66.46 |
-| I Hunt | 42.5 | 14.5 in 425 s | 20 / 29 / 40 | 28.24 / 40.94 / 56.47 |
-| I Twisted | 50 | 10 in 500 s | 40 / 40 / 40 | 48.00 / 48.00 / 48.00 |
-| II Hunt | 43.75 | 17.5 in 437.5 s | 20 / 35 / 40 | 27.43 / 48.00 / 54.86 |
-| V higher Purge | 85 | 25 in 850 s | 72 / 90 / 108 | 50.82 / 63.53 / 76.24 |
-| V higher Hunt | 55 | 14.5 in 550 s | 40 / 58 / 80 | 43.64 / 63.27 / 87.27 |
-| V higher Twisted | 65 | 17.5 in 650 s | 40 / 70 / 80 | 36.92 / 64.62 / 73.85 |
-
-**Reason to climb.** Over 650 seconds ten I Purges project 12.5 Poison. Seven V higher clears fit in 595 seconds and project 17.5. At 15% slower than target, six still fit and project 15. Hunt V trades seed volume for rubber access. No amount of easy Hunt supplies that material directly. At historical sale prices the three V higher routes average only 24.71 / 23.73 / 24.23 copper per minute. Check whether players actually plant the seeds.
-
-**Risk and failure.** V higher Hunt buys 1.45 vs 1.30 seeds, worth up to 11.5% more time at equal success. One 55 s win and one 30 s failure yield 58 reference over 85 s, or 40.94/min. Count zero on failure and include all elapsed time. Assuming repeated boss falls after 5 s instead of 40 cuts that Hunt to 20 s and raises it to 174/min. Honor confirmed falls and hold the site. No success rate or sustainable farm is assumed.
-
-**Test the supply limit.** At these speeds a vanilla route needs two Poison per 68 s to match V higher Purge or two tomato seeds per 50 s to match II Hunt (2.40/min). One V bonus stack can exceed an entire cacao or rubber shop refill. Ten V higher Twisted clears project 17.5 one-unit refills. Hold seed offers until timed vanilla access supports them.
-
-Compare two sets of ten attempts per route on the same build and loadout against equal-time gathering, shop restocks and actual resale. Include failed runs, hub time, native loot and costs. Track use versus sale and ask players to choose again with both offers visible.
-
-- Hold if acquisition skips a gate, acquisition affects campaign state or incidental loot survives abort. If mapping meets or beats dedicated supply on both passes, reduce odds or hold the item if its floor dominates. Do the same if a route beats its same-band peers by over 20% on both passes.
-- If V loses its per-minute edge over I twice, players consistently choose I even for the intended use, or risk costs more time than it buys, revisit pacing, material or odds before increasing caps.
+- **Choose a destination.** Ten typical I Purges at The First Gap project 10.9 Destruction I equivalents in 83.23 min. The Last Landing at V higher projects 15.9 in the same time. This saves 7.84 min on average to the first III. A fast I route can still beat typical V. The latter displaces up to 15.9 Cells, 15.9 gems and 15.9 group ingredients on average if the player would craft all those equivalents from scratch. The material version at V would issue **15.1 reusable scales** in ten clears, potentially exhausting demand. Compare existing stocks and expeditions before enabling it.
+- **Price the risk.** V Purge standard gives 1.45 equivalents, higher 1.59. Over 9.7% extra time erases the rate gain. For just the first III the break-even is 7.4% (3.037 versus 2.829 mean clears). One higher win plus a 300 s failure gives 1.59 in 799.4 s, below standard's 1.45 in 499.4 s. Count all elapsed time and only confirmed wins. No assumed success rate. A repeatable V higher Twisted shortcut at 356.08 s could supply 16.98 equivalents/hour against 11.46 for typical V higher Purge.
+- **Look beyond the grant.** Inventory every kept native drop, resale, cost, skill gain, recipe and rare source per session. Even one incidental component per 100 defeated primaries as a sensitivity case adds 2.38 expected units on a minimum route, more than the entire final grant. Hold if farming partial runs, rerolling via restore, fusion, resale or extraction produces an unchecked loop. Never deduct incidental drops from a frozen quote.
 
 ## First test for the maintainer
 
-1. **Isolate the fixtures.** Use only `grant_fixtures` for the [#19 starter](https://github.com/alkimiya-works/celestial-path/issues/19#issuecomment-7647695839). In a harness override the quote before entry for I standard Purge, 12 m / 2.5 m, Sizlek after admission in `RoguelikeField`. Freeze 45% for the test. Ticket 45 gives **`Spider_Poison` ×1 (7 → 8)**. Fresh run at seven with ticket 44 gives **×2 (7 → 9)**. The player table uses 25% here. Never combine fixtures with player rolls.
-2. **Observe.** After approval back up the whole save folder, isolate cloud sync, use a clean dedicated slot and record build, DLC, counts, capacity, knowledge, quests, contracts, hires and Atlas state. Compare vanilla, empty and partial stacks. Record one request after clear, zero on abort or failure. For each success check normal stacking and use on return, save in `MainField`, reload, close, uninstall and reload. Require the ordinary stack and unchanged campaign state. Repeat for each candidate and cap before admission.
-3. **Challenge the receipt.** Test full bag, 98/99 with two requested and no free slot, partial change, unrelated pickup, lost and repeated callbacks. Compare request logs to #33 receipts for exact, denied and unknown outcomes. In a fresh run preselect ground mode for the ×1 fixture and verify one drop, pickup and persistence. Stop on unexpected changes, duplicate, unresolved delivery, unsafe return or reload fault. Preserve evidence and restore the backup.
-4. **Implementation cost.** [#17](https://github.com/alkimiya-works/celestial-path/issues/17) needs one frozen lookup and bounded draw. #19 and #33 carry the larger cost of validating a vanilla grant path or complete payload, guarding one dispatch and proving inventory outcomes across return and reload. Require a dated live report.
+1. **Engineering controls only.** [#19](https://github.com/alkimiya-works/celestial-path/issues/19#issuecomment-7647695839) and #33 use isolated `grant_fixtures` in the short harness in `RoguelikeField`. Exclude these from the planner. At a fixed 45% threshold, draw 45 requests `Spider_Poison` ×1 (7 → 8). On a fresh run draw 44 requests ×2 (7 → 9). Check one request per committed clear. Never read those odds from a player card.
+2. **Only after approval**, back up the whole save folder, isolate cloud sync, use a clean dedicated slot. Log build, DLC, natural comparison stacks, slots, knowledge, quests, hires, campaign and profile before entry. Check empty and existing stacks, full bag, 98/99 with two requested and no spare slot, unrelated pickup, partial, delayed and repeated results. Verify denied versus unknown receipts. Separately preselect ground mode for ×1. Require correct count and behavior on return, save in `MainField`, reload, close, uninstall and reload. Stop on unexpected change, missing proof, unsafe return, duplicate or load fault. Preserve logs and restore backup.
+3. **Test candidates separately.** Demand [item-specific evidence](REWARD_RESEARCH.md) for each name and count, including 49/50 pressure and the same persistence sequence. With grants disabled, stage the reference encounter, two encounters, 50–100 primaries, then full schedules. Test falls, stale previews, abort mid-route, death at boss, departure and late callbacks. Compare live contacts and meaningful play to the floor. Run two sets of ten attempts per tested route and matching vanilla circuits, including dispatch time, losses and return. Hold if either campaign access changes or costs disappear. Reduce premium or retire the card if both sets beat dedicated acquisition or a shortcut wins by over 20%. If the minimum dominates, withhold the family. Require a second comparison after reaching the build cap. If players no longer use duplicates, prefer a different pursuit to raising quantities.
+4. **Cost.** [#17](https://github.com/alkimiya-works/celestial-path/issues/17) needs a frozen lookup and a bounded draw. The larger work is item and prerequisite admission, #37 sequencing, #36 revalidation and #19/#33 delivery. Require dated live evidence for all of them.
 
 ## Reproduce
 
-From the repository root use Python 3.14 with bytecode disabled. The offline model prefers local drafts, otherwise reads pinned Git objects for [objectives](https://github.com/alkimiya-works/celestial-path/blob/cb4edd65f667b081f565408ea9e7e087b16333ea/design/data/objectives.json), [tiers](https://github.com/alkimiya-works/celestial-path/blob/a76c2e24b971349fd4ee8e2a6c3b6cceeef57a7e/design/data/tiers.json) and [modifiers](https://github.com/alkimiya-works/celestial-path/blob/a76c2e24b971349fd4ee8e2a6c3b6cceeef57a7e/design/data/modifiers.json). With `--stdin`, supply these three compact JSON lines in order. For the separate archive check use the [installed CDMW environment](BOSS_CANDIDATES.md#reproduce-the-survey) and set `CRIMSON_DESERT_EXE` for path resolution only.
+Use Python 3.14 from the repository root with the [existing CDMW setup](BOSS_CANDIDATES.md#reproduce-the-survey). Set `CRIMSON_DESERT_EXE` for archive location only. Load the pending inputs once without checking them out. The checker reads pinned Git objects offline. With `--stdin` it accepts four compact JSON lines in objectives, tilesets, tiers, modifiers order instead.
 
 ```powershell
+git fetch origin refs/pull/28/head refs/pull/31/head refs/pull/34/head
 python -IB -X utf8 analysis/design/check_rewards.py
-python -IB -X utf8 analysis/design/survey_rewards.py
+python -IB -u -X utf8 analysis/design/survey_rewards.py
 ```
 
-Offline results on 2026-12-12 with CDMW 0.12.0-alpha.8 and Python 3.14.10 passed for 7,068 base and 8,218 DLC item rows, five candidate materials, 63 base and 78 DLC candidate combinations, 21 offers, 2,100 tickets and simulated receipt, stop and duplicate events. Live results remain open.
+Offline on 2026-12-12, Python 3.14.10 and CDMW 0.12.0-alpha.8 checked both copies, six schedules, 126 base and 156 DLC route/layout/boss cases per edition, 21 distributions, 56,400 draws across the two editions, invalid plans and simulated receipts. The timing alternatives reuse the distributions. No live verification.

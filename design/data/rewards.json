@@ -1,65 +1,91 @@
 {
-  "schema_version": 2,
-  "status": "pending_playtest",
+  "schema_version": 3,
+  "status": "hold_for_live_verification",
   "field": "RoguelikeField",
-  "sources": ["base", "dlc_01"],
-  "reference_unit": "Money_Copper",
-  "materials": [
-    { "name": "Spider_Poison", "max_stack": 99, "reference_price": 36, "cap": 3 },
-    { "name": "Tomato_Seed", "max_stack": 50, "reference_price": 20, "cap": 2 },
-    { "name": "Corn_seed", "max_stack": 50, "reference_price": 40, "cap": 2 },
-    { "name": "Rubber_seed", "max_stack": 50, "reference_price": 40, "cap": 2 },
-    { "name": "cacao_Seed", "max_stack": 50, "reference_price": 40, "cap": 2 }
-  ],
+  "live_allowlist": [],
   "trigger": "committed_boss_clear",
   "requests_per_run": 1,
-  "guaranteed_units_from_boss": 1,
-  "bonus_count": 1,
-  "max_count": 3,
-  "higher_risk_bonus_pp": 15,
-  "offers": [
-    {
-      "tier": 1, "reward_band": "I", "risk": "standard",
-      "purge": { "item": "Spider_Poison", "floor": 1, "odds_pct": [75, 25] },
-      "hunt": { "item": "Tomato_Seed", "floor": 1, "odds_pct": [55, 45] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [100, 0] }
+  "requests_per_encounter": 0,
+  "invalid_offer": "withhold_chronicle",
+  "outcome_order": ["regular", "double", "rare"],
+  "higher_delta_pp": [-8, 5, 3],
+  "families": {
+    "scale": {
+      "review": "material",
+      "items": ["Item_gimmick_snake_boss_scales_01"],
+      "counts": [1, 2, 3]
     },
-    {
-      "tier": 2, "reward_band": "II", "risk": "standard",
-      "purge": { "item": "Spider_Poison", "floor": 1, "odds_pct": [50, 50] },
-      "hunt": { "item": "Tomato_Seed", "floor": 1, "odds_pct": [25, 75] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [90, 10] }
+    "component": {
+      "review": "material",
+      "items": ["Item_gimmick_attach_mechanical_powerplant_0001"],
+      "counts": [1, 2, 3]
     },
-    {
-      "tier": 3, "reward_band": "III", "risk": "standard",
-      "purge": { "item": "Spider_Poison", "floor": 1, "odds_pct": [30, 70] },
-      "hunt": { "item": "Corn_seed", "floor": 1, "odds_pct": [100, 0] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [75, 25] }
+    "destruction": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_DDD_LV1", "Item_Stat_AbyssGear_DDD_LV2", "Item_Stat_AbyssGear_DDD_LV3"],
+      "counts": [1, 1, 1]
     },
-    {
-      "tier": 4, "reward_band": "IV", "risk": "standard",
-      "purge": { "item": "Spider_Poison", "floor": 2, "odds_pct": [100, 0] },
-      "hunt": { "item": "Corn_seed", "floor": 1, "odds_pct": [85, 15] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [60, 40] }
+    "insight": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_CriticalRate_LV1", "Item_Stat_AbyssGear_CriticalRate_LV2", "Item_Stat_AbyssGear_CriticalRate_LV3"],
+      "counts": [1, 1, 1]
     },
-    {
-      "tier": 4, "reward_band": "IV", "risk": "higher",
-      "purge": { "item": "Spider_Poison", "floor": 2, "odds_pct": [85, 15] },
-      "hunt": { "item": "Corn_seed", "floor": 1, "odds_pct": [70, 30] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [45, 55] }
-    },
-    {
-      "tier": 5, "reward_band": "V", "risk": "standard",
-      "purge": { "item": "Spider_Poison", "floor": 2, "odds_pct": [65, 35] },
-      "hunt": { "item": "Rubber_seed", "floor": 1, "odds_pct": [70, 30] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [40, 60] }
-    },
-    {
-      "tier": 5, "reward_band": "V", "risk": "higher",
-      "purge": { "item": "Spider_Poison", "floor": 2, "odds_pct": [50, 50] },
-      "hunt": { "item": "Rubber_seed", "floor": 1, "odds_pct": [55, 45] },
-      "twisted_chronicle": { "item": "cacao_Seed", "floor": 1, "odds_pct": [25, 75] }
+    "fortification": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_DPV_LV1", "Item_Stat_AbyssGear_DPV_LV2", "Item_Stat_AbyssGear_DPV_LV3"],
+      "counts": [1, 1, 1]
     }
+  },
+  "boss_cards": [
+    {
+      "boss": "MiddleBoss_Sizlek_DualDagger_50801",
+      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
+      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
+    },
+    {
+      "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101",
+      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
+      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
+    },
+    {
+      "boss": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
+      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
+      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
+    },
+    {
+      "boss": "MiddleBoss_Gregor_TwoHandHalberd_50807",
+      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
+      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
+    },
+    {
+      "boss": "Boss_Satyros",
+      "material": { "purge": "scale", "hunt": "component", "twisted_chronicle": "scale" },
+      "socket": { "purge": "insight", "hunt": "destruction", "twisted_chronicle": "fortification" }
+    },
+    {
+      "boss": "Boss_Void_Knight_1",
+      "material": { "purge": "scale", "hunt": "component", "twisted_chronicle": "scale" },
+      "socket": { "purge": "insight", "hunt": "destruction", "twisted_chronicle": "fortification" }
+    },
+    {
+      "boss": "Boss_AncientPriscus_60014",
+      "material": { "purge": "scale", "hunt": "scale", "twisted_chronicle": "component" },
+      "socket": { "purge": "destruction", "hunt": "fortification", "twisted_chronicle": "insight" }
+    },
+    {
+      "boss": "Boss_GearhornRENW_55510",
+      "material": { "purge": "component", "hunt": "component", "twisted_chronicle": "component" },
+      "socket": { "purge": "fortification", "hunt": "insight", "twisted_chronicle": "destruction" }
+    }
+  ],
+  "weights_pct": [
+    { "tier": 1, "band": "I", "risk": "standard", "purge": [93, 6, 1], "hunt": [88, 10, 2], "twisted_chronicle": [86, 12, 2] },
+    { "tier": 2, "band": "II", "risk": "standard", "purge": [86, 12, 2], "hunt": [81, 16, 3], "twisted_chronicle": [79, 18, 3] },
+    { "tier": 3, "band": "III", "risk": "standard", "purge": [79, 18, 3], "hunt": [74, 22, 4], "twisted_chronicle": [72, 24, 4] },
+    { "tier": 4, "band": "IV", "risk": "standard", "purge": [72, 24, 4], "hunt": [67, 28, 5], "twisted_chronicle": [65, 30, 5] },
+    { "tier": 4, "band": "IV", "risk": "higher", "purge": [64, 29, 7], "hunt": [59, 33, 8], "twisted_chronicle": [57, 35, 8] },
+    { "tier": 5, "band": "V", "risk": "standard", "purge": [65, 30, 5], "hunt": [60, 34, 6], "twisted_chronicle": [58, 36, 6] },
+    { "tier": 5, "band": "V", "risk": "higher", "purge": [57, 35, 8], "hunt": [52, 39, 9], "twisted_chronicle": [50, 41, 9] }
   ],
   "grant_fixtures": [
     { "item": "Spider_Poison", "ticket": 45, "bonus_pct": 45, "count": 1, "before": 7, "after": 8 },

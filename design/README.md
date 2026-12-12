@@ -10,7 +10,8 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Clear rewards](REWARDS.md) · [reward draft](data/rewards.json) | Choose among [five materials](REWARDS.md#why-these-materials), compare [repeat earnings](REWARDS.md#can-one-route-crowd-out-the-rest) and [test delivery](REWARDS.md#first-test-for-the-maintainer) with fixed fixtures. |
+| [Full-map rewards](REWARDS.md) · [tables](data/rewards.json) | Preview a single final settlement, compare [time to upgrade](REWARDS.md#time-to-an-upgrade) and run [isolated controls](REWARDS.md#first-test-for-the-maintainer). |
+| [Reward research](REWARD_RESEARCH.md) | Compare extraction, gated crafts, socket review and [options for capped builds](REWARD_RESEARCH.md#decision-for-a-fully-geared-player). |
 
 The [objective](https://github.com/alkimiya-works/celestial-path/pull/28) and [tier and modifier](https://github.com/alkimiya-works/celestial-path/pull/31) drafts are under review. The remaining planned drafts in `design/data/` are `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
