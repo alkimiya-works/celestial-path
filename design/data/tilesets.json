@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "status": "pending_playtest",
+  "game_patch": "2.06.1",
+  "field": "RoguelikeField",
+  "coordinates": { "world": "rootlevel", "axes": "XYZ", "up": "Y", "decimals": 3 },
+  "survey": {
+    "layout": "player_relative_ring",
+    "pack_count": 3,
+    "pack_size": 4,
+    "interval_ms": 150,
+    "opening_drift_m": 4,
+    "player_overrun_m": 4,
+    "pack_runout_m": 4,
+    "boss_forward_m": 10
+  },
+  "sites": [
+    {
+      "id": "stone_altar",
+      "name": "The First Gap",
+      "kind": "field",
+      "region": "Region_Node_Crim_DesolateStoneAltar",
+      "node": "Node_Crim_DesolateStoneAltar",
+      "entry": {
+        "table": "gimmickgateinfo", "record": "field_cd_0073", "field": "_position",
+        "connection": "abyss_Lv1_0073_back", "sources": ["base"],
+        "xyz_m": [-4529.298, 660.096, 179.582]
+      },
+      "trial": {
+        "objective": "purge", "tier": 1, "radius_m": 12, "spread_m": 2.5,
+        "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
+        "playable_radius_estimate_m": 23, "survey_radius_m": 46
+      },
+      "hold": "Check for an open loop outside the altar and any dependency on the ogre encounter."
+    },
+    {
+      "id": "stonemire",
+      "name": "Names in the Mire",
+      "kind": "ruins",
+      "region": "Region_Node_Del_StonemireRuins",
+      "node": "Node_Del_StonemireRuins",
+      "entry": {
+        "table": "gimmickgateinfo", "record": "field_dem_0075", "field": "_position",
+        "connection": "abyss_Lv1_0075_back", "sources": ["base"],
+        "xyz_m": [-4796.265, 386.867, -4549.359]
+      },
+      "trial": {
+        "objective": "hunt", "tier": 1, "radius_m": 12, "spread_m": 2.5,
+        "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
+        "playable_radius_estimate_m": 24, "survey_radius_m": 48
+      },
+      "hold": "Confirm the region despite the gate prefix, dry access to each leader and a second line of sight."
+    },
+    {
+      "id": "sunrise",
+      "name": "Borrowed Colors",
+      "kind": "field",
+      "region": "Region_Sunrise_Plain",
+      "node": "Node_Her_SunrisePlainBanditCamp_I",
+      "entry": {
+        "table": "stageinfo", "record": "LevelSequencerSpawn_Faction_m11_m05_12",
+        "field": "_sequencerDesc._spawnPosition", "sources": ["base"],
+        "xyz_m": [-10659.197, 630.059, -4827.026]
+      },
+      "trial": {
+        "objective": "twisted_chronicle", "tier": 2, "radius_m": 14, "spread_m": 2.5,
+        "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
+        "playable_radius_estimate_m": 25, "survey_radius_m": 50
+      },
+      "hold": "Faction spawn only. Confirm region, grounded player transform and an unchanged field through reoccupation."
+    },
+    {
+      "id": "icemoor",
+      "name": "The Empty Watch",
+      "kind": "ruins",
+      "region": "Region_Node_Her_IcemoorCastleRuins",
+      "node": "Node_Her_IcemoorCastleRuins",
+      "entry": {
+        "table": "gimmickgateinfo", "record": "field_her_0099", "field": "_position",
+        "connection": "abyss_Lv1_0099_back", "sources": ["base"],
+        "xyz_m": [-11962.764, 998.534, -3177.135]
+      },
+      "trial": {
+        "objective": "purge", "tier": 3, "radius_m": 12, "spread_m": 4,
+        "boss": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151", "boss_runout_m": 14,
+        "playable_radius_estimate_m": 25, "survey_radius_m": 53
+      },
+      "hold": "Rule out a quest barrier, an isolated outer bandit or a charge through a drop."
+    },
+    {
+      "id": "red_mountain",
+      "name": "The Wrong Standard",
+      "kind": "stronghold",
+      "region": "Region_Node_Crim_RedMountainFort",
+      "node": "Node_Crim_RedMountainFort",
+      "entry": {
+        "table": "levelinfo", "record": "GameLevel_CastleGrant_Node_Crim_RedMountainFort",
+        "field": "_teleportTransform", "sources": ["base", "dlc_01"],
+        "xyz_m": [-4968.085, 661.967, -1237.539]
+      },
+      "trial": {
+        "objective": "hunt", "tier": 4, "radius_m": 10, "spread_m": 4,
+        "boss": "MiddleBoss_Gregor_TwoHandHalberd_50807", "boss_runout_m": 8,
+        "playable_radius_estimate_m": 22, "survey_radius_m": 44
+      },
+      "hold": "Compare gate, access and floor state across fort phases and active content sets."
+    },
+    {
+      "id": "abyss_0089",
+      "name": "The Short Way Back",
+      "kind": "abyss",
+      "region": "Region_Node_Abyssone_0089",
+      "node": "Node_Abyssone_0089",
+      "entry": {
+        "table": "gimmickgateinfo", "record": "abyss_lv2_0089_back", "field": "_position",
+        "connection": "field_kwe_0089", "sources": ["base"],
+        "xyz_m": [-12263.437, 2054.222, -3175.810]
+      },
+      "trial": {
+        "objective": "twisted_chronicle", "tier": 2, "radius_m": 10, "spread_m": 2.5,
+        "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
+        "playable_radius_estimate_m": 21, "survey_radius_m": 42
+      },
+      "hold": "Prove one connected surface independent of the bridge and an inward escape under pressure."
+    },
+    {
+      "id": "abyss_0009",
+      "name": "The Last Landing",
+      "kind": "abyss",
+      "region": "Region_Node_Abyssone_0009",
+      "node": "Node_Abyssone_0009",
+      "entry": {
+        "table": "gimmickgateinfo", "record": "abyss_lv2_0009_back", "field": "_position",
+        "connection": "field_her_0009", "sources": ["base"],
+        "xyz_m": [-9363.067, 2000.829, -2940.908]
+      },
+      "trial": {
+        "objective": "purge", "tier": 5, "radius_m": 15, "spread_m": 5,
+        "boss": "Boss_AncientPriscus_60014", "boss_runout_m": 16,
+        "playable_radius_estimate_m": 28, "survey_radius_m": 58
+      },
+      "hold": "High vertical discrepancy. Require reachable landings and full visibility without a story phase or crossing."
+    }
+  ]
+}
