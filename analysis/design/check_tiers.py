@@ -2,6 +2,7 @@
 
 from collections import Counter
 from decimal import Decimal as D, ROUND_DOWN, ROUND_HALF_UP
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
@@ -12,28 +13,57 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
-PIN = "6eabc27280bb4dcf14d84da3d5fba3cb8009ee60"
+# Pending #28 inputs, checked as sorted JSON so Git and streamed drafts agree.
+PINS = (
+    ("6eabc27280bb4dcf14d84da3d5fba3cb8009ee60", "8d9e776923ba3edbe020cd5395b3dd2f087ee9285f8ad1bcc8cbeeae59f17894"),
+    ("4c5abd722d171acf8f209a5d62d51f08eee897b0", "2cd90701e967e289f1fe98baad1fb407d964498567de164f15a1a55fc2531aa0"),
+)
 DOC = (DESIGN / "TIERS.md").read_text("utf-8")
 HOLD = "hold_for_live_verification"
+LABELS = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance",
+          "crossroads": "Crossroads", "dispatch": "Dispatch", "broken_ranks": "Broken Ranks"}
+
+
+def unique(pairs):
+    result = dict(pairs)
+    assert len(result) == len(pairs), "Duplicate JSON field"
+    return result
 
 
 def draft(name):
-    path = DESIGN / "data" / f"{name}.json"
-    if name == "objectives" and sys.argv[1:] == ["-"]:
-        return json.load(sys.stdin, parse_float=D)
-    if name == "objectives" and not path.exists():
-        # Read just the pending draft, without checking out or running code from that branch.
-        ref = PIN + ":design/data/objectives.json"
-        try:
-            raw = subprocess.check_output(["git", "show", ref], cwd=ROOT, stderr=subprocess.PIPE)
-        except subprocess.CalledProcessError:
-            raise SystemExit("Missing pinned objective draft. See design/TIERS.md for the stdin command.") from None
-    else:
-        raw = path.read_bytes()
-    return json.loads(raw, parse_float=D)
+    return json.loads((DESIGN / "data" / f"{name}.json").read_bytes(), parse_float=D, object_pairs_hook=unique)
 
 
-def check_contract(data, shared):
+def objectives():
+    """Read historical v2, then ordinary v3. Reject an unreviewed local replacement."""
+    decoder = json.JSONDecoder(object_pairs_hook=unique)
+    stream = sys.stdin.read().strip() if sys.argv[1:] == ["-"] else None
+    for version, (pin, expected) in enumerate(PINS, 2):
+        if stream is not None:
+            obj, end = decoder.raw_decode(stream)
+            # Older commands stream only the v2 fixture. Read the v3 pin from Git in that case.
+            stream = stream[end:].strip() or None
+        else:
+            ref = pin + ":design/data/objectives.json"
+            try:
+                obj = decoder.decode(subprocess.check_output(["git", "show", ref], cwd=ROOT,
+                                                             stderr=subprocess.PIPE).decode())
+            except subprocess.CalledProcessError:
+                raise SystemExit("Missing objective snapshot. See design/TIERS.md for the stdin command.") from None
+        canonical = json.dumps(obj, sort_keys=True)
+        assert sha256(canonical.encode()).hexdigest() == expected, f"Expected #28 v{version} at {pin}"
+        assert obj["schema_version"] == version and obj["status"] == HOLD
+        print(f"Objectives v{version} at {pin}, SHA-256 {expected}")
+        yield json.loads(canonical, parse_float=D)
+    assert not stream, "Unexpected trailing input"
+    local = DESIGN / "data/objectives.json"
+    if local.exists():
+        assert json.dumps(decoder.decode(local.read_text("utf-8")), sort_keys=True) == canonical, (
+            "Unreviewed local objectives. Compare with the v3 pin and revalidate before integration."
+        )
+
+
+def check_legacy_contract(data, shared):
     base, setup = data["shared"], data["shared"]["setup"]
     gates = data["admission"]
     assert gates["tiers"] == ["I", "II", "III", "IV", "V"] and gates["minimum_scale"] == [50, 100]
@@ -70,7 +100,7 @@ def rounded(value):
 
 
 def timing(data, total, minimum, mixed, chapters):
-    """Use the objective scenarios, including one boss and no credit for turnover."""
+    """Reproduce historical v2 estimates with one boss and no credit for turnover."""
     t = data["timing"]
     control = t["control"]
     rates = [((row["pack_s"] - row["binding_s"]) / control["primaries"]).quantize(D(".01"), rounding=ROUND_DOWN)
@@ -105,8 +135,8 @@ def timing(data, total, minimum, mixed, chapters):
     return {k: rounded(v) for k, v in out.items()}
 
 
-def expand(data, shared, route, row):
-    """Return a comparable ordered plan including each chapter, formation and actor identity."""
+def expand(data, shared, route, row, label):
+    """Check the shared roster and v2 control times against the frozen tier rows."""
     recipes = data["encounters"]
     if "variant" in route:
         assert recipes.keys().isdisjoint(data["alternates"]["encounters"])
@@ -165,16 +195,70 @@ def expand(data, shared, route, row):
         assert times["combined_stress"] == plan["combined_stress_s"]
     keys = ("fast", "typical", "slow", "combined_stress")
     assert row["active_s"] == {k: times[k] for k in keys}
-    label = route["title"]
     counts = " / ".join(str(shapes[s]) for s in ("2x3", "2x4", "3x3", "3x4"))
     labels = ("bandit", "leader", "courier", "escort", "soldier", "raider")
     composition = ", ".join(f"{roles[r]} {r}s" for r in labels if roles[r])
-    summary = (f'| {label} | {len(resolved)} | {counts} | {packs} | {roles["leader"]}/{total} | {composition} | '
+    summary = (f'| {label} | {len(resolved)} | {counts} | {packs} | 24/{total} | {composition} | '
                f'{minimum} | {total - minimum} | {minimum} / {plan["projected_faced"]["typical"]} |')
     assert summary in DOC, label
-    assert "| " + " | ".join([label, *(str(times[k]) for k in (*keys, "four_early"))]) + " |" in DOC
-    print(label, packs, "packs", total, "planned", minimum, "required", {k: str(v) for k, v in times.items()})
-    return tuple(resolved)
+    return tuple(resolved), times
+
+
+def check_ordinary(base, current, route, legacy_times, label):
+    """Compare the identical v2 roster with the v3 plan, excluding historical boss time."""
+    assert current["schedule"] == route["schedule"] and current["id"] == route["id"]
+    assert current["variant"] == route.get("variant", "normal")
+    plan = current["plan"]
+    for field in ("encounters", "planned_primaries", "role_counts", "projected_faced",
+                  "minimum_target_deaths", "max_withdrawals", "pacts"):
+        assert plan[field] == route["plan"][field]
+    payload = {k: base[k] for k in ("schema_version", "example_field", "actors", "admission",
+                                     "elite_draw", "shared", "rules", "chapters")}
+    payload.update({k: current[k] for k in ("id", "variant", "schedule")})
+    recipes = base["encounters"] | base["alternates"]["encounters"]
+    rows = [name for chapter in current["schedule"] for name in chapter]
+    payload["recipes"] = {name: recipes[name] for name in rows}
+    digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    assert digest == plan["route_sha256"]
+    assert plan["pack_count"] == sum(len(recipes[k]["packs"]) for k in rows)
+    assert plan["marked_primaries"] == 24 and plan["marked_packs"] == len(plan["fixture_draw"]) == 6
+    assert all(len(recipes[rows[fight - 1]]["packs"][pack - 1]) == 4 for fight, pack, _ in plan["fixture_draw"])
+
+    paces = ("fast", "typical", "slow")
+    old = [legacy_times[k] for k in paces]
+    active = [plan[f"{k}_active_s"] for k in paces]
+    assert [a - b for a, b in zip(old, active)] == [8, D("23.3"), D("39.7")]
+    assert plan["stress_faced"] == plan["minimum_target_deaths"] - 2
+    combined = plan["stress_faced"] * D("1.95") * base["timing"]["stress"]["extreme"]
+    assert combined == plan["combined_stress_s"] == legacy_times["combined_stress"]
+    growth = combined * base["timing"]["stress"]["further_growth_factor"]
+    assert growth < base["admission"]["minimum_active_s"] and rounded(growth) == plan["growth_stress_s"]
+    before, after = (" / ".join(f"{x:.2f}" for x in values) for values in (old, active))
+    assert (f'| {label} | {before} | {after} | {combined:.2f} | {legacy_times["four_early"]} | '
+            f'{rounded(growth)} |') in DOC
+    print(f"{label}: v2 {before}, ordinary {after}, combined {combined:.2f}, growth {rounded(growth)}")
+    return digest, tuple(map(tuple, plan["fixture_draw"]))
+
+
+def compare_inputs(legacy, ordinary):
+    for key in ("actors", "example_field", "encounters", "chapters", "rules"):
+        assert ordinary[key] == legacy[key]
+    assert ordinary["alternates"]["encounters"] == legacy["alternates"]["encounters"]
+    for key in ("setup", "contacts"):
+        assert ordinary["shared"][key] == legacy["shared"][key]
+    draw = ordinary["elite_draw"]
+    assert draw["revision"] == "ink.1" and draw["fixture_seed"] == 17
+    assert draw["modes"]["effect"] == ["fleet_script", "chorus"]
+    assert "**Rush**" in DOC and "**Chorus**" in DOC
+    assert draw["status"] == "withheld" and draw["live_allowlist"] == []
+    assert draw["elite_time_credit_s"] == draw["elite_reward_requests"] == 0
+    assert draw["groups_per_chapter"] == [1, 1, 2, 2] and draw["members_per_group"] == 4
+    assert ordinary["shared"]["stop_before_progress"] == legacy["shared"]["stop_before_progress"] + ["interruption"]
+    assert ordinary["shared"]["terminal"] == dict(
+        kind="ordinary", clear="last_objective_and_confirmed_departures", boss_count=0, boss_requests=0,
+        settlements_per_clear=1, settlement_identity=["kind", "run"],
+        reward_requests_per_cleared_run=1, reward_requests_otherwise=0,
+        requires=["all_encounters_resolved", "no_outstanding_requests", "owned_dependents_accounted_for"])
 
 
 class Layout(NamedTuple):
@@ -243,7 +327,7 @@ class Trial(NamedTuple):
     objective: str
     variant: str
     schedule: tuple
-    boss: str
+    boss: str | None
     layout: Layout
     offer: str
 
@@ -286,7 +370,10 @@ def check_draws(trials, schedules):
 
 
 def check_completion(schedule, rules):
-    """Replay map-level signals. Local settlement and a bound terminal boss are explicit inputs."""
+    """Replay resolved encounters. The pinned stop control cannot verify a revival."""
+    ordinary = "terminal" in rules
+    terminal = rules["terminal"] if ordinary else rules["boss"]
+
     def requests(events):
         next_fight = 0
         for event in events:
@@ -294,29 +381,38 @@ def check_completion(schedule, rules):
                 return 0
             if event == next_fight and next_fight < len(schedule):
                 next_fight += 1
-            if event == "boss_death" and next_fight == len(schedule):
-                return rules["boss"]["reward_requests_per_cleared_run"]
+            if next_fight == len(schedule) and (ordinary or event == "boss_death"):
+                return terminal["reward_requests_per_cleared_run"]
         return 0
 
     settled = list(range(len(schedule)))
     tail = ["boss_death", "boss_death", "receipt", "return", "reload"]
-    assert requests(settled) == 0 and requests(settled + tail) == 1
+    assert requests(settled) == int(ordinary) and requests(settled + tail) == 1
+    assert requests(settled[:-1] + ["departures_pending"] + tail) == 0
     for i in settled:
         assert requests(settled[:i] + ["outstanding"] + settled[i + 1:] + tail) == 0
         assert requests(settled[:i] + settled + tail) == 1
     for stop in rules["stop_before_progress"]:
-        assert requests(settled + [stop] + tail) == 0
+        assert requests(settled[:-1] + [stop, settled[-1]] + tail) == 0
+        assert requests(settled + [stop] + tail) == int(ordinary)
 
 
-def check_matrix(tiers, pool, bosses, schedules, bands):
+def check_matrix(tiers, pool, bosses, schedules, bands, ordinary):
     index = {b["name"]: b for b in bosses["candidates"]}
     assert len(index) == len(bosses["candidates"]) == 8
     assert {n for row in tiers["tiers"] for n in row["candidates"]} == index.keys()
-    assert [m["id"] for m in pool["modifiers"]] == ["folded", "unfurled", "tight_binding", "loose_leaves"]
+    names = [(m["id"], m["name"]) for m in pool["modifiers"]]
+    assert names == [("folded", "Converging"), ("unfurled", "Receding"),
+                     ("tight_binding", "of Close Ranks"), ("loose_leaves", "of Open Ranks")]
+    assert f"{names[0][1]} Starpath {names[3][1]} · IV · Hunt" in DOC
+    assert f"{names[1][1]} Starpath {names[3][1]} · V · Purge" in DOC
+    assert "Open Starpath" in DOC and "Hernand · IV · Twisted Alliance" in DOC
     counts, rejected, subsets = Counter(), 0, 0
     all_pairs = set(product((9, 10, 12, 14, 15, 16), (1.5, 2.5, 4, 5)))
     for t, (row, band) in enumerate(zip(tiers["tiers"], bands, strict=True), 1):
-        assert row["tier"] == t and row["reward_band"] == band and row["boss_band"]
+        assert row["tier"] == t and row["reward_band"] == band
+        band_names = ("Opening duel", "Opening duel", "Reach and pursuit", "Sustained duel", "Air or charge")
+        assert row["boss_band"] == "Historical v2 only · " + band_names[t - 1]
         assert "target_s" not in row
         candidates = row["candidates"]
         assert candidates and len(set(candidates)) == len(candidates)
@@ -328,10 +424,11 @@ def check_matrix(tiers, pool, bosses, schedules, bands):
         legal = layouts(row, tiers["shared"]["layout"], pool)
         assert {k for k, v in legal.items() if v.risk == "higher"} == (
             set() if t < 4 else {(10, 4)} if t == 4 else {(9, 1.5), (15, 5), (16, 4)})
-        for source, name, key in product(("base", "dlc_01"), index, schedules):
+        for source, name, key in product(("base", "dlc_01"), [None] if ordinary else index, schedules):
             trials = []
             for pair in sorted(all_pairs):
-                if name not in candidates or source not in index[name]["sources"] or pair not in legal:
+                unavailable = name is not None and (name not in candidates or source not in index[name]["sources"])
+                if pair not in legal or unavailable:
                     rejected += 1
                     continue
                 assert source != "base" or name not in ("Boss_Satyros", "Boss_Void_Knight_1")
@@ -340,8 +437,11 @@ def check_matrix(tiers, pool, bosses, schedules, bands):
                 counts[source] += 1
             if trials:
                 subsets += check_draws(trials, schedules)
-    assert counts == {"base": 126, "dlc_01": 156} and rejected == 11238 and subsets == 792
-    print("Synthetic combinations", dict(counts), rejected, "rejected,", subsets, "site filters")
+    if ordinary:
+        assert counts == {"base": 72, "dlc_01": 72} and rejected == 1296 and subsets == 408
+    else:
+        assert counts == {"base": 126, "dlc_01": 156} and rejected == 11238 and subsets == 792
+    print("Ordinary v3" if ordinary else "Historical v2", dict(counts), rejected, "rejected,", subsets, "site filters")
 
 
 def check_links():
@@ -362,31 +462,40 @@ def check_links():
 
 def main():
     if not __debug__ or sys.argv[1:] not in ([], ["-"]):
-        raise SystemExit("Run check_tiers.py [-] without -O. Use - for objectives.json on stdin.")
-    tiers, pool, data, bosses = map(draft, ("tiers", "modifiers", "objectives", "bosses"))
+        raise SystemExit("Run check_tiers.py [-] without -O. Use - for v2 then v3 objectives on stdin.")
+    tiers, pool, bosses = map(draft, ("tiers", "modifiers", "bosses"))
+    data, ordinary = objectives()
     assert all(d["schema_version"] == 2 and d["status"] == HOLD for d in (tiers, pool, data))
     assert bosses["schema_version"] == 1 and bosses["status"] == "pending_playtest"
     shared = tiers["shared"]
-    check_contract(data, shared)
+    check_legacy_contract(data, shared)
+    compare_inputs(data, ordinary)
     normal = {(o["id"], "normal"): o for o in data["objectives"]}
     alts = {(o["id"], o["variant"]): o for o in data["alternates"]["routes"]}
     assert len(data["objectives"]) == len(normal) == len(data["alternates"]["routes"]) == len(alts) == 3
     assert normal.keys().isdisjoint(alts)
     routes = normal | alts
-    schedules = {}
+    current = {(o["id"], o["variant"]): o for o in ordinary["objectives"] + ordinary["alternates"]["routes"]}
+    assert current.keys() == routes.keys()
+    schedules, cards = {}, {}
     for row in tiers["routes"]:
         key = row["id"], row["variant"]
         assert key not in schedules
-        schedules[key] = expand(data, shared, routes[key], row)
+        label = LABELS[row["id"] if row["variant"] == "normal" else row["variant"]]
+        schedules[key], times = expand(data, shared, routes[key], row, label)
+        cards[key] = check_ordinary(ordinary, current[key], routes[key], times, label)
         check_completion(schedules[key], data["shared"])
-    assert schedules.keys() == routes.keys() and len(set(schedules.values())) == 6
+        check_completion(schedules[key], ordinary["shared"])
+    assert schedules.keys() == routes.keys() and len(set(schedules.values())) == len(set(cards.values())) == 6
     for key in alts:
         assert schedules[key][0] == schedules[key[0], "normal"][0]
         assert schedules[key][-1] == schedules[key[0], "normal"][-1]
-        standard, alternate = normal[key[0], "normal"]["plan"], alts[key]["plan"]
-        rate = rounded(100 * standard["typical_active_s"] / alternate["typical_active_s"])
-        assert f"{rate}%" in DOC
-    check_matrix(tiers, pool, bosses, schedules, data["admission"]["tiers"])
+        for rows in (routes, current):
+            standard, alternate = rows[key[0], "normal"]["plan"], rows[key]["plan"]
+            rate = rounded(100 * standard["typical_active_s"] / alternate["typical_active_s"])
+            assert f"{rate}%" in DOC
+    check_matrix(tiers, pool, bosses, schedules, data["admission"]["tiers"], ordinary=False)
+    check_matrix(tiers, pool, bosses, cards, ordinary["admission"]["tiers"], ordinary=True)
     check_links()
     print("Offline only. All schedules held.")
 

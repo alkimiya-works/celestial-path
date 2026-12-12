@@ -20,34 +20,34 @@
     {
       "id": "folded",
       "slot": "prefix",
-      "name": "Folded",
+      "name": "Converging",
       "set": "radius_m",
       "values_by_tier": [[], [10], [], [10], [9]],
-      "preview": "Packs start closer. Keep an exit as the last group arrives."
+      "preview": "Packs start closer to you. Leave a gap to retreat through."
     },
     {
       "id": "unfurled",
       "slot": "prefix",
-      "name": "Unfurled",
+      "name": "Receding",
       "set": "radius_m",
       "values_by_tier": [[], [14], [], [14], [15, 16]],
-      "preview": "Packs start farther out. Rush one flank before the others join it."
+      "preview": "Packs start farther from you. Reach one flank before the others close in."
     },
     {
       "id": "tight_binding",
       "slot": "suffix",
-      "name": "of the Tight Binding",
+      "name": "of Close Ranks",
       "set": "spread_m",
       "values_by_tier": [[], [], [1.5], [1.5], [1.5]],
-      "preview": "Each pack starts bunched up. Circle to pick a target or strike the cluster."
+      "preview": "Fighters in each pack stand close together. Circle to reach a guarded target."
     },
     {
       "id": "loose_leaves",
       "slot": "suffix",
-      "name": "of the Loose Leaves",
+      "name": "of Open Ranks",
       "set": "spread_m",
       "values_by_tier": [[], [], [4], [4], [4, 5]],
-      "preview": "Each pack fans out. Watch the edges when you turn on the next group."
+      "preview": "Fighters in each pack spread out. Watch both sides as you turn."
     }
   ]
 }

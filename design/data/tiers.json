@@ -84,7 +84,7 @@
       "tier": 1,
       "prefixes": 0,
       "suffixes": 0,
-      "boss_band": "Opening duel",
+      "boss_band": "Historical v2 only · Opening duel",
       "candidates": [
         "MiddleBoss_Sizlek_DualDagger_50801",
         "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
@@ -95,7 +95,7 @@
       "tier": 2,
       "prefixes": 1,
       "suffixes": 0,
-      "boss_band": "Opening duel",
+      "boss_band": "Historical v2 only · Opening duel",
       "candidates": [
         "MiddleBoss_Sizlek_DualDagger_50801",
         "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
@@ -106,7 +106,7 @@
       "tier": 3,
       "prefixes": 0,
       "suffixes": 1,
-      "boss_band": "Reach and pursuit",
+      "boss_band": "Historical v2 only · Reach and pursuit",
       "candidates": [
         "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
         "MiddleBoss_Gregor_TwoHandHalberd_50807",
@@ -118,7 +118,7 @@
       "tier": 4,
       "prefixes": 1,
       "suffixes": 1,
-      "boss_band": "Sustained duel",
+      "boss_band": "Historical v2 only · Sustained duel",
       "candidates": [
         "MiddleBoss_Gregor_TwoHandHalberd_50807",
         "Boss_Void_Knight_1"
@@ -129,7 +129,7 @@
       "tier": 5,
       "prefixes": 1,
       "suffixes": 1,
-      "boss_band": "Air or charge",
+      "boss_band": "Historical v2 only · Air or charge",
       "candidates": [
         "Boss_AncientPriscus_60014",
         "Boss_GearhornRENW_55510"

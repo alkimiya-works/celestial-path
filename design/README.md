@@ -4,15 +4,15 @@ The design track specifies what players choose, fight, earn and remember on a re
 
 | Document | Use it for |
 | --- | --- |
-| [Overview](OVERVIEW.md) | Play through an example chronicle and its return to the Atlas. |
+| [Overview](OVERVIEW.md) | Follow a run in Hernand and the return to the Atlas. |
 | [Engine contract](ENGINE_CONTRACT.md) | Check what has worked in game, which candidates qualify for testing and what still needs engine work. |
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Map tiers and modifiers](TIERS.md) · [tier and route data](data/tiers.json) · [modifier pool](data/modifiers.json) | Compare six full schedules across five tiers, see the [Atlas card](TIERS.md#map-tiers-and-modifiers) and [check timing, eligibility and stale previews](TIERS.md#verification). |
+| [Starpath tiers and modifiers](TIERS.md) · [tier data and v2 controls](data/tiers.json) · [modifier pool](data/modifiers.json) | Read a [Starpath preview](TIERS.md#starpath-preview), compare [six ordinary routes](TIERS.md#time-and-exposure) and [check layouts and saved offers](TIERS.md#verification). |
 
-The tier draft uses the [pending objective schedules](https://github.com/alkimiya-works/celestial-path/pull/28). Other planned drafts in `design/data/` include `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The tier draft compares the [pending v3 objective schedules](https://github.com/alkimiya-works/celestial-path/pull/28). Other planned drafts in `design/data/` include `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 
