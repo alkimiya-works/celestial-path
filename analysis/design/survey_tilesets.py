@@ -34,6 +34,7 @@ LEVELS = {
     "dlc_01": ("gate_redmountainfort_0001_phase00_00", "castlegrant_node_crim_redmountainfort_0001_phase05_00"),
 }
 ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
+LABELS = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
 # Exact Git blobs at the review commits linked in TILESETS.md. Preserve order and role changes even
 # when two rosters have identical dimensions. These are input checks, never a live approval token.
 BLOBS = {
@@ -42,6 +43,10 @@ BLOBS = {
     "modifiers": "4917b1e421354bc78fc36ad862f9995c7ef4a07c",
     "rewards": "ea865ab64c040412668b2fb07008b04d7e3157c0",
 }
+ORDINARY_BLOBS = {
+    "objectives": "734759610abe44876d5d518394727dcb1aff067c",
+    "rewards": "640742b973cd40870d02eda4de5c77e2effecd54",
+}
 
 
 def require(ok, message):
@@ -49,10 +54,10 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def read_input(name):
+def read_input(name, pins=BLOBS):
     raw = b64decode(sys.stdin.readline().strip(), validate=True)
     digest = sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
-    require(digest == BLOBS[name], f"Missing or stale {name} input")
+    require(digest == pins[name], f"Missing or stale {name} input")
     return json.loads(raw)
 
 
@@ -85,6 +90,7 @@ def check_design(draft):
         tag, entry, trial = site["id"], site["entry"], site["trial"]
         point = entry["xyz_m"]
         require(len(point) == 3 and all(math.isfinite(x) for x in point) and site["hold"], tag)
+        require(site["hold"].startswith(LABELS[trial["objective"]] + " "), f"{tag}: objective label")
         require(POSITION[entry["table"]] == entry["field"], tag)
         require(entry["sources"] == (["base", "dlc_01"] if entry["table"] == LEVEL else ["base"]), tag)
         boss = by_name[trial["boss"]]
@@ -227,6 +233,7 @@ def check_editions(trial, band, rewards):
 
 
 def check_inputs(draft, obj, tiers, modifiers, rewards):
+    """Replay the original v2 layouts and boss probes only."""
     require([x["schema_version"] for x in (obj, tiers, modifiers)] == [2, 2, 2], "Expected v2 schedules")
     survey = draft["survey"]
     require(obj["example_field"] == tiers["shared"]["field"] == draft["field"]
@@ -246,16 +253,67 @@ def check_inputs(draft, obj, tiers, modifiers, rewards):
             variant = schedule["variant"]
             counts = check_route(trial, variant, survey, obj, tiers)
             totals.update(counts)
-            label = f"{site['id']} {trial['objective']}/{variant} {band} {trial['risk']}"
+            label = f"{site['name']} · {LABELS[trial['objective']]} · {variant.replace('_', ' ').title()}"
+            label += f" · {band} {trial['risk']}"
             if rewards is not None:
                 families = check_editions(trial, band, rewards)
                 label += " " + "/".join(families) + " withheld"
                 totals["editions"] += len(families)
             print(label, counts["fights"], "fights,", counts["slots"], "slots, hold")
-    print("Ordered trials (shared geometry across base and DLC):", dict(totals))
+    print("Historical v2 trials (shared geometry across base and DLC):", dict(totals))
 
 
-def negatives(draft, inputs):
+def compare_ordinary(draft, baseline, objectives, rewards):
+    """Compare held site choices with the pinned ordinary drafts. No v2 boss selects a v4 card."""
+    old, tiers, _, legacy = baseline
+    require(objectives["schema_version"] == 3 and rewards["schema_version"] == 4, "Ordinary draft versions")
+    terminal, draw = objectives["shared"]["terminal"], objectives["elite_draw"]
+    require(objectives["example_field"] == rewards["field"] == draft["field"]
+            and terminal["kind"] == rewards["scope"] == "ordinary"
+            and terminal["clear"] == rewards["trigger"] == "last_objective_and_confirmed_departures"
+            and terminal["boss_count"] == terminal["boss_requests"] == rewards["boss_requests"] == 0
+            and terminal["settlement_identity"] == rewards["settlement_identity"] == ["kind", "run"]
+            and terminal["settlements_per_clear"] == rewards["requests_per_run"] == 1
+            and not rewards["live_allowlist"] and not draw["live_allowlist"], "Ordinary settlement or hold")
+    require(draw["fixture_seed"] == 17 and draw["elite_time_credit_s"] == 0, "Marked group fixture")
+    require(all(old[k] == objectives[k] for k in ("actors", "encounters", "rules", "chapters"))
+            and old["alternates"]["encounters"] == objectives["alternates"]["encounters"], "Changed packs")
+    require(all(legacy[k] == rewards[k] for k in ("families", "weights_pct")), "Edition or odds drift")
+    cards = {row["site"]: row for row in rewards["ordinary_cards"]}
+    require(len(cards) == len(rewards["ordinary_cards"]) == len(draft["sites"]), "Site coverage")
+    routes = set()
+    for before, after in zip(old["objectives"] + old["alternates"]["routes"],
+                             objectives["objectives"] + objectives["alternates"]["routes"], strict=True):
+        key = after["id"], after["variant"]
+        require(key == (before["id"], before.get("variant", "normal")) and key not in routes
+                and after["schedule"] == before["schedule"], f"Changed route {key}")
+        plan = after["plan"]
+        require(all(plan[k] == before["plan"][k] for k in ("planned_primaries", "role_counts",
+                    "minimum_target_deaths", "max_withdrawals", "projected_faced")), f"Changed counts {key}")
+        summary, = [r for r in tiers["routes"] if (r["id"], r["variant"]) == key]
+        for case in ("fast", "typical", "slow"):
+            expected = summary["active_s"][case] - old["timing"][case]["boss_s"]
+            require(math.isclose(plan[case + "_active_s"], expected), f"Ordinary timing {key}")
+        require(plan["combined_stress_s"] == summary["active_s"]["combined_stress"]
+                and plan["marked_packs"] == len(plan["fixture_draw"]) == 6
+                and plan["marked_primaries"] == 24, f"Stress or mark count {key}")
+        routes.add(key)
+    trials = 0
+    for site in draft["sites"]:
+        trial, card = site["trial"], cards[site["id"]]
+        require(all(trial[k] == card[k] for k in ("tier", "objective")), f"Wrong card {site['id']}")
+        row, = [r for r in rewards["weights_pct"] if (r["tier"], r["risk"]) == (trial["tier"], trial["risk"])]
+        require(sum(row[trial["objective"]]) == 100, "Ordinary odds")
+        for schedule in trial["schedules"]:
+            require((trial["objective"], schedule["variant"]) in routes, "Missing ordinary schedule")
+            for edition in ("material", "socket"):
+                require(rewards["families"][card[edition]]["review"] == edition
+                        and schedule["reward_proof"][edition] is None, "Wrong or approved edition")
+            trials += 1
+    return trials
+
+
+def negatives(draft, inputs, ordinary):
     """A held proposal is well formed. Invalid structure, stale evidence and invented proofs must fail."""
     cases = [
         (("radius_m",), 8), (("spread_m",), 5.5), (("survey_radius_m",), 25),
@@ -279,7 +337,10 @@ def negatives(draft, inputs):
             node = node[key]
         node[path[-1]] = value
         reject(check_design, bad)
-    count = len(cases)
+    bad = deepcopy(draft)
+    bad["sites"][2]["hold"] = "Hunt needs another survey."
+    reject(check_design, bad)
+    count = len(cases) + 1
     trial = next(s["trial"] for s in draft["sites"] if s["id"] == "stone_altar")
     # A hypothetical obstruction truncates the useful survey. An entry fit cannot pass this handoff.
     short = trial | {"survey_radius_m": 44}
@@ -300,6 +361,17 @@ def negatives(draft, inputs):
             reject(check_editions, trial, "I", bad)
             reject(check_editions, trial, "II", rewards)
             count += 2
+    if ordinary:
+        obj, rewards = ordinary
+        reject(compare_ordinary, draft, inputs, inputs[0], rewards)
+        reject(compare_ordinary, draft, inputs, obj, inputs[3])
+        bad = deepcopy(obj)
+        bad["alternates"]["routes"][0]["schedule"][1].reverse()
+        reject(compare_ordinary, draft, inputs, bad, rewards)
+        bad = deepcopy(rewards)
+        bad["ordinary_cards"][0]["objective"] = "hunt"
+        reject(compare_ordinary, draft, inputs, obj, bad)
+        count += 4
     print(count, "invalid inputs rejected. One reduced survey holds the second fight only.")
 
 
@@ -453,21 +525,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", action="store_true", help="read pinned objectives, tiers and modifiers on stdin")
     parser.add_argument("--rewards", action="store_true", help="also read the separate v3 reward draft")
+    parser.add_argument("--ordinary", action="store_true", help="append objective v3 and reward v4 comparison blobs")
     parser.add_argument("--negative", action="store_true", help="exercise malformed data and false approvals")
     parser.add_argument("--archives", action="store_true", help="also check local game archives with CDMW alpha.8")
     args = parser.parse_args()
     if args.rewards and not args.inputs:
         parser.error("--rewards requires --inputs")
+    if args.ordinary and not args.rewards:
+        parser.error("--ordinary requires --inputs --rewards for the historical comparison")
     draft = json.loads((DATA / "tilesets.json").read_text("utf-8"))
     sites = check_design(draft)
     inputs = None
+    ordinary = None
     actors = set()
     if args.inputs:
         inputs = [read_input(k) if k != "rewards" or args.rewards else None for k in BLOBS]
+        print("Historical controls only. Boss probes do not enter ordinary runs.")
         check_inputs(draft, *inputs)
         actors.update(inputs[0]["actors"].values())
+    if args.ordinary:
+        ordinary = [read_input(k, ORDINARY_BLOBS) for k in ORDINARY_BLOBS]
+        trials = compare_ordinary(draft, inputs, *ordinary)
+        print("Ordinary comparison:", trials, "site variants,", trials * 2, "held editions, zero boss requests.")
     if args.negative:
-        negatives(draft, inputs)
+        negatives(draft, inputs, ordinary)
     if args.archives:
         exe = os.environ.get("CRIMSON_DESERT_EXE")
         if not exe:

@@ -40,7 +40,7 @@
           { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Check for an open loop outside the altar and any dependency on the ogre encounter."
+      "hold": "Purge needs an open loop outside the altar that stays clear without the ogre encounter."
     },
     {
       "id": "stonemire",
@@ -63,7 +63,7 @@
           { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Confirm the region despite the gate prefix, dry access to each leader and a second line of sight."
+      "hold": "Hunt needs a dry route to every leader and a second sight line. Confirm the region despite the gate prefix."
     },
     {
       "id": "sunrise",
@@ -86,7 +86,7 @@
           { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Faction spawn only. Confirm region, grounded player transform and an unchanged field through reoccupation."
+      "hold": "Twisted Alliance has only a faction spawn here. Verify the region, a grounded player transform and unchanged ground through reoccupation."
     },
     {
       "id": "icemoor",
@@ -109,7 +109,7 @@
           { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Rule out a quest barrier, an isolated outer bandit or a charge through a drop."
+      "hold": "Purge could leave a bandit beyond a quest barrier or ledge. Also check for a charge over the drop in the separate boss test."
     },
     {
       "id": "red_mountain",
@@ -132,7 +132,7 @@
           { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Compare gate, access and floor state across fort phases and active content sets."
+      "hold": "Hunt needs a route that stays in the yard. Compare access, gate and floor state across fort phases and active content sets."
     },
     {
       "id": "abyss_0089",
@@ -155,7 +155,7 @@
           { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "Prove one connected surface independent of the bridge and an inward escape under pressure."
+      "hold": "Twisted Alliance needs one connected floor without the bridge and room to turn inward under pressure."
     },
     {
       "id": "abyss_0009",
@@ -178,7 +178,7 @@
           { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
         ]
       },
-      "hold": "High vertical discrepancy. Require reachable landings and full visibility without a story phase or crossing."
+      "hold": "Purge spans a wide ring. Check the large height difference, reachable landings and full visibility without a story phase or crossing."
     }
   ]
 }
