@@ -1,18 +1,22 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "pending_playtest",
   "game_patch": "2.06.1",
   "field": "RoguelikeField",
   "coordinates": { "world": "rootlevel", "axes": "XYZ", "up": "Y", "decimals": 3 },
   "survey": {
     "layout": "player_relative_ring",
-    "pack_count": 3,
-    "pack_size": 4,
+    "active_encounters": 1,
+    "primary_limit_per_encounter": 12,
     "interval_ms": 150,
-    "opening_drift_m": 4,
-    "player_overrun_m": 4,
+    "request_drift_m": 4,
     "pack_runout_m": 4,
     "boss_forward_m": 10
+  },
+  "admission": {
+    "minimum_active_s": 300,
+    "preferred_faced": [100, 300],
+    "live_allowlist": []
   },
   "sites": [
     {
@@ -29,7 +33,12 @@
       "trial": {
         "objective": "purge", "tier": 1, "radius_m": 12, "spread_m": 2.5,
         "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
-        "playable_radius_estimate_m": 23, "survey_radius_m": 46
+        "playable_radius_estimate_m": 23, "survey_radius_m": 46,
+        "risk": "standard",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Check for an open loop outside the altar and any dependency on the ogre encounter."
     },
@@ -47,7 +56,12 @@
       "trial": {
         "objective": "hunt", "tier": 1, "radius_m": 12, "spread_m": 2.5,
         "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
-        "playable_radius_estimate_m": 24, "survey_radius_m": 48
+        "playable_radius_estimate_m": 24, "survey_radius_m": 48,
+        "risk": "standard",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Confirm the region despite the gate prefix, dry access to each leader and a second line of sight."
     },
@@ -65,7 +79,12 @@
       "trial": {
         "objective": "twisted_chronicle", "tier": 2, "radius_m": 14, "spread_m": 2.5,
         "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
-        "playable_radius_estimate_m": 25, "survey_radius_m": 50
+        "playable_radius_estimate_m": 25, "survey_radius_m": 50,
+        "risk": "standard",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Faction spawn only. Confirm region, grounded player transform and an unchanged field through reoccupation."
     },
@@ -83,7 +102,12 @@
       "trial": {
         "objective": "purge", "tier": 3, "radius_m": 12, "spread_m": 4,
         "boss": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151", "boss_runout_m": 14,
-        "playable_radius_estimate_m": 25, "survey_radius_m": 53
+        "playable_radius_estimate_m": 25, "survey_radius_m": 53,
+        "risk": "standard",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Rule out a quest barrier, an isolated outer bandit or a charge through a drop."
     },
@@ -101,7 +125,12 @@
       "trial": {
         "objective": "hunt", "tier": 4, "radius_m": 10, "spread_m": 4,
         "boss": "MiddleBoss_Gregor_TwoHandHalberd_50807", "boss_runout_m": 8,
-        "playable_radius_estimate_m": 22, "survey_radius_m": 44
+        "playable_radius_estimate_m": 22, "survey_radius_m": 44,
+        "risk": "higher",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Compare gate, access and floor state across fort phases and active content sets."
     },
@@ -119,7 +148,12 @@
       "trial": {
         "objective": "twisted_chronicle", "tier": 2, "radius_m": 10, "spread_m": 2.5,
         "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
-        "playable_radius_estimate_m": 21, "survey_radius_m": 42
+        "playable_radius_estimate_m": 21, "survey_radius_m": 42,
+        "risk": "standard",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "Prove one connected surface independent of the bridge and an inward escape under pressure."
     },
@@ -137,7 +171,12 @@
       "trial": {
         "objective": "purge", "tier": 5, "radius_m": 15, "spread_m": 5,
         "boss": "Boss_AncientPriscus_60014", "boss_runout_m": 16,
-        "playable_radius_estimate_m": 28, "survey_radius_m": 58
+        "playable_radius_estimate_m": 28, "survey_radius_m": 58,
+        "risk": "higher",
+        "schedules": [
+          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
+          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+        ]
       },
       "hold": "High vertical discrepancy. Require reachable landings and full visibility without a story phase or crossing."
     }

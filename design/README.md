@@ -10,7 +10,7 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [survey](../analysis/design/survey_tilesets.py) | Compare seven entry points, walk the proposed boundaries and check each encounter and return before admission. |
+| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [survey](../analysis/design/survey_tilesets.py) | Compare seven entry points, screen both four-chapter schedules per site and measure [contacts, timing and safe returns](TILESETS.md#maintainer-protocol). |
 
 The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 

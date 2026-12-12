@@ -1,6 +1,10 @@
 """Check the proposed map pool and optionally re-survey CDMW tables and level paths."""
 
 import argparse
+from base64 import b64decode
+from collections import Counter
+from copy import deepcopy
+from hashlib import sha1
 from itertools import product
 import json
 import math
@@ -29,6 +33,15 @@ LEVELS = {
     ),
     "dlc_01": ("gate_redmountainfort_0001_phase00_00", "castlegrant_node_crim_redmountainfort_0001_phase05_00"),
 }
+ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
+# Exact Git blobs at the review commits linked in TILESETS.md. Preserve order and role changes even
+# when two rosters have identical dimensions. These are input checks, never a live approval token.
+BLOBS = {
+    "objectives": "54ce5155a04ad1ffa173c525c36f6a598ab54e58",
+    "tiers": "914991bba86a20d79e10e7462c0056625f2dcdbd",
+    "modifiers": "4917b1e421354bc78fc36ad862f9995c7ef4a07c",
+    "rewards": "ea865ab64c040412668b2fb07008b04d7e3157c0",
+}
 
 
 def require(ok, message):
@@ -36,70 +49,258 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def read_input(name):
+    raw = b64decode(sys.stdin.readline().strip(), validate=True)
+    digest = sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
+    require(digest == BLOBS[name], f"Missing or stale {name} input")
+    return json.loads(raw)
+
+
+def fits(trial, survey, distance, movement, *, boss=False):
+    """Necessary radial test only. Distance is measured at the handoff, from the settled entry."""
+    reach = (survey["boss_forward_m"] + trial["boss_runout_m"] if boss else
+             trial["radius_m"] + trial["spread_m"] + survey["pack_runout_m"])
+    return (0 <= distance <= trial["playable_radius_estimate_m"]
+            and 0 <= movement <= survey["request_drift_m"]
+            and distance + movement + reach <= trial["survey_radius_m"])
+
+
 def check_design(draft):
-    require(draft["schema_version"] == 1 and draft["status"] == "pending_playtest"
+    require(draft["schema_version"] == 2 and draft["status"] == "pending_playtest"
             and draft["field"] == "RoguelikeField" and draft["game_patch"] == "2.06.1", "Unexpected draft")
     require(draft["coordinates"] == dict(world="rootlevel", axes="XYZ", up="Y", decimals=3), "Coordinate system")
+    require(draft["admission"] == dict(minimum_active_s=300, preferred_faced=[100, 300], live_allowlist=[]),
+            "No live admission")
     sites, survey = draft["sites"], draft["survey"]
-    require(5 <= len(sites) <= 8 and {s["kind"] for s in sites} == {"abyss", "ruins", "field", "stronghold"},
+    require(len(sites) == 7 and {s["kind"] for s in sites} == {"abyss", "ruins", "field", "stronghold"},
             "Pool size or coverage")
-    require(survey["layout"] == "player_relative_ring"
-            and (survey["pack_count"], survey["pack_size"], survey["interval_ms"]) == (3, 4, 150), "Setup")
+    require(survey == dict(layout="player_relative_ring", active_encounters=1, primary_limit_per_encounter=12,
+                           interval_ms=150, request_drift_m=4, pack_runout_m=4, boss_forward_m=10), "Setup")
     for key in ("id", "name", "node", "region"):
         require(len({s[key] for s in sites}) == len(sites), f"Repeated {key}")
     require(len({tuple(s["entry"]["xyz_m"]) for s in sites}) == len(sites), "Duplicate landing")
     bosses = json.loads((DATA / "bosses.json").read_text("utf-8"))["candidates"]
-    bands = {b["name"]: b["tier_band"] for b in bosses}
+    by_name = {b["name"]: b for b in bosses}
     for site in sites:
         tag, entry, trial = site["id"], site["entry"], site["trial"]
         point = entry["xyz_m"]
         require(len(point) == 3 and all(math.isfinite(x) for x in point) and site["hold"], tag)
         require(POSITION[entry["table"]] == entry["field"], tag)
-        require(trial["objective"] in {"purge", "hunt", "twisted_chronicle"}, tag)
-        low, high = bands[trial["boss"]]
-        require(low <= trial["tier"] <= high, tag)
+        require(entry["sources"] == (["base", "dlc_01"] if entry["table"] == LEVEL else ["base"]), tag)
+        boss = by_name[trial["boss"]]
+        low, high = boss["tier_band"]
+        require(boss["sources"] == ["base", "dlc_01"] and low <= trial["tier"] <= high, tag)
+        expected = ["normal", ALTERNATES[trial["objective"]]]
+        require([x["variant"] for x in trial["schedules"]] == expected, f"{tag}: schedule mismatch")
+        for route in trial["schedules"]:
+            require(route["site_approval"] == "hold" and route["reward_proof"] == dict(material=None, socket=None),
+                    f"{tag}: unverified approval")
         r, s = trial["radius_m"], trial["spread_m"]
         require(9 <= r <= 16 and 1.5 <= s <= 5 and r - s >= 6 and r + s <= 20, tag)
-        q = trial["playable_radius_estimate_m"]
-        opening = survey["opening_drift_m"] + r + s
-        require(q >= opening + 4, f"{tag}: opening lacks the proposed 4 m retreat")
-        outer = q + survey["player_overrun_m"]
+        risk = "higher" if r == 9 or r - s == 6 or r + s == 20 else "standard"
+        require(trial["risk"] == risk, f"{tag}: risk")
+        q, w, move = trial["playable_radius_estimate_m"], trial["survey_radius_m"], survey["request_drift_m"]
+        require(q >= move + r + s + 4 and trial["boss_runout_m"] > 0, f"{tag}: no retreat")
         packs = r + s + survey["pack_runout_m"]
-        boss = survey["boss_forward_m"] + trial["boss_runout_m"]
-        require(math.ceil(outer + max(packs, boss)) == trial["survey_radius_m"], f"{tag}: survey radius")
-        print(f"{tag}: opening {opening:g}, play {q}, pack {outer + packs:g}, boss {outer + boss:g} m")
+        final = survey["boss_forward_m"] + trial["boss_runout_m"]
+        require(math.ceil(q + move + max(packs, final)) == w, f"{tag}: survey radius")
+        for last in (False, True):
+            require(fits(trial, survey, q, move, boss=last), tag)
+            require(not fits(trial, survey, q + 1, move, boss=last), f"{tag}: outside start")
+            require(not fits(trial, survey, q, 2 * move, boss=last), f"{tag}: excess motion")
     return sites
 
 
-def check_inputs(sites):
-    """Read four compact JSON lines so pending proposals need no local checkout."""
-    objectives, tiers, modifiers, rewards = [json.loads(sys.stdin.readline()) for _ in range(4)]
-    recipes = {o["id"]: o for o in objectives["objectives"]}
-    default = tiers["shared"]["layout"]
-    for site in sites:
+def check_pair(trial, tiers, modifiers):
+    t = trial["tier"]
+    tier, = [row for row in tiers["tiers"] if row["tier"] == t]
+    require(trial["boss"] in tier["candidates"], "Wrong tier boss")
+
+    def options(slot, quota, field):
+        if quota == 0:
+            return [(None, tiers["shared"]["layout"][field])]
+        require(quota == 1, "Unexpected modifier quota")
+        return [(mod["id"], value) for mod in modifiers["modifiers"]
+                if mod["slot"] == slot and mod["set"] == field for value in mod["values_by_tier"][t - 1]]
+
+    prefixes = options("prefix", tier["prefixes"], "radius_m")
+    suffixes = options("suffix", tier["suffixes"], "spread_m")
+    pair = trial["radius_m"], trial["spread_m"]
+    legal = [(p, q) for (p, a), (q, b) in product(prefixes, suffixes)
+             if (a, b) == pair and [p, q] not in modifiers["selection"]["excluded_pairs"]]
+    require(len(legal) == 1, f"Illegal or ambiguous layout {t} {pair}")
+    return tier["reward_band"]
+
+
+def offset(r, s, n, m, pack, member, yaw):
+    a = yaw + math.tau * pack / n
+    b = a + math.tau * member / m
+    return r * math.sin(a) + s * math.sin(b), r * math.cos(a) + s * math.cos(b)
+
+
+def screen_fight(packs, trial, survey):
+    """Walk request order under three synthetic traces. Positive Z points away from the entry."""
+    n = len(packs)
+    require(n in (2, 3), "Unknown pack count")
+    m = len(packs[0])
+    require(m in (3, 4) and all(len(p) == m for p in packs), "Uneven or unknown shape")
+    require(n * m <= survey["primary_limit_per_encounter"], "Too many simultaneous primaries")
+    r, s = trial["radius_m"], trial["spread_m"]
+    q, w, drift = trial["playable_radius_estimate_m"], trial["survey_radius_m"], survey["request_drift_m"]
+    # From rest, from half radius with a quarter-turn, and toward the rim with a half-turn.
+    for start, move, turn in ((0, 0, 0), (q / 2, drift, math.pi / 2), (q, drift, math.pi)):
+        require(fits(trial, survey, start, move), "Unsafe handoff")
+        radii = []
+        for p, j in product(range(n), range(m)):
+            fraction = (p * m + j) / (n * m - 1)
+            x, z = offset(r, s, n, m, p, j, fraction * turn)
+            radii.append(math.hypot(x, z))
+            extent = math.hypot(x, start + move * fraction + z)
+            require(extent + survey["pack_runout_m"] <= w + 1e-8, "Request outside survey")
+        inner = r - s if m == 4 else math.sqrt(r * r + s * s - r * s)
+        require(math.isclose(min(radii), inner) and math.isclose(max(radii), r + s), "Wrong ring radii")
+    # Rotation alone can stack member zero of pack two on member zero of pack one.
+    first = offset(r, s, n, m, 0, 0, 0)
+    second = offset(r, s, n, m, 1, 0, -math.tau / n)
+    require(math.dist(first, second) < 1e-8, "Lost overlap regression")
+    return f"{n}x{m}"
+
+
+def check_route(trial, variant, survey, obj, tiers):
+    identity = trial["objective"], variant
+    routes, recipes = obj["objectives"], obj["encounters"]
+    if variant != "normal":
+        routes = obj["alternates"]["routes"]
+        recipes = recipes | obj["alternates"]["encounters"]
+    route, = [x for x in routes if (x["id"], x.get("variant", "normal")) == identity]
+    summary, = [x for x in tiers["routes"] if (x["id"], x["variant"]) == identity]
+    plan, chapters = route["plan"], route["schedule"]
+    require(len(chapters) == 4 and all(chapters), "Incomplete schedule")
+    shapes, roles = Counter(), Counter()
+    groups = targets = 0
+    for chapter in chapters:
+        for name in chapter:
+            recipe = recipes[name]
+            rule, packs = obj["rules"][recipe["rule"]], recipe["packs"]
+            shapes[screen_fight(packs, trial, survey)] += 1
+            groups += len(packs)
+            lookup = {a: role for role, aliases in rule["roles"].items() for a in aliases}
+            local = Counter(lookup[a] for pack in packs for a in pack)
+            roles.update(local)
+            counts = [local[k] for k in rule["targets"]]
+            targets += min(counts) if rule["match"] == "any" else sum(counts)
+    require(roles == plan["role_counts"] and roles.total() == plan["planned_primaries"]
+            and targets == plan["minimum_target_deaths"] and roles.total() - targets == plan["max_withdrawals"],
+            f"Role totals {identity}")
+    require(shapes == Counter(summary["encounters_by_shape"]) and groups == summary["pack_count"]
+            and shapes.total() == plan["encounters"] == summary["encounters"], f"Ordered layout {identity}")
+    seconds = round((targets - obj["alternates"]["stress"]["pre_contact_deaths"]) * 1.95 * 0.60, 2)
+    require(seconds == summary["active_s"]["combined_stress"], f"Stress estimate {identity}")
+    q, move = trial["playable_radius_estimate_m"], survey["request_drift_m"]
+    for start in (q / 2, q):
+        require(fits(trial, survey, start, move, boss=True), "Final placement beyond survey")
+        for direction in (-1, 1):
+            landing = abs(start + move + direction * survey["boss_forward_m"])
+            require(landing + trial["boss_runout_m"] <= trial["survey_radius_m"], "Missing boss room")
+    return Counter(fights=shapes.total(), packs=groups, slots=roles.total(), bosses=1,
+                   stress_under_300=seconds < 300) + shapes
+
+
+def check_editions(trial, band, rewards):
+    """Return the two proposed families. Never fill either proof slot."""
+    require(rewards["schema_version"] == 3 and not rewards["live_allowlist"]
+            and rewards["field"] == "RoguelikeField" and rewards["trigger"] == "committed_boss_clear"
+            and rewards["requests_per_encounter"] == 0 and rewards["requests_per_run"] == 1, "Reward gate")
+    card, = [x for x in rewards["boss_cards"] if x["boss"] == trial["boss"]]
+    row, = [x for x in rewards["weights_pct"] if (x["tier"], x["band"], x["risk"])
+            == (trial["tier"], band, trial["risk"])]
+    odds = row[trial["objective"]]
+    require(len(odds) == 3 and min(odds) > 0 and sum(odds) == 100, "Invalid odds")
+    excluded = {x["item"] for x in rewards["grant_fixtures"]}
+    families = []
+    for edition in ("material", "socket"):
+        key = card[edition][trial["objective"]]
+        family = rewards["families"][key]
+        require(family["review"] == edition and not excluded.intersection(family["items"]), "Wrong edition")
+        families.append(key)
+    return families
+
+
+def check_inputs(draft, obj, tiers, modifiers, rewards):
+    require([x["schema_version"] for x in (obj, tiers, modifiers)] == [2, 2, 2], "Expected v2 schedules")
+    survey = draft["survey"]
+    require(obj["example_field"] == tiers["shared"]["field"] == draft["field"]
+            and obj["shared"]["boss"]["count"] == tiers["shared"]["boss_count"] == 1, "Field or boss")
+    for k in ("active_encounters", "primary_limit_per_encounter"):
+        require(obj["shared"]["setup"][k] == tiers["shared"][k] == survey[k], k)
+    for k in ("minimum_active_s", "preferred_faced"):
+        require(obj["admission"][k] == tiers["shared"][k] == draft["admission"][k], k)
+    totals = Counter()
+    for site in draft["sites"]:
         trial = site["trial"]
-        t = trial["tier"]
-        tier, = [row for row in tiers["tiers"] if row["tier"] == t]
-        require(trial["boss"] in tier["candidates"], site["id"])
-        roster = recipes[trial["objective"]]["packs"]
-        require(len(roster) == 3 and all(sum(map(len, p.values())) == 4 for p in roster), site["id"])
+        q = trial["playable_radius_estimate_m"]
+        far = q + survey["request_drift_m"] + trial["radius_m"] + trial["spread_m"]
+        print(site["id"], "opposite separation (opening / later, m)", far, "/", far + q)
+        band = check_pair(trial, tiers, modifiers)
+        for schedule in trial["schedules"]:
+            variant = schedule["variant"]
+            counts = check_route(trial, variant, survey, obj, tiers)
+            totals.update(counts)
+            label = f"{site['id']} {trial['objective']}/{variant} {band} {trial['risk']}"
+            if rewards is not None:
+                families = check_editions(trial, band, rewards)
+                label += " " + "/".join(families) + " withheld"
+                totals["editions"] += len(families)
+            print(label, counts["fights"], "fights,", counts["slots"], "slots, hold")
+    print("Ordered trials (shared geometry across base and DLC):", dict(totals))
 
-        def options(slot, quota, field):
-            if quota == 0:
-                return [(None, default[field])]
-            require(quota == 1, "Unexpected modifier quota")
-            return [(mod["id"], value) for mod in modifiers["modifiers"]
-                    if mod["slot"] == slot and mod["set"] == field for value in mod["values_by_tier"][t - 1]]
 
-        r, s = trial["radius_m"], trial["spread_m"]
-        prefixes = options("prefix", tier["prefixes"], "radius_m")
-        suffixes = options("suffix", tier["suffixes"], "spread_m")
-        require(any((a, b) == (r, s) and [p, q] not in modifiers["selection"]["excluded_pairs"]
-                    for (p, a), (q, b) in product(prefixes, suffixes)), site["id"])
-        risk = "higher" if r == 9 or r - s == 6 or r + s == 20 else "standard"
-        offer, = [o for o in rewards["offers"] if o["tier"] == t and o["risk"] == risk]
-        require(offer["reward_band"] == tier["reward_band"], site["id"])
-        print(site["id"], t, risk, offer[trial["objective"]]["item"])
+def negatives(draft, inputs):
+    """A held proposal is well formed. Invalid structure, stale evidence and invented proofs must fail."""
+    cases = [
+        (("radius_m",), 8), (("spread_m",), 5.5), (("survey_radius_m",), 25),
+        (("playable_radius_estimate_m",), 13), (("boss",), "unknown"), (("tier",), 5),
+        (("objective",), "unknown"), (("risk",), "higher"), (("schedules", 1, "variant"), "dispatch"),
+        (("schedules", 0, "site_approval"), "approved"),
+        (("schedules", 1, "reward_proof", "material"), True),
+    ]
+
+    def reject(fn, *args):
+        try:
+            fn(*args)
+        except (KeyError, ValueError):
+            return
+        raise AssertionError(f"Invalid input accepted by {fn.__name__}")
+
+    for path, value in cases:
+        bad = deepcopy(draft)
+        node = bad["sites"][0]["trial"]
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = value
+        reject(check_design, bad)
+    count = len(cases)
+    trial = next(s["trial"] for s in draft["sites"] if s["id"] == "stone_altar")
+    # A hypothetical obstruction truncates the useful survey. An entry fit cannot pass this handoff.
+    short = trial | {"survey_radius_m": 44}
+    require(fits(short, draft["survey"], 0, 4) and not fits(short, draft["survey"], 23, 4),
+            "Missed unsafe transition")
+    if inputs:
+        obj, tiers, modifiers, rewards = inputs
+        reject(check_pair, trial | {"radius_m": 14}, tiers, modifiers)
+        reject(screen_fight, [[], []], trial, draft["survey"])
+        reject(screen_fight, [["axe"] * 4, ["axe"] * 3], trial, draft["survey"])
+        bad = deepcopy(obj)
+        bad["objectives"][0]["schedule"][1].pop()
+        reject(check_route, trial, "normal", draft["survey"], bad, tiers)
+        count += 4
+        if rewards is not None:
+            bad = deepcopy(rewards)
+            bad["families"]["scale"]["items"] = [bad["grant_fixtures"][0]["item"]]
+            reject(check_editions, trial, "I", bad)
+            reject(check_editions, trial, "II", rewards)
+            count += 2
+    print(count, "invalid inputs rejected. One reduced survey holds the second fight only.")
 
 
 def fields(row):
@@ -132,7 +333,7 @@ def check_levels(game, source, path):
             require((root + name + ".palevel" in levels) == (source == owner), f"Review {source} {name}")
 
 
-def survey(game, draft, sites):
+def survey(game, draft, sites, actors):
     sys.path.insert(0, str(HERE))
     import survey_bosses as reader
 
@@ -147,7 +348,7 @@ def survey(game, draft, sites):
         "factionnode": {s["node"] for s in sites},
         "questinfo": QUESTS,
         "gimmickgateconnection": {e["connection"] for e in gates},
-        "characterinfo": {s["trial"]["boss"] for s in sites},
+        "characterinfo": actors | {s["trial"]["boss"] for s in sites},
         **{t: {s["entry"]["record"] for s in sites if s["entry"]["table"] == t} for t in POSITION},
     }
     found = {t: {n: {} for n in names} for t, names in wanted.items()}
@@ -250,20 +451,33 @@ def compare(sites, found, points, nodes, samples):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", action="store_true", help="check objectives, tiers, modifiers and rewards on stdin")
+    parser.add_argument("--inputs", action="store_true", help="read pinned objectives, tiers and modifiers on stdin")
+    parser.add_argument("--rewards", action="store_true", help="also read the separate v3 reward draft")
+    parser.add_argument("--negative", action="store_true", help="exercise malformed data and false approvals")
     parser.add_argument("--archives", action="store_true", help="also check local game archives with CDMW alpha.8")
     args = parser.parse_args()
+    if args.rewards and not args.inputs:
+        parser.error("--rewards requires --inputs")
     draft = json.loads((DATA / "tilesets.json").read_text("utf-8"))
     sites = check_design(draft)
+    inputs = None
+    actors = set()
     if args.inputs:
-        check_inputs(sites)
+        inputs = [read_input(k) if k != "rewards" or args.rewards else None for k in BLOBS]
+        check_inputs(draft, *inputs)
+        actors.update(inputs[0]["actors"].values())
+    if args.negative:
+        negatives(draft, inputs)
     if args.archives:
         exe = os.environ.get("CRIMSON_DESERT_EXE")
         if not exe:
             parser.error("set CRIMSON_DESERT_EXE to locate the archives")
-        survey(Path(exe).parent.parent, draft, sites)
+        survey(Path(exe).parent.parent, draft, sites, actors)
     print(f"Checked {len(sites)} candidates. All require live verification.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyError, ValueError) as exc:
+        sys.exit(f"Invalid survey input: {exc}")
