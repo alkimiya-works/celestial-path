@@ -31,6 +31,8 @@ DIGESTS = {
     "ordinary": "2cd90701e967e289f1fe98baad1fb407d964498567de164f15a1a55fc2531aa0",
 }
 GOALS = ("purge", "hunt", "twisted_chronicle")
+# Draft IDs stay fixed across the naming pass. Use labels in tables and output.
+LABELS = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
 ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
 STOPS = ["abort", "player_death", "timeout", "boundary_failure"]
 
@@ -154,7 +156,7 @@ def pacing(obj, tiers):
             assert stress["boss_s"] == 0
             ordinary["combined_stress"] = combined
             times[key, route_name] = ordinary
-            print(key, route_name, total, minimum, ordinary)
+            print(LABELS[key], route_name.replace("_", " ").title(), total, minimum, ordinary)
     assert not tier_routes
     return times
 
@@ -336,6 +338,7 @@ def stale_and_invalid(data, cases, routes):
         (("ordinary_cards", 0, "site"), "sunrise"), (("ordinary_cards", 1, "tier"), 3),
         (("ordinary_cards", 0, "objective"), "hunt"), (("trigger",), "committed_boss_clear"),
         (("boss_requests",), 1), (("elite_bonus",), True), (("withdrawal_penalty",), True),
+        (("ordinary_cards", 2, "objective"), "Twisted Alliance"), (("invalid_offer",), "Run failed"),
         (("settlement_identity",), ["kind", "run", "attempt"]),
         (("families", "scale", "items"), ["Spider_Poison"]),
         (("families", "component", "counts"), [1, 2, 51]),
@@ -419,6 +422,7 @@ def upgrade(weights, target):
 def economy(data, cases, times, doc):
     cards, weights = validate(data, cases)
     trials, _ = cases
+    assert "| Band | " + " | ".join(LABELS[g] for g in GOALS) + " |" in doc
     for site, key in trials.items():
         _, _, _, goal = key
         for review, variant in product(("material", "socket"), ("normal", ALTERNATES[goal])):
@@ -459,14 +463,14 @@ def economy(data, cases, times, doc):
                 assert mean == Fraction("3.037125" if risk == "standard" else "2.829093")
             stats.append(f"{float(mean):.2f}")
             minutes = "/".join(f"{float(mean) * s / 60:.2f}" for s in times_s)
-            print(band, risk, goal, unit, f"EV {float(amount):.2f}", f"miss10 {float(no_rare):.2%}",
+            print(band, risk, LABELS[goal], unit, f"EV {float(amount):.2f}", f"miss10 {float(no_rare):.2%}",
                   f"{float(mean):.2f}", median, p90, minutes)
         if goal == GOALS[0]:
             trio = [weights[tier, band, risk, obj] for obj in GOALS]
             cells = [f"{band} {risk}", *("/".join(map(str, v)) for v in trio)]
             assert "| " + " | ".join(cells) + " |" in doc, cells
         if (tier, risk) in ((1, "standard"), (5, "higher")):
-            label = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted"}[goal]
+            label = LABELS[goal]
             cells = [f"{band} {risk} {label}", f"{float(no_rare):.1%}", *stats,
                      f"{median}/{p90}", minutes]
             assert "| " + " | ".join(cells) + " |" in doc, cells
@@ -580,6 +584,7 @@ def outcomes(rules):
         assert replay([first, (1, 2, [(role, signal), gone, settled])]) == (0, 1, 1, [])
     for stop in rules["stop_before_progress"] + ["failed", "missing", "failed_bind"]:
         assert replay([first, (1, 2, [fall, gone, settled, stop]), finish]) == (0, 1, 1, [])
+    # Historical retry control only. A revival within the same fight preserves progress.
     retry = [first, (1, 2, ["player_death"]), (1, 2, ["retry_authorized"]), finish]
     assert replay(retry) == (0, 0, 0, [])
     assert replay(retry + [(2, 1, first[2]), (2, 2, finish[2]), finish]) == won
@@ -593,6 +598,26 @@ def outcomes(rules):
     assert replay([boss, boss], mission="boss") == (1, 1, 0, [])
     assert replay([boss]) == (0, 0, 0, [])
     print("Separate terminals, objective credit, tactical departures, stops and duplicate replays passed.")
+
+
+def check_display(doc, sites, trials, data):
+    titles = {site["id"]: site["name"] for site in sites["sites"]}
+    for card in data["ordinary_cards"]:
+        _, band, risk_class, _ = trials[card["site"]]
+        risk = " higher" if risk_class == "higher" else ""
+        cells = [titles[card["site"]], f"{band}{risk} {LABELS[card['objective']]}",
+                 card["material"].title(), card["socket"].title()]
+        assert "| " + " | ".join(cells) + " |" in doc, cells
+    preview = doc.split("### Starpath preview\n", 1)[1].split("\n### ", 1)[0]
+    for label in ("Open Starpath", "Opening Starpath", "Enter the rift", "Converging",
+                  "of Close Ranks", "Receding · of Open Ranks", "Rush", "Chorus"):
+        assert f"**{label}**" in preview, label
+    screen = doc.split("### Rift sealed\n", 1)[1].split("\n### ", 1)[0]
+    receipt = "\n".join(line for line in screen.splitlines() if line.startswith(">"))
+    for phrase in ("Rift sealed", "Ordinary loot", "Completion", "Star Remnants", "this rift", "sealed the Wound",
+                   "Earned in combat", "Sealing bonus", "Pending confirmation", "Available balance"):
+        assert receipt.count(phrase) == 1, phrase
+    assert not any("_" in line for line in doc.splitlines() if line.startswith(">"))
 
 
 def check_docs():
@@ -631,6 +656,8 @@ if __name__ == "__main__":
         del tier["candidates"]
     assert cases == ordinary_sites(ordinary, tiers, pool, sites)
     stale_and_invalid(data, cases, routes)
-    economy(data, cases, times, (DESIGN / "REWARDS.md").read_text("utf-8"))
+    rewards_doc = (DESIGN / "REWARDS.md").read_text("utf-8")
+    check_display(rewards_doc, sites, cases[0], data)
+    economy(data, cases, times, rewards_doc)
     outcomes(ordinary["shared"])
     check_docs()

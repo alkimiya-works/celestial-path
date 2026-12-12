@@ -142,6 +142,52 @@ def saturation(weights, doc):
     print("One remaining socket saturates by four deliveries. Checked surplus at 1, 4 and 10.")
 
 
+def retention(doc):
+    """Replay one higher-tier run using the illustrative example from issue 42."""
+    example = {"E": 2, "B": 6}
+
+    def replay(events):
+        earnings = []
+        tickets = investment = requests = 0
+        ended = False
+        for event in events:
+            if ended:
+                continue
+            if event == "commit":
+                if not tickets:
+                    tickets += 1
+                    investment += 4
+            elif event == "confirmed E":
+                if "E" not in earnings:
+                    earnings.append("E")
+            elif event in ("abandon", "fail", "seal"):
+                ended = True
+                if event == "seal":
+                    earnings.append("B")
+                    requests += 1  # Hypothetical eligible vanilla offer only.
+            else:
+                assert event in ("blocked", "unconfirmed", "withdraw", "fall", "revive", "reload")
+        balance = 10 - investment + sum(example[e] for e in earnings)
+        return " + ".join(earnings), tickets, requests, balance
+
+    opening = ["commit", "unconfirmed"]
+    assert replay(["blocked"]) == ("", 0, 0, 10)
+    assert replay(opening + ["abandon"]) == ("", 1, 0, 6)
+    first = opening + ["confirmed E"]
+    revived = first + ["withdraw", "fall", "fall", "revive", "reload", "commit", "confirmed E"]
+    late = ["reload", "confirmed E", "withdraw", "fall", "revive", "seal", "seal"]
+    for events, label, expected, requests in (
+        (first + ["withdraw"], "First group resolved, then survivors withdraw", "E", 0),
+        (revived, "Character falls and revives near the current encounter", "E", 0),
+        (first + ["abandon"] + late, "**Run abandoned** after the first group", "E", 0),
+        (revived + ["fail"] + late, "**Run failed** after revival", "E", 0),
+        (revived + ["seal"] + late, "**Rift sealed** after revival", "E + B", 1),
+    ):
+        assert replay(events) == (expected, 1, requests, 14 if expected == "E + B" else 8), label
+        assert f"| {label} | {expected} | {requests} |" in doc, label
+    print("Star Remnants decision table passed for withdrawal, revival, abandonment, failure and sealing.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O.")
@@ -151,3 +197,4 @@ if __name__ == "__main__":
     compare(weights, study)
     ledger(weights, study)
     saturation(weights, study)
+    retention((DESIGN / "REWARDS.md").read_text("utf-8"))
