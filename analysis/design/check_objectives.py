@@ -23,6 +23,71 @@ TERMINAL = SHARED["terminal"]
 STOPS = SHARED["stop_before_progress"]
 HUNDREDTH = D("0.01")
 
+# Current display text and the original v3 hash inputs at 4c5abd7. Never render
+# the second column. These seven strings participate in the seed for every route.
+HUD_TEXT = {
+    "setup": ("Opening Starpath", "Entering the chronicle"),
+    "abort": ("Run abandoned", "Chronicle abandoned"),
+    "player_death": ("You fell", "Attempt ended • You fell"),
+    "run_failed": ("Run failed", "Chronicle failed"),
+}
+GROUP_TEXT = {
+    ("formation", "turnleaf"): ("Inward arrow • Rear to point", "Fold • Rear to point"),
+    ("effect", "fleet_script"): ("Rush • Two chevrons • Closing fast", "Two strokes • Closing fast"),
+    ("effect", "chorus"): ("Chorus • Linked rings • Stronger hits together", "Joined rings • Linked hits"),
+}
+
+
+def route_inputs(data):
+    """Validate the new display before restoring only the seven historical hash values."""
+    payload = {k: data[k] for k in ("schema_version", "example_field", "actors", "admission",
+                                     "elite_draw", "shared", "rules", "chapters")}
+    payload["shared"] = deepcopy(payload["shared"])
+    payload["elite_draw"] = deepcopy(payload["elite_draw"])
+    hud = payload["shared"]["hud"]
+    for key, (display, original) in HUD_TEXT.items():
+        if hud.get(key) != display:
+            raise ValueError(f"Unexpected HUD text for {key}")
+        hud[key] = original
+    for (mode, mark), (display, original) in GROUP_TEXT.items():
+        group = payload["elite_draw"][mode][mark]
+        if group.get("tell") != display:
+            raise ValueError(f"Unexpected group cue for {mark}")
+        group["tell"] = original
+    return payload
+
+
+def check_display():
+    assert [o["title"] for o in DATA["objectives"]] == ["Purge", "Hunt", "Twisted Alliance"]
+    alliance = DATA["objectives"][2]
+    assert alliance["preview"] == ("Clear the bandit groups. Break each pact by defeating all Hernand "
+                                    "soldiers or all raiders. The survivors withdraw.")
+    assert alliance["preview"] in DOC
+    assert DRAW["revision"] == "ink.1" and DRAW["fixture_seed"] == 17
+    assert SHARED["hud"]["clear"] == "Rift sealed"
+    assert all(display in DOC for display, _ in (*HUD_TEXT.values(), *GROUP_TEXT.values()))
+    overview = (DESIGN / "OVERVIEW.md").read_text("utf-8")
+    for label in ("Starpath preview", "Open Starpath", "Rift sealed"):
+        assert f"**{label}**" in overview and f"**{label}**" in DOC
+    assert "Hernand · IV · Twisted Alliance" in overview and "**Enter the rift**" in DOC
+    # A stale label must fail even though its bytes match the old hash input.
+    for key, (_, original) in HUD_TEXT.items():
+        stale = deepcopy(DATA)
+        stale["shared"]["hud"][key] = original
+        expect_stale_rejection(stale)
+    for (mode, mark), (_, original) in GROUP_TEXT.items():
+        stale = deepcopy(DATA)
+        stale["elite_draw"][mode][mark]["tell"] = original
+        expect_stale_rejection(stale)
+
+
+def expect_stale_rejection(stale):
+    try:
+        route_inputs(stale)
+    except ValueError:
+        return
+    raise AssertionError("Accepted stale display text")
+
 
 def rounded(seconds):
     return seconds.quantize(HUNDREDTH, rounding=ROUND_HALF_UP)
@@ -85,8 +150,7 @@ def digest(payload):
 
 def route_hash(obj):
     # Integers, strings and booleans only (plus null measurements). No derived output.
-    payload = {k: DATA[k] for k in ("schema_version", "example_field", "actors", "admission",
-                                    "elite_draw", "shared", "rules", "chapters")}
+    payload = route_inputs(DATA)
     payload.update({k: obj[k] for k in ("id", "variant", "schedule")})
     payload["recipes"] = {name: ROWS[name] for name in chain.from_iterable(obj["schedule"])}
     return digest(payload)
@@ -384,13 +448,13 @@ def check_route(obj, recipes):
             D("299.13"), D("278.46"), D("276.12"))
     if pacts:
         print(f"{2 ** len(pacts)} ways to choose a side across {len(pacts)} pacts")
-    print(name, "fights/primaries/minimum/withdrawals", len(route), total, minimum, total - minimum,
+    print(obj["title"], "fights/primaries/minimum/withdrawals", len(route), total, minimum, total - minimum,
           "active seconds", {k: str(rounded(v)) for k, v in times.items()})
     return route, times
 
 
 class Replay:
-    """Offline event accounting. A host would need to prove every safety input."""
+    """Offline control. The player_death stop represents exhausted aid or failed recovery."""
 
     def __init__(self, route, marks=(), ledger=None, attempt=1):
         self.route = route
@@ -696,8 +760,52 @@ def edge_cases(recipes):
         assert not r.marked() and not r.clears and not r.reward_requests
 
 
+def recovery_examples(recipes):
+    """Assume a safe return to the same fight. No placement, currency or grant implementation."""
+    oath = recipes["oath"]
+    initial = Replay([oath], [[1, 1, "chorus"]])
+    initial.reveal(0, (0, "chorus"))
+    initial.send(oath.roster, "bind")
+    first, *rest = [slot for slot, role in oath.roster.items() if role == "raider"]
+    death = initial.event(first, "player")
+    initial.batch(death)
+    assert initial.kills == 1 and len(initial.marked()) == 3
+
+    # Model a recoverable fall by resuming the existing snapshot. Repeated
+    # notifications cannot respawn the defeated raider, reroll or settle.
+    resumed = deepcopy(initial)
+    resumed.batch(resumed.event(first, "bind"), death, death)
+    assert resumed.state == initial.state and resumed.marks == initial.marks
+    assert resumed.identity == initial.identity and resumed.kills == 1
+    assert not resumed.stop and not resumed.clears and not resumed.reward_requests
+
+    for snapshot, signal in ((initial, "abort"), (resumed, "player_death")):
+        ended = deepcopy(snapshot)
+        ended.batch(signal, death)
+        ended.send(rest, "player")
+        ended.send(oath.roster, "confirmed_leave")
+        assert ended.stop == signal and ended.kills == 1
+        assert not ended.clears and not ended.reward_requests and not ended.boss_requests
+
+    resumed.send(rest, "player")
+    assert resumed.kills == 6 and not resumed.clears
+    resumed.send(oath.roster, "confirmed_leave")
+    resumed.send(oath.roster, "confirmed_leave")
+    resumed.batch(death, "receipt")
+    assert resumed.clears == resumed.reward_requests == 1 and not resumed.boss_requests
+    reopened = Replay([oath], ledger=resumed.ledger.copy())
+    reopened.batch(death, "receipt")
+    assert not reopened.state and not reopened.clears and not reopened.reward_requests
+
+    # E is already confirmed. Only a committed clear adds B. Check the worked
+    # example independently of the vanilla completion request in the replay.
+    example = DOC.split("## Star Remnants\n")[1].split("\n## ")[0]
+    outcomes = re.findall(r"^\| [^|]+ \| (E(?: \+ B)?) \| (\d+)(?: total)? \|", example, re.M)
+    assert outcomes == [("E", "0")] * 3 + [("E + B", "1")] * 2
+
+
 def supply_sensitivity():
-    # One-ticket example only. A stopped attempt here means a final loss after retries.
+    # Higher-tier supply comparison only. A final loss excludes a recoverable fall.
     success, promotion = D("0.90"), D("0.20")
     assert rounded(100 * success ** 10) == D("34.87")
     assert rounded(100 * (1 - promotion) ** 10) == D("10.74")
@@ -714,7 +822,7 @@ def supply_sensitivity():
 
 def local_links():
     count = 0
-    for name in ("OBJECTIVES", "README", "STATUS", "DECISIONS", "OVERVIEW"):
+    for name in ("OBJECTIVES", "README", "STATUS", "DECISIONS", "OVERVIEW", "ENGINE_CONTRACT"):
         path = DESIGN / (name + ".md")
         for link in re.findall(r"\]\(([^)]+)\)", path.read_text("utf-8")):
             if link.startswith("https://"):
@@ -756,6 +864,7 @@ def main():
     if not __debug__:
         raise SystemExit("Run without -O to enable checks.")
     check_contract()
+    check_display()
     recipes = {key: Encounter(row) for key, row in DATA["encounters"].items()}
     expanded = recipes | {key: Encounter(row) for key, row in ALTERNATES["encounters"].items()}
     masks = sum(r.check_paths() for r in expanded.values())
@@ -771,6 +880,7 @@ def main():
         assert (f"| {alt['title']} | {faced} | {rounded(times['combined'])} | {times['slow']} | "
                 f"{rates[0]}% / {rates[1]}% |") in DOC
     edge_cases(recipes)
+    recovery_examples(recipes)
     supply_sensitivity()
     print("Six schedules, two modes, 128 seeds each. All six miss under further growth.")
     print(f"{len(expanded)} recipes, {masks} death masks, {local_links()} local links, event replays passed")

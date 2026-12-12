@@ -82,7 +82,7 @@
     "formation": {
       "turnleaf": {
         "swap": [1, 3],
-        "tell": "Fold • Rear to point",
+        "tell": "Inward arrow • Rear to point",
         "counter": "Open the near lane before circling."
       },
       "sidecut": {
@@ -96,14 +96,14 @@
         "support": "unknown",
         "travel_speed_percent": 15,
         "range_over_m": 6,
-        "tell": "Two strokes • Closing fast",
+        "tell": "Rush • Two chevrons • Closing fast",
         "counter": "Meet the rush inside the safe lane before turning to the other pack."
       },
       "chorus": {
         "support": "unknown",
         "attack_damage_percent": 20,
         "ally_within_m": 4,
-        "tell": "Joined rings • Linked hits",
+        "tell": "Chorus • Linked rings • Stronger hits together",
         "counter": "Separate the group or remove a neighbour before committing."
       }
     },
@@ -158,18 +158,18 @@
     },
     "stop_before_progress": ["abort", "player_death", "timeout", "boundary_failure", "interruption"],
     "hud": {
-      "setup": "Entering the chronicle",
+      "setup": "Opening Starpath",
       "time": "Time left {remaining}",
       "interruption": "Attempt interrupted",
       "marked": "Fight {fight} • Group {pack} • {tell} • {counter}",
       "clear": "Rift sealed",
       "player_kills": "Your kills {kills}",
-      "abort": "Chronicle abandoned",
-      "player_death": "Attempt ended • You fell",
+      "abort": "Run abandoned",
+      "player_death": "You fell",
       "timeout": "Attempt ended • Time expired",
       "boundary_warning": "Return to the combat area",
       "boundary_failure": "Attempt ended • Outside the combat area",
-      "run_failed": "Chronicle failed",
+      "run_failed": "Run failed",
       "unresolved": "Encounter unresolved",
       "encounter": "Fight {current}/{total} • {chapter}",
       "transition": "Next • {next}",
@@ -430,8 +430,8 @@
     {
       "id": "twisted_chronicle",
       "variant": "normal",
-      "title": "Twisted Chronicle",
-      "preview": "Clear the bandit groups. In each pact defeat all soldiers or all raiders.",
+      "title": "Twisted Alliance",
+      "preview": "Clear the bandit groups. Break each pact by defeating all Hernand soldiers or all raiders. The survivors withdraw.",
       "schedule": [
         ["fork", "oath", "wall", "line", "split", "ring", "vow"],
         ["ring", "vow", "shear", "cross", "wall", "vow", "line"],
