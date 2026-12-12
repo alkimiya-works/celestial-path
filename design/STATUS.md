@@ -1,8 +1,14 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+**Last updated 2026-12-13.** [Independent progression for #39](PROGRESSION.md) is ready for design review. The [offline comparison](PROGRESSION_TESTS.md) covers four builds, two journeys and ticket recovery. All effects and offers remain disabled. The [staged PRs](PROGRESSION_TESTS.md#review-order) are separate inputs to this branch.
 
-## Next steps
+Review the progression plan before fixing #28 pacing. All six schedules miss five minutes in the growth stress case. CHII still needs to weigh recovery tails, investment value, first-pack incentives and a recoverable fall at final resolution. Test the [fourth native Skills subtab](https://github.com/alkimiya-works/celestial-path/issues/44) separately from [reversible player effects](https://github.com/alkimiya-works/celestial-path/issues/43). Follow the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) before enabling anything.
+
+## Earlier handoff · 2026-12-12
+
+The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+
+### Original queue
 
 The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
 
@@ -15,7 +21,7 @@ The boss survey is ready for design review and handoff to engine. The other five
 | 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Propose 5–8 sites with entry sources and a route for checking gates, pack movement and return at each site. |
 | 6 | [#16 Atlas progression](https://github.com/alkimiya-works/celestial-path/issues/16) | Define unlocks, chronicle rolls and a minimal versioned profile for persistence. |
 
-## Open questions
+### Original open questions
 
 | Question | Owner and evidence needed |
 | --- | --- |
