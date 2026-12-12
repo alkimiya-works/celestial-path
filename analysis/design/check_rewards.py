@@ -38,7 +38,7 @@ def draft(name):
         raw = subprocess.check_output(["git", "show", ref], cwd=ROOT)
         print(f"Using {ref}")
     data = json.loads(raw, object_pairs_hook=unique)
-    assert type(data["schema_version"]) is int and data["schema_version"] == 1
+    assert type(data["schema_version"]) is int and data["schema_version"] == (2 if name == "rewards" else 1)
     assert data["status"] == "pending_playtest"
     return data
 
@@ -108,30 +108,50 @@ def reachable(objectives, tiers, pool):
     return cases
 
 
+MATERIALS = {
+    # Exact internal name -> stack, copper reference, per-clear cap
+    "Spider_Poison": (99, 36, 3),
+    "Tomato_Seed": (50, 20, 2),
+    "Corn_seed": (50, 40, 2),
+    "Rubber_seed": (50, 40, 2),
+    "cacao_Seed": (50, 40, 2),
+}
+
+
 def quote(data, cases):
     assert data["trigger"] == "committed_boss_clear" and data["field"] == "RoguelikeField"
-    assert data["item"] == dict(name="Spider_Poison", sources=["base", "dlc_01"], max_stack=99,
-                                reference_price=dict(unit="Money_Copper", amount=36))
+    assert data["sources"] == ["base", "dlc_01"] and data["reference_unit"] == "Money_Copper"
     for k, n in dict(requests_per_run=1, guaranteed_units_from_boss=1, bonus_count=1,
-                     max_count=2, higher_risk_bonus_pp=15).items():
+                     max_count=3, higher_risk_bonus_pp=15).items():
         assert type(data[k]) is int and data[k] == n
-    assert data["max_count"] <= data["item"]["max_stack"]
-    assert type(data["item"]["max_stack"]) is type(data["item"]["reference_price"]["amount"]) is int
-    odds = {}
-    for row in data["count_probabilities_pct"]:
+    assert Counter(m["name"] for m in data["materials"]) == Counter(MATERIALS.keys())
+    for m in data["materials"]:
+        assert set(m) == {"name", "max_stack", "reference_price", "cap"}
+        stats = (m["max_stack"], m["reference_price"], m["cap"])
+        assert all(type(n) is int for n in stats) and stats == MATERIALS[m["name"]]
+        assert m["cap"] <= min(m["max_stack"], data["max_count"])
+    offers = {}
+    for row in data["offers"]:
         assert set(row) == {"tier", "reward_band", "risk", *GOALS} and type(row["tier"]) is int
-        for obj in GOALS:
-            key = row["tier"], row["reward_band"], row["risk"], obj
-            assert key in cases and key not in odds, key
-            assert isinstance(row[obj], list)
-            one, two = row[obj]
-            assert all(type(w) is int and 0 <= w <= 100 for w in (one, two)) and one + two == 100
-            odds[key] = two
-    assert odds.keys() == cases.keys()
-    for (t, band, risk, obj), p in odds.items():
+        t = row["tier"]
+        hunt = "Tomato_Seed" if t < 3 else "Corn_seed" if t < 5 else "Rubber_seed"
+        for obj, name in (("purge", "Spider_Poison"), ("hunt", hunt), ("twisted_chronicle", "cacao_Seed")):
+            key = t, row["reward_band"], row["risk"], obj
+            assert key in cases and key not in offers, key
+            offer = row[obj]
+            assert set(offer) == {"item", "floor", "odds_pct"} and offer["item"] == name
+            floor = offer["floor"]
+            assert type(floor) is int and floor == data["guaranteed_units_from_boss"] + (obj == "purge" and t >= 4)
+            assert floor + data["bonus_count"] <= MATERIALS[name][2]
+            weights = offer["odds_pct"]
+            assert isinstance(weights, list) and len(weights) == 2
+            assert all(type(w) is int and 0 <= w <= 100 for w in weights) and sum(weights) == 100
+            offers[key] = name, floor, weights[1]
+    assert offers.keys() == cases.keys()
+    for (t, band, risk, obj), (name, floor, p) in offers.items():
         if risk == "higher":
-            assert p == odds[t, band, "standard", obj] + data["higher_risk_bonus_pp"]
-    return odds
+            assert (name, floor, p - data["higher_risk_bonus_pp"]) == offers[t, band, "standard", obj]
+    return offers
 
 
 def reject_invalid(data, cases):
@@ -142,52 +162,108 @@ def reject_invalid(data, cases):
             return
         raise AssertionError("Unexpectedly accepted invalid offers")
 
-    reject(max_count=3)
+    reject(max_count=4)
     reject(requests_per_run=2)
     reject(bonus_count=True)
-    reject(item={**data["item"], "max_stack": 1})
-    rows = data["count_probabilities_pct"]
-    reject(count_probabilities_pct=rows[1:])
-    reject(count_probabilities_pct=rows + rows[:1])
-    for change in ({"risk": "invalid"}, {"hunt": [99, 0]}, {"hunt": [-1, 101]}, {"hunt": [99.5, .5]}):
-        reject(count_probabilities_pct=[{**rows[0], **change}, *rows[1:]])
-    print("Rejected invalid caps, counts, coverage, risks and probabilities.")
+    reject(reference_unit="Money_Camp_Money")
+    materials = data["materials"]
+    reject(materials=materials[1:] + [materials[-1]])
+    for change in ({"name": "SilverOre"}, {"max_stack": 1}, {"reference_price": 14}):
+        reject(materials=[{**materials[0], **change}, *materials[1:]])
+    rows = data["offers"]
+    reject(offers=rows[1:])
+    reject(offers=rows + rows[:1])
+    reject(offers=[{**rows[0], "risk": "higher"}, *rows[1:]])
+    for change in ({"item": "tomato_seed"}, {"floor": 2}, {"floor": True}, {"odds_pct": [99, 0]},
+                   {"odds_pct": [-1, 101]}, {"odds_pct": [99.5, .5]}):
+        reject(offers=[{**rows[0], "hunt": {**rows[0]["hunt"], **change}}, *rows[1:]])
+    reject(offers=[*rows[:-1], {**rows[-1], "hunt": rows[-2]["hunt"]}])
+    print("Rejected invalid materials, units, caps, counts, coverage, risks and probabilities.")
 
 
-def economy(data, cases, odds):
-    price = data["item"]["reference_price"]["amount"]
+def economy(data, cases, offers):
     print("Copper reference, low/mean/high per clear and per minute. Shortcut uses minimum pack deaths.")
-    print("Band risk objective bonus(%) | clear | target | 75% time | 125% time | shortcut")
-    best = {}
+    print("Band risk objective material floor bonus(%) | clear | target | 75% time | 125% time | shortcut")
+    means, rates, shortcuts, supply = {}, {}, {}, {}
     doc = (DESIGN / "REWARDS.md").read_text("utf-8")
     for key, times in sorted(cases.items()):
         t, band, risk, obj = key
-        p = odds[key]
-        counts = [data["guaranteed_units_from_boss"] + data["bonus_count"] * (ticket < p)
-                  for ticket in range(100)]
-        assert Counter(counts) == Counter({1: 100 - p, 2: p}) and max(counts) <= data["max_count"]
+        name, floor, p = offers[key]
+        price = MATERIALS[name][1]
+        counts = [floor + data["bonus_count"] * (ticket < p) for ticket in range(100)]
+        assert Counter(counts) == Counter({floor: 100 - p, floor + 1: p})
+        assert 1 <= min(counts) <= max(counts) <= MATERIALS[name][2]
         mean = Fraction(sum(counts), 100)
-        assert mean == 1 + Fraction(p, 100)
+        assert mean == floor + Fraction(p, 100)
         total = times["total"]
         skipped = 12 - max(GOALS[obj][1].values())
         fast = total - Fraction(times["packs"] * skipped, 12)
-        best[key] = mean * 60 / fast
         values = (min(counts) * price, mean * price, max(counts) * price)
+        means[key] = mean * price
+        rates[key] = means[key] * 60 / total
+        supply[key] = mean * 60 / fast
+        shortcuts[key] = supply[key] * price
 
-        def rates(seconds):
+        def triple(seconds):
             return "/".join(f"{float(v * 60 / seconds):.2f}" for v in values)
 
-        print(band, risk, obj, p, *(rates(sec) for sec in (60, total, total * .75, total * 1.25, fast)))
-        if obj == "purge":
-            chances = [odds[t, band, risk, o] for o in GOALS]
-            means = [price * (100 + chance) / 100 for chance in chances]
-            cells = [f"{band} {risk}", *(f"{chance}%" for chance in chances), str(total),
-                     " / ".join(f"{v:g}" for v in means), " / ".join(f"{v*60/total:.2f}" for v in means)]
-            assert "| " + " | ".join(cells) + " |" in doc, cells
-    assert max(best.values()) == Fraction(156, 100)
-    assert best[4, "IV", "higher", "hunt"] == max(best.values())
-    assert odds[1, "I", "standard", "hunt"] == 0 and odds[5, "V", "higher", "purge"] == 100
-    print("21 offers, 2100 tickets. Fastest expected supply at minimum deaths: IV higher Hunt, 1.56/min.")
+        print(band, risk, obj, name, floor, p, *(triple(sec) for sec in (60, total, total * .75, total * 1.25, fast)))
+        if t == 1 or (t == 2 and obj == "hunt") or (t == 5 and risk == "higher"):
+            route = "Twisted" if obj == "twisted_chronicle" else obj.title()
+            title = f"{band} higher {route}" if risk == "higher" else f"{band} {route}"
+            session = f"{float(mean * 10):g} in {float(fast * 10):g} s"
+            per_clear = " / ".join(f"{float(v):g}" for v in values)
+            per_minute = triple(fast).replace("/", " / ")
+            assert f"| {title} | {float(fast):g} | {session} | {per_clear} | {per_minute} |" in doc
+    for (t, band, risk, obj), times in cases.items():
+        if obj != "purge":
+            continue
+        keys = [(t, band, risk, goal) for goal in GOALS]
+        hunt = {"Tomato_Seed": "Tomato", "Corn_seed": "Corn", "Rubber_seed": "Rubber"}[offers[keys[1]][0]]
+        chances = [f"{offers[k][1]} + {offers[k][2]}%" for k in keys]
+        chances[1] = hunt + " " + chances[1]
+        cells = [f"{band} {risk}", *chances, str(times["total"]),
+                 " / ".join(f"{float(means[k]):g}" for k in keys),
+                 " / ".join(f"{float(rates[k]):.2f}" for k in keys)]
+        assert "| " + " | ".join(cells) + " |" in doc, cells
+        fast = [shortcuts[k] for k in keys]
+        assert max(fast) <= min(fast) * Fraction(120, 100)
+    for obj in GOALS:
+        for values in (rates, shortcuts):
+            standard = [values[k] for k in sorted(cases) if k[2:] == ("standard", obj)]
+            assert all(a < b for a, b in zip(standard, standard[1:]))
+    assert max(shortcuts, key=shortcuts.get) == (5, "V", "higher", "twisted_chronicle")
+    assert max(supply, key=supply.get) == (2, "II", "standard", "hunt")
+    assert supply[2, "II", "standard", "hunt"] == Fraction(12, 5)
+    hunt_value = means[5, "V", "higher", "hunt"]
+    assert round(hunt_value * 60 / (55 + 30), 2) == Fraction("40.94")  # One win, one failure
+    assert hunt_value * 60 / (55 - 40 + 5) == 174  # Repeated early boss falls
+    print("21 offers, 2100 tickets. Fastest supply II Hunt 2.40/min. Highest reference V higher Twisted 64.62/min.")
+
+
+def fixtures(data):
+    def receipt(expected, change, *, attributable=False, final_refusal=False):
+        if change == expected and attributable and not final_refusal:
+            return "delivered"
+        if change == 0 and final_refusal:
+            return "denied"
+        return "unknown"
+
+    cases = data["grant_fixtures"]
+    assert len(cases) == 2
+    for count, case in enumerate(cases, 1):
+        assert case == dict(item="Spider_Poison", ticket=46 - count, bonus_pct=45,
+                            count=count, before=7, after=7 + count)
+        assert all(type(v) is int for k, v in case.items() if k != "item")
+        assert count == 1 + (case["ticket"] < case["bonus_pct"])
+        change = case["after"] - case["before"]
+        assert receipt(count, change, attributable=True) == "delivered"
+        assert receipt(count, change) == "unknown"  # Unrelated pickup
+        assert receipt(count, None) == receipt(count, 0) == "unknown"
+        assert receipt(count, 0, final_refusal=True) == "denied"
+    assert receipt(2, 99 - 98, attributable=True) == "unknown"
+    assert receipt(2, 1, final_refusal=True) == "unknown"
+    print("Independent grant fixtures and delivery evidence model passed.")
 
 
 def outcomes(rules):
@@ -257,8 +333,9 @@ if __name__ == "__main__":
     objectives, tiers, pool = map(draft, PENDING)
     data = draft("rewards")
     cases = reachable(objectives, tiers, pool)
-    odds = quote(data, cases)
+    offers = quote(data, cases)
     reject_invalid(data, cases)
-    economy(data, cases, odds)
+    economy(data, cases, offers)
+    fixtures(data)
     outcomes(objectives["shared"])
     check_docs()
