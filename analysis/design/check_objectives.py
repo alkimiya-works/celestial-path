@@ -1,826 +1,695 @@
-"""Read-only checks for the objective draft. No engine, archive or network access."""
-
-from collections import Counter
-from copy import deepcopy
-from hashlib import sha256
-from decimal import Decimal as D, ROUND_DOWN, ROUND_HALF_UP
-from itertools import chain, combinations, product
+"""Validate the ordinary objective draft and replay synthetic evidence, offline."""
+import argparse
 import json
-from pathlib import Path
 import re
+from collections import Counter, defaultdict
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from hashlib import sha256
+from itertools import chain, product
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
-DOC = (DESIGN / "OBJECTIVES.md").read_text("utf-8")
-DATA = json.loads((DESIGN / "data/objectives.json").read_text("utf-8"), parse_float=D)
-SHARED = DATA["shared"]
-RULES = DATA["rules"]
-TIMING = DATA["timing"]
-ALTERNATES = DATA["alternates"]
-DRAW = DATA["elite_draw"]
-ROWS = DATA["encounters"] | ALTERNATES["encounters"]
-TERMINAL = SHARED["terminal"]
-STOPS = SHARED["stop_before_progress"]
-HUNDREDTH = D("0.01")
-
-# Current display text and the original v3 hash inputs at 4c5abd7. Never render
-# the second column. These seven strings participate in the seed for every route.
-HUD_TEXT = {
-    "setup": ("Opening Starpath", "Entering the chronicle"),
-    "abort": ("Run abandoned", "Chronicle abandoned"),
-    "player_death": ("You fell", "Attempt ended • You fell"),
-    "run_failed": ("Run failed", "Chronicle failed"),
-}
-GROUP_TEXT = {
-    ("formation", "turnleaf"): ("Inward arrow • Rear to point", "Fold • Rear to point"),
-    ("effect", "fleet_script"): ("Rush • Two chevrons • Closing fast", "Two strokes • Closing fast"),
-    ("effect", "chorus"): ("Chorus • Linked rings • Stronger hits together", "Joined rings • Linked hits"),
+FIXTURE = Path(__file__).parent / "fixtures/pr28/progression.json"
+BUILDS = ("Crowd", "Focus", "Guard", "Hybrid")
+EXPECTED = {
+    # Planned primaries, minimum designated deaths, maximum withdrawals, pacts.
+    ("purge", "normal"): (238, 238, 0, 0),
+    ("hunt", "normal"): (300, 238, 62, 0),
+    ("twisted_chronicle", "normal"): (300, 238, 62, 12),
+    ("purge", "crossroads"): (260, 260, 0, 0),
+    ("hunt", "dispatch"): (300, 262, 38, 0),
+    ("twisted_chronicle", "broken_ranks"): (300, 260, 40, 8),
 }
 
 
-def route_inputs(data):
-    """Validate the new display before restoring only the seven historical hash values."""
-    payload = {k: data[k] for k in ("schema_version", "example_field", "actors", "admission",
-                                     "elite_draw", "shared", "rules", "chapters")}
-    payload["shared"] = deepcopy(payload["shared"])
-    payload["elite_draw"] = deepcopy(payload["elite_draw"])
-    hud = payload["shared"]["hud"]
-    for key, (display, original) in HUD_TEXT.items():
-        if hud.get(key) != display:
-            raise ValueError(f"Unexpected HUD text for {key}")
-        hud[key] = original
-    for (mode, mark), (display, original) in GROUP_TEXT.items():
-        group = payload["elite_draw"][mode][mark]
-        if group.get("tell") != display:
-            raise ValueError(f"Unexpected group cue for {mark}")
-        group["tell"] = original
-    return payload
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
 
-def check_display():
-    assert [o["title"] for o in DATA["objectives"]] == ["Purge", "Hunt", "Twisted Alliance"]
-    alliance = DATA["objectives"][2]
-    assert alliance["preview"] == ("Clear the bandit groups. Break each pact by defeating all Hernand "
-                                    "soldiers or all raiders. The survivors withdraw.")
-    assert alliance["preview"] in DOC
-    assert DRAW["revision"] == "ink.1" and DRAW["fixture_seed"] == 17
-    assert SHARED["hud"]["clear"] == "Rift sealed"
-    assert all(display in DOC for display, _ in (*HUD_TEXT.values(), *GROUP_TEXT.values()))
-    overview = (DESIGN / "OVERVIEW.md").read_text("utf-8")
-    for label in ("Starpath preview", "Open Starpath", "Rift sealed"):
-        assert f"**{label}**" in overview and f"**{label}**" in DOC
-    assert "Hernand · IV · Twisted Alliance" in overview and "**Enter the rift**" in DOC
-    # A stale label must fail even though its bytes match the old hash input.
-    for key, (_, original) in HUD_TEXT.items():
-        stale = deepcopy(DATA)
-        stale["shared"]["hud"][key] = original
-        expect_stale_rejection(stale)
-    for (mode, mark), (_, original) in GROUP_TEXT.items():
-        stale = deepcopy(DATA)
-        stale["elite_draw"][mode][mark]["tell"] = original
-        expect_stale_rejection(stale)
-
-
-def expect_stale_rejection(stale):
-    try:
-        route_inputs(stale)
-    except ValueError:
-        return
-    raise AssertionError("Accepted stale display text")
-
-
-def rounded(seconds):
-    return seconds.quantize(HUNDREDTH, rounding=ROUND_HALF_UP)
-
-
-def check_contract():
-    assert DATA["schema_version"] == 3 and DATA["status"] == "hold_for_live_verification"
-    gates = DATA["admission"]
-    assert gates["minimum_scale"] == [50, 100] and gates["preferred_faced"] == [100, 300]
-    assert gates["minimum_active_s"] == 300 and gates["tiers"] == ["I", "II", "III", "IV", "V"]
-    assert "sustained_capacity" in gates["live_gates"] and "safe_return" in gates["live_gates"]
-    assert SHARED["setup"]["active_encounters"] == 1
-    assert SHARED["setup"]["primary_limit_per_encounter"] == 12
-    assert SHARED["setup"]["spawn_interval_ms"] == [150, 250]
-    contact = SHARED["contacts"]
-    assert contact["count_once"] == "first_live_exchange_with_bound_primary"
-    assert contact["actual_faced"] is None and contact["actual_active_s"] is None
-    assert SHARED["credit"]["identity"] == ["run", "attempt", "encounter", "pack", "slot", "spawn_instance"]
-    assert not SHARED["credit"]["killer_required"]
-    assert SHARED["credit"]["player_kills"] == "confirmed_player_source_only"
-    assert STOPS == ["abort", "player_death", "timeout", "boundary_failure", "interruption"]
-    assert "boss" not in SHARED and TERMINAL["kind"] == "ordinary"
-    assert TERMINAL["boss_count"] == TERMINAL["boss_requests"] == 0
-    assert TERMINAL["settlements_per_clear"] == TERMINAL["reward_requests_per_cleared_run"] == 1
-    assert TERMINAL["reward_requests_otherwise"] == 0 and TERMINAL["settlement_identity"] == ["kind", "run"]
-    assert TERMINAL["clear"] == "last_objective_and_confirmed_departures"
-    assert set(TERMINAL["requires"]) == {"all_encounters_resolved", "no_outstanding_requests",
-                                        "owned_dependents_accounted_for"}
-    assert DRAW["status"] == "withheld" and DRAW["live_allowlist"] == []
-    assert DRAW["groups_per_chapter"] == [1, 1, 2, 2] and DRAW["members_per_group"] == 4
-    assert DRAW["elite_time_credit_s"] == DRAW["elite_reward_requests"] == 0
-    assert all(effect["support"] == "unknown" for effect in DRAW["effect"].values())
-    assert all(obj["variant"] == "normal" for obj in DATA["objectives"])
-    rows = json.loads((ROOT / "data/2.06.1/poc2_keys.json").read_text("utf-8"))["resolved"]
-    names = {r["name"] for r in rows if r["table"] == "characterinfo" and len(r["archives"]) == 2}
-    assert len(DATA["actors"]) == len(names) == 7 and set(DATA["actors"].values()) == names
-    for alias, cue in zip(("axe", "mace", "bola", "dagger", "sword", "spear", "shield"),
-                          ("OneHandAxe", "OneHandMace", "OneHandBola", "OneHandDagger",
-                           "OneHandSword", "TwoHandSpear", "SwordShield"), strict=True):
-        assert "_" + cue + "_" in DATA["actors"][alias]
-    assert RULES["sweep"]["withdraw"] == "none"
-    assert RULES["pursuit"]["withdraw"] == "same_pack_escorts_on_leader_death"
-    assert RULES["pact"]["withdraw"] == "living_remainder_on_goal"
-    assert DATA["controls"] == {"purge": "ring", "hunt": "court", "twisted_chronicle": "oath"}
-    assert [o["id"] for o in DATA["objectives"]] == ["purge", "hunt", "twisted_chronicle"]
-    assert [o["id"] for o in ALTERNATES["routes"]] == [o["id"] for o in DATA["objectives"]]
-    assert [o["variant"] for o in ALTERNATES["routes"]] == ["crossroads", "dispatch", "broken_ranks"]
-    assert DATA["encounters"].keys().isdisjoint(ALTERNATES["encounters"])
-    assert DATA["chapters"] == ["Opening", "Pressure", "Turn", "Final approach"]
-    assert RULES["sweep"]["hud"].format(bandit=5, bandits_here=8, down=5, goal=238) in DOC
-    assert RULES["pursuit"]["hud"].format(
-        leader=1, leaders_here=2, courier=2, couriers_here=3, down=3, goal=238) in DOC
-    assert RULES["pact"]["hud"].format(soldier=3, raider=3, side=6, broken=0, pacts=12) in DOC
-
-
-def digest(payload):
-    return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
-                             ensure_ascii=False).encode()).hexdigest()
-
-
-def route_hash(obj):
-    # Integers, strings and booleans only (plus null measurements). No derived output.
-    payload = route_inputs(DATA)
-    payload.update({k: obj[k] for k in ("id", "variant", "schedule")})
-    payload["recipes"] = {name: ROWS[name] for name in chain.from_iterable(obj["schedule"])}
-    return digest(payload)
-
-
-def options(obj):
-    """Ordered legal chapter choices. Coordinates start at one on the card."""
-    offset = 0
-    final = sum(map(len, obj["schedule"]))
-    for chapter, quota in zip(obj["schedule"], DRAW["groups_per_chapter"], strict=True):
-        candidates = []
-        for position, recipe in enumerate(chapter, 1):
-            fight = offset + position
-            if position == 1 or fight == final:
-                continue
-            row = ROWS[recipe]
-            for group, pack in enumerate(row["packs"], 1):
-                if len(pack) != 4 or pack[0] == pack[2] or pack[1] == pack[2] == pack[3]:
-                    continue
-                if row["rule"] == "pursuit" and not set(pack) & {"axe", "mace"}:
-                    continue
-                candidates.append((fight, group, row["rule"]))
-        need_pact = DRAW["twisted_pacts_per_chapter"] if obj["id"] == "twisted_chronicle" else 0
-        legal = [choice for choice in combinations(candidates, quota)
-                 if all(b[0] - a[0] > DRAW["unmarked_fights_between"] for a, b in zip(choice, choice[1:]))
-                 and sum(kind == "pact" for _, _, kind in choice) == need_pact]
-        if not legal:
-            raise ValueError("No legal chapter draw")
-        yield legal
-        offset += len(chapter)
-
-
-def draw(route_id, choices, seed, mode):
-    """Three two-mark bags. Keep group selection paired across comparison modes."""
-    if type(seed) is not int or not 0 <= seed < 2**32 or mode not in DRAW["modes"]:
-        raise ValueError("Invalid draw")
-
-    def pick(domain, index, size):
-        return int(digest([route_id, seed, domain, index]), 16) % size
-
-    slots = []
-    for index, legal in enumerate(choices, 1):
-        slots.extend(legal[pick("groups", index, len(legal))])
-    names = DRAW["modes"][mode]
-    result = []
-    for i, (fight, group, _) in enumerate(slots):
-        name = names[pick("bag", i // 2 + 1, 2) ^ (i % 2)]
-        result.append([fight, group, name])
+def unique(pairs):
+    result = dict(pairs)
+    require(len(result) == len(pairs), "duplicate JSON field")
     return result
 
 
-def resolve(obj, marks, mode):
-    """Apply only the formation controls. The effect arm leaves every slot intact."""
-    rows = [deepcopy(ROWS[k]) for k in chain.from_iterable(obj["schedule"])]
-    for fight, group, name in marks:
-        assert name in DRAW["modes"][mode]
-        pack = rows[fight - 1]["packs"][group - 1]
-        if mode == "formation":
-            a, *others = [n - 1 for n in DRAW[mode][name]["swap"]]
-            b = next(i for i in others if pack[i] != pack[a])
-            pack[a], pack[b] = pack[b], pack[a]
-    return rows
+def load(path):
+    return json.loads(path.read_text("utf-8"), object_pairs_hook=unique,
+                      parse_constant=lambda value: require(False, f"invalid number {value}"))
 
 
-def card(obj, seed, mode):
-    revision = route_hash(obj)
-    marks = draw(revision, options(obj), seed, mode)
-    return {"route": revision, "seed": seed, "kind": "ordinary", "mode": mode,
-            "marks": marks, "resolved": digest(resolve(obj, marks, mode))}
+def digest(value):
+    text = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(text.encode("utf-8")).hexdigest()
 
 
-def eligible(obj, saved, supported, combinations_allowed):
-    # Synthetic host approvals for this layout and offer. One valid mark cannot admit the set.
-    if not isinstance(saved, dict) or saved.get("kind") != "ordinary":
-        return False
-    try:
-        current = card(obj, saved["seed"], saved["mode"])
-    except (KeyError, TypeError, ValueError):
-        return False
-    return (digest(saved) == digest(current) and digest(current) in combinations_allowed
-            and all(tuple(mark) in supported for mark in current["marks"]))
+def growth(directory):
+    """Compare allocations, page identity and measurement status only."""
+    source = directory / "progression.json"
+    actual = source.exists() or source.is_symlink()
+    data = load(source if actual else FIXTURE)
+    require(type(data["schema_version"]) is int and data["schema_version"] == 2
+            and data["status"] == "offline_hypotheses_only" and data["live_allowlist"] == []
+            and data["targets"] == {"active_s": 300, "engaged": [100, 300]}
+            and data["measured_active_s"] is data["measured_engaged"] is None
+            and data["skills_tabs"] == ["Kliff", "Damiane", "Oongka", "Constellation"],
+            "incompatible progression draft")
+    expected = {
+        "Crowd": "cadence echo spread.stagger pair precision economy",
+        "Focus": "precision fourth memory.evade certainty economy reply",
+        "Guard": "economy reply poise.stamina vigil precision fourth",
+        "Hybrid": "cadence echo spread.stamina precision fourth resonance",
+    }
+    require(data["builds"] == {k: v.split() for k, v in expected.items()}, "stale comparison builds")
+    return "checkout progression.json" if actual else "FIXTURE pr28/progression.json"
 
 
-def check_draw(obj):
-    plan = obj["plan"]
-    revision = route_hash(obj)
-    choices = list(options(obj))
-    assert revision == plan["route_sha256"]
-    changed = deepcopy(obj)
-    changed["schedule"][0].reverse()
-    assert plan["marked_packs"] == 6 and plan["marked_primaries"] == 24
-    assert sum(len(ROWS[k]["packs"]) for k in chain.from_iterable(obj["schedule"])) == plan["pack_count"]
-    for mode in DRAW["modes"]:
-        seen = set()
-        for seed in range(128):
-            marks = draw(revision, choices, seed, mode)
-            seen.add(digest(marks))
-            assert len(marks) == 6
-            assert all(b[0] - a[0] >= 2 for a, b in zip(marks, marks[1:]))
-            assert 1 < marks[0][0] and marks[-1][0] < plan["encounters"]
-            assert Counter(m[2] for m in marks) == dict.fromkeys(DRAW["modes"][mode], 3)
-            if mode == "effect":
-                assert [m[:2] for m in marks] == [m[:2] for m in draw(revision, choices, seed, "formation")]
-        assert len(seen) > 1
-        saved = json.loads(json.dumps(card(obj, DRAW["fixture_seed"], mode)))
-        support = {tuple(m) for m in saved["marks"]}
-        allowed = {digest(saved)}
-        assert eligible(obj, saved, support, allowed)
-        assert not eligible(changed, saved, support, allowed)
-        assert not eligible(obj, saved, support, DRAW["live_allowlist"])
-        assert not eligible(obj, saved, support - {tuple(saved["marks"][0])}, allowed)
-        for key in saved:
-            stale = deepcopy(saved)
-            stale.pop(key)
-            assert not eligible(obj, stale, support, allowed)
-        for change in ({"kind": "boss"}, {"mode": []}, {"mode": "hp"}, {"seed": -1}, {"route": "v2"},
-                       {"marks": saved["marks"][::-1]}, {"resolved": "old layout"}):
-            assert not eligible(obj, saved | change, support, allowed)
-        if mode == "effect":
-            assert saved["marks"] == plan["fixture_draw"]
-            if obj["variant"] == "normal":
-                fight, pack, _ = saved["marks"][0]
-                assert f"{obj['title']}, fight {fight}, group {pack}." in DOC
-        rows = resolve(obj, saved["marks"], mode)
-        for i, (key, row) in enumerate(zip(chain.from_iterable(obj["schedule"]), rows, strict=True), 1):
-            for j, (before, after) in enumerate(zip(ROWS[key]["packs"], row["packs"], strict=True), 1):
-                assert sorted(before) == sorted(after)
-                assert (before != after) == (mode == "formation" and any(
-                    (f, p) == (i, j) for f, p, _ in saved["marks"]))
-        yield [Encounter(row) for row in rows], saved["marks"]
+def routes(data):
+    return data["objectives"] + data["alternates"]["routes"]
 
 
-class Encounter:
-    def __init__(self, row):
-        self.kind = row["rule"]
-        self.rule = RULES[self.kind]
-        roles = self.rule["roles"]
-        packs = row["packs"]
-        assert len(packs) in (2, 3) and len({len(p) for p in packs}) == 1
-        assert len(packs[0]) in (3, 4)
-        self.roster = {}
-        for i, pack in enumerate(packs):
-            for j, alias in enumerate(pack):
-                matches = [r for r, aliases in roles.items() if alias in aliases]
-                assert alias in DATA["actors"] and len(matches) == 1, (self.kind, alias, matches)
-                self.roster[i, j] = matches[0]
-            if self.kind == "pursuit":
-                assert pack.count("dagger") == 1 or set(pack) == {"bola"}
-                assert roles == {"leader": ["dagger"], "courier": ["bola"], "escort": ["axe", "mace"]}
-            elif self.kind == "pact":
-                assert roles == {"soldier": ["sword", "spear", "shield"], "raider": ["axe", "mace", "bola"]}
-                assert sum(a in roles["soldier"] for a in pack) == len(pack) / 2
-            else:
-                assert roles == {"bandit": ["axe", "mace", "bola"]}
-        self.counts = Counter(self.roster.values())
-        assert self.rule["hostility"] == ("twisted" if self.kind == "pact" else "standard")
-        self.goals = {r: self.counts[r] for r in self.rule["targets"] if self.counts[r]}
-        assert set(self.goals) == set(self.counts) - {"escort"}
-
-    def met(self, dead):
-        totals = Counter(self.roster[x] for x in dead)
-        return {"all": all, "any": any}[self.rule["match"]](totals[r] == n for r, n in self.goals.items())
-
-    def withdrawals(self, dead):
-        if self.kind == "pact" and self.met(dead):
-            return self.roster.keys() - dead
-        leaders = {p for p, j in dead if self.roster[p, j] == "leader"}
-        return {x for x, role in self.roster.items() if role == "escort" and x[0] in leaders} - dead
-
-    def check_paths(self):
-        # Every subset is a possible same-update death batch. Cross-check by surviving roles.
-        self.finish_sizes = set()
-        for size in range(len(self.roster) + 1):
-            for batch in combinations(self.roster, size):
-                dead = set(batch)
-                living = self.roster.keys() - dead
-                left = {self.roster[x] for x in living}
-                expected = len(left) < 2 if self.kind == "pact" else left <= {"escort"}
-                assert self.met(dead) == expected
-                retired = self.withdrawals(dead)
-                assert retired <= living
-                if expected:
-                    assert retired == living
-                    self.finish_sizes.add(size)
-                else:
-                    assert retired != living
-                    assert all(self.roster[x] == "escort" for x in retired)
-        return 2 ** len(self.roster)
+def route_hash(data, route):
+    # Hash the actual player text and rules. No substitutions or derived plan fields.
+    payload = {k: v for k, v in data.items() if k not in ("objectives", "alternates")}
+    names = set(chain.from_iterable(chain.from_iterable(route["schedule"])))
+    payload["groups"] = {name: data["groups"][name] for name in names}
+    payload.update({k: route[k] for k in ("id", "variant", "title", "preview", "schedule")})
+    return digest(payload)
 
 
-def active_seconds(total, minimum, mixed, chapters):
-    """Project disjoint pack combat and purposeful movement. No setup or stall credit."""
-    control = TIMING["control"]
-    assert control["primaries"] == 12
-    rates = []
-    for kind in ("standard", "mixed"):
-        c = control[kind]
-        rate = (c["pack_s"] - c["binding_s"]) / control["primaries"]
-        rates.append(rate.quantize(HUNDREDTH, rounding=ROUND_DOWN))
-        assert f'| {c["pack_s"]} s | {c["binding_s"]} s | {c["boss_s"]} s | {c["elapsed_s"]} s |' in DOC
-    assert rates == [D("1.95"), D("2.10")]
-    out = {}
-    for case in ("fast", "typical", "slow"):
-        model = TIMING[case]
-        deaths = minimum + (total - minimum) * model["optional_death_fraction"]
-        assert deaths == int(deaths)
-        mixed_deaths = deaths - (total - mixed) if mixed else 0
-        rate = min(rates) if case == "fast" else rates[1]
-        fight = ((deaths - mixed_deaths) * rates[0] + mixed_deaths * rate) * model["pack_time_factor"]
-        move = (chapters - 1) * model["move_per_chapter_change_s"]
-        assert "boss_s" not in model
-        out[case] = rounded(fight + move)
-    stress = TIMING["stress"]
-    assert stress == {"shortcut": D("0.70"), "burst": D("0.65"),
-                      "extreme": D("0.60"), "further_growth_factor": D("0.95")}
-    for key in ("shortcut", "burst", "extreme"):
-        out[key] = minimum * min(rates) * stress[key]
-    test = ALTERNATES["stress"]
-    assert test == {"pack_time_case": "extreme", "pre_contact_deaths": 2, "move_per_chapter_change_s": 0}
-    engaged = minimum - test["pre_contact_deaths"]
-    floor = DATA["admission"]["minimum_active_s"]
-    cost = min(rates) * stress["burst"]
-    out["early_fall"] = engaged * cost
-    per_exchange = min(rates) * stress["extreme"]
-    assert 256 * per_exchange < floor <= 257 * per_exchange
-    out["combined"] = engaged * per_exchange
-    out["four_early"] = (engaged - 2) * per_exchange
-    out["growth"] = out["combined"] * stress["further_growth_factor"]
-    assert out["growth"] < floor
-    return out
+def resolve(data, route, marks=(), mode="effect"):
+    """Preserve ordered pack, group and slot membership, including a partial last pack."""
+    selected = {(p, g): mark for p, g, mark in marks}
+    packs = []
+    for chapter, rows in enumerate(route["schedule"], 1):
+        for row in rows:
+            p = len(packs) + 1
+            groups = []
+            for g, name in enumerate(row, 1):
+                recipe = data["groups"][name]
+                rule = recipe["rule"]
+                aliases = recipe["members"].copy()
+                mark = selected.get((p, g))
+                if mark and mode == "formation":
+                    a, b = data["elite_draw"][mode][mark]["swap"]
+                    aliases[a-1], aliases[b-1] = aliases[b-1], aliases[a-1]
+                roles = data["rules"][rule]["roles"]
+                members = []
+                for alias in aliases:
+                    (role,) = [key for key, values in roles.items() if alias in values]
+                    members.append({"actor": data["actors"][alias], "role": role})
+                groups.append(dict(name=name, rule=rule, mark=mark, members=members))
+            packs.append(dict(chapter=chapter, direction=(p-1) % data["shared"]["setup"]["ring"], groups=groups))
+    return packs
 
 
-def check_route(obj, recipes):
-    name, chapters, plan = obj["id"], obj["schedule"], obj["plan"]
-    assert len(chapters) == len(DATA["chapters"]) and all(chapters)
-    assert obj["title"] in DOC and name in DATA["controls"]
-    route = [recipes[key] for key in chain.from_iterable(chapters)]
-    expected = {"purge": {"sweep"}, "hunt": {"pursuit"}, "twisted_chronicle": {"sweep", "pact"}}
-    assert {r.kind for r in route} == expected[name]
-    assert all(a is not b for a, b in zip(route, route[1:]))
-    counts = sum((r.counts for r in route), Counter())
-    total = counts.total()
-    assert counts == plan["role_counts"] and total == plan["planned_primaries"]
-    assert len(route) == plan["encounters"]
-    # Compose all local finishes. No choice changes a later roster.
-    sizes = {0}
-    for r in route:
-        sizes = {a + b for a in sizes for b in r.finish_sizes}
-    minimum = min(sizes)
-    assert sizes == set(range(minimum, total + 1))
-    assert minimum == plan["minimum_target_deaths"] and total - minimum == plan["max_withdrawals"]
-    assert plan["projected_faced"] == {"fast": minimum, "typical": (minimum + total) // 2}
-    lo, hi = DATA["admission"]["preferred_faced"]
-    assert lo <= minimum <= total <= hi  # Planning screen only. Live contacts are separate.
-    pacts = [r for r in route if r.kind == "pact"]
-    assert len(pacts) == plan["pacts"]
-    for choices in product(("soldier", "raider"), repeat=len(pacts)):
-        assert counts["bandit"] + counts["leader"] + counts["courier"] + sum(
-            r.counts[c] for r, c in zip(pacts, choices, strict=True)) == minimum
-    chapter_totals = []
-    if obj["variant"] == "normal":
-        section = DOC.split("## " + obj["title"] + "\n")[1].split("\n## ")[0]
-    for label, chapter in zip(DATA["chapters"], chapters, strict=True):
-        fights = [recipes[key] for key in chapter]
-        n = sum(len(r.roster) for r in fights)
-        k = sum(min(r.finish_sizes) for r in fights)
-        chapter_totals.append(f"{n} / {k}")
-        if obj["variant"] == "normal":
-            assert f"| {label} | {n} / {k} |" in section
-        elif pacts:
-            assert sum(r.kind == "pact" for r in fights) == 2
-    times = active_seconds(total, minimum, counts["soldier"] + counts["raider"], len(chapters))
-    assert (times["fast"], times["typical"]) == (plan["fast_active_s"], plan["typical_active_s"])
-    summary = f"| {len(route)} | {total} | {minimum} | {total - minimum} | {times['fast']} | {times['typical']} |"
-    assert times["slow"] == plan["slow_active_s"] and plan["stress_faced"] == minimum - 2
-    assert rounded(times["growth"]) == plan["growth_stress_s"]
-    assert rounded(times["combined"]) == plan["combined_stress_s"]
-    assert (f"| {obj['title']} | {minimum} / {plan['projected_faced']['typical']} | {minimum - 2} | "
-            f"{rounded(times['combined'])} | {rounded(times['growth'])} | {times['slow']} |") in DOC
-    if obj["variant"] != "normal":
-        name = obj["variant"]
-        assert f"| {obj['title']} {summary}" in DOC
-        assert "| " + " | ".join([obj["title"], *chapter_totals]) + " |" in DOC
-        assert times["combined"] >= DATA["admission"]["minimum_active_s"]
-        if name == "dispatch":
-            assert sum(bool(r.counts["escort"]) for r in route) == 25
-            assert RULES["pursuit"]["hud"].format(
-                leader=1, leaders_here=2, courier=2, couriers_here=3, down=3, goal=minimum) in DOC
-        else:
-            assert times["four_early"] == D("299.52") < DATA["admission"]["minimum_active_s"]
-            assert f"{rounded(times['four_early'])} seconds" in DOC
-    else:
-        assert summary in DOC
-        assert (times["early_fall"], times["extreme"], times["combined"]) == (
-            D("299.13"), D("278.46"), D("276.12"))
-    if pacts:
-        print(f"{2 ** len(pacts)} ways to choose a side across {len(pacts)} pacts")
-    print(obj["title"], "fights/primaries/minimum/withdrawals", len(route), total, minimum, total - minimum,
-          "active seconds", {k: str(rounded(v)) for k, v in times.items()})
-    return route, times
+def choices(data, packs):
+    """Choose distinct full interior packs per chapter, then one legible group per pack."""
+    by_chapter = defaultdict(list)
+    for p, pack in enumerate(packs, 1):
+        if p in (1, len(packs)):
+            continue
+        eligible = []
+        pact = any(group["rule"] == "pact" for group in pack["groups"])
+        for g, group in enumerate(pack["groups"], 1):
+            if pact and group["rule"] != "pact":
+                continue
+            members = group["members"]
+            if group["rule"] == "pursuit" and not any(m["role"] == "escort" for m in members):
+                continue
+            if len(members) == 4 and all(members[a-1] != members[b-1]
+                                         for a, b in (f["swap"] for f in data["elite_draw"]["formation"].values())):
+                eligible.append(g)
+        if eligible:
+            by_chapter[pack["chapter"]].append((p, eligible))
+    return by_chapter
+
+
+def draw(data, revision, options, seed, mode):
+    spec = data["elite_draw"]
+    require(type(seed) is int and 0 <= seed < 2**32 and mode in spec["modes"], "bad draw input")
+
+    def index(label, n, count):
+        return int(digest([revision, seed, label, n]), 16) % count
+
+    picked = []
+    for chapter, quota in enumerate(spec["groups_per_chapter"], 1):
+        pool = options[chapter].copy()
+        require(len(pool) >= quota, "no eligible draw")
+        for _ in range(quota):
+            p, groups = pool.pop(index("pack", len(picked)+1, len(pool)))
+            picked.append((p, groups[index("group", p, len(groups))]))
+    marks = []
+    for i, (p, g) in enumerate(sorted(picked)):
+        effect = index("bag", i//2+1, 2) ^ (i % 2)
+        marks.append([p, g, spec["modes"][mode][effect]])
+    return marks
+
+
+def derive(data, route):
+    packs = resolve(data, route)
+    spec = data["shared"]["setup"]
+    sizes, counts, pacts, spared = [], Counter(), 0, 0
+    allowed = {"purge": {"sweep"}, "hunt": {"pursuit"}, "twisted_chronicle": {"sweep", "pact"}}
+    for pack in packs:
+        local = Counter()
+        for group in pack["groups"]:
+            require(group["rule"] in allowed[route["id"]], "foreign group")
+            roles = Counter(m["role"] for m in group["members"])
+            if roles["escort"]:
+                require(roles["leader"] == 1, "unowned escort")
+            if route["id"] == "twisted_chronicle" and roles["bandit"]:
+                require(all(m["actor"] != data["actors"]["bola"] for m in group["members"]),
+                        "ambiguous raider cue")
+            local.update(roles)
+        if local["soldier"] or local["raider"]:
+            require(local["soldier"] == local["raider"] in (4, 6), "unbalanced pact")
+            pacts += 1
+        sizes.append(local.total())
+        spared += local["escort"] + local["soldier"]
+        counts.update(local)
+    total = sum(sizes)
+    key = route["id"], route["variant"]
+    require((total, total-spared, spared, pacts) == EXPECTED[key], f"bad role totals {key}")
+    require(sizes == [min(spec["wave_size"], total-i) for i in range(0, total, spec["wave_size"])],
+            "bad pack partition")
+    revision = route_hash(data, route)
+    marks = draw(data, revision, choices(data, packs), data["elite_draw"]["fixture_seed"], "effect")
+    return dict(pack_count=len(packs), pack_sizes=sizes, group_count=sum(len(p["groups"]) for p in packs),
+                planned_primaries=total, minimum_target_deaths=total-spared, max_withdrawals=spared,
+                role_counts=dict(sorted(counts.items())), pacts=pacts, marked_groups=len(marks),
+                marked_primaries=len(marks)*4, route_sha256=revision, fixture_draw=marks,
+                resolved_sha256=digest(resolve(data, route, marks)))
+
+
+def gate(spec, size, alive, room, gap_ms, fps):
+    if room < spec["tracks_per_primary"] * size + spec["track_reserve"]:
+        return "no_room"
+    if gap_ms < spec["wave_gap_ms"]:
+        return "gap"
+    if alive > spec["next_wave_at"]:
+        return "alive"
+    if alive and 0 < fps < spec["min_fps"]:
+        return "fps"
+    return "go"
+
+
+@dataclass(frozen=True)
+class Key:
+    run: str
+    pack: int
+    group: int
+    slot: int
+    generation: int
 
 
 class Replay:
-    """Offline control. The player_death stop represents exhausted aid or failed recovery."""
+    """One synthetic run. Event batches carry proven identities, never inferred contacts."""
 
-    def __init__(self, route, marks=(), ledger=None, attempt=1):
-        self.route = route
-        self.marks = {fight - 1: (pack - 1, name) for fight, pack, name in marks}
-        self.identity = (TERMINAL["kind"], "run")
-        self.ledger = set() if ledger is None else ledger
-        self.attempt = attempt
-        self.index = self.clears = self.reward_requests = self.kills = 0
-        self.boss_requests = TERMINAL["boss_requests"]
-        self.faced = set()
-        self.stop = None
-        self.state = {}
-        self.dependents = set()
-        self.start()
+    def __init__(self, data, packs, run="test", aid=1):
+        self.shared = data["shared"]
+        self.spec = self.shared["setup"]
+        self.packs, self.role, self.designated = [], {}, set()
+        for p, pack in enumerate(packs, 1):
+            keys = []
+            for g, group in enumerate(pack["groups"], 1):
+                for s, member in enumerate(group["members"], 1):
+                    key = Key(run, p, g, s, len(self.role)+1)
+                    self.role[key] = member["role"]
+                    if member["role"] in data["rules"][group["rule"]]["targets"]:
+                        self.designated.add(key)
+                    keys.append(key)
+            self.packs.append(keys)
+        self.state, self.buffer = {}, {}
+        self.kills, self.broken, self.children = set(), set(), set()
+        self.aid, self.recovery, self.falls = aid, None, set()
+        self.result, self.fault = None, None
+        self.opened = self.peak = 0
+        self.seals = set()
+        self.settlement = (self.shared["terminal"]["kind"], run)
 
-    def start(self, safe=True):
-        if self.stop or self.identity in self.ledger or not safe or self.state:
+    def count(self, state):
+        return list(self.state.values()).count(state)
+
+    def progress(self):
+        # Pact counters remain local to each pack even when two pacts overlap.
+        return Counter((k.pack, self.role[k]) for k in self.designated if self.state.get(k) == "dead")
+
+    def start(self, gap_ms=2000, fps=0, room=None):
+        if self.result or self.fault or self.recovery or self.opened == len(self.packs) or self.count("requested"):
+            return []
+        keys = self.packs[self.opened]
+        alive = self.count("live") + self.count("pending")
+        if room is None:
+            room = self.spec["track_max"] - self.spec["tracks_per_primary"] * len(self.state)
+        reason = gate(self.spec, len(keys), alive, room, gap_ms if self.opened else self.spec["wave_gap_ms"], fps)
+        if reason == "no_room":
+            self.fault = reason
+        if reason != "go":
+            return []
+        # Reserve a sequence of requests. Bind separately, possibly out of order.
+        self.opened += 1
+        self.state.update(dict.fromkeys(keys, "requested"))
+        return keys
+
+    def bind(self, keys):
+        ready = []
+        for key in keys:
+            if self.state.get(key) == "requested" and not self.result and not self.fault:
+                self.state[key] = "live"
+                if key in self.buffer:
+                    ready.append((key, self.buffer.pop(key)))
+        self.peak = max(self.peak, self.count("live") + self.count("pending"))
+        self.frame(ready)
+
+    def retire(self, keys):
+        if any(self.state[k] == "requested" for k in keys):
             return
-        self.state = dict.fromkeys(self.route[self.index].roster, "pending")
-        self.revealed = self.index not in self.marks
-
-    def reveal(self, index, mark):
-        if self.state and index == self.index and self.marks.get(index) == mark:
-            self.revealed = True
-
-    def marked(self):
-        if self.stop or self.index not in self.marks or not self.revealed:
-            return set()
-        pack, _ = self.marks[self.index]
-        return {slot for slot, state in self.state.items() if slot[0] == pack and state == "live"}
-
-    def lit(self, positions, player):
-        """Which marks would light in a synthetic XZ snapshot? No stat changes."""
-        members = self.marked()
-        if not members:
-            return set()
-        _, name = self.marks[self.index]
-        if name not in DRAW["effect"]:
-            return set()
-        rule = DRAW["effect"][name]
-
-        def within(a, b, radius):
-            return sum((x - y) ** 2 for x, y in zip(a, b, strict=True)) <= radius ** 2
-
-        if name == "fleet_script":
-            return {a for a in members if not within(positions[a], player, rule["range_over_m"])}
-        assert name == "chorus"
-        return {a for a in members if any(
-            b != a and within(positions[a], positions[b], rule["ally_within_m"]) for b in members)}
-
-    def event(self, slot, signal):
-        return (("run", self.attempt, self.index, *slot, "spawn"), signal)
-
-    def batch(self, *events):
-        if self.stop or self.identity in self.ledger:
-            return
-        self.stop = next((s for s in STOPS if s in events), None)
-        if self.stop:
-            return
-        for e in events:
-            if isinstance(e, str):
+        leaders = {k.group for k in keys if self.role[k] == "leader" and self.state[k] == "dead"}
+        sides = [[k for k in keys if self.role[k] == role] for role in ("soldier", "raider")]
+        broken = any(side and all(self.state[k] == "dead" for k in side) for side in sides)
+        if broken:
+            self.broken.add(keys[0].pack)
+        for k in keys:
+            if self.state[k] != "live":
                 continue
-            key, signal = e
-            slot = key[3:5]
-            if key != self.event(slot, signal)[0] or slot not in self.state:
-                continue
-            state = self.state[slot]
-            if state == "pending" and signal in ("bind", "refused"):
-                self.state[slot] = "live" if signal == "bind" else "refused"
-            elif state == "leaving" and signal == "confirmed_leave":
-                self.state[slot] = "gone"
-            elif state == "live":
-                if signal == "contact":
-                    if not self.revealed:
-                        self.stop = "unreadable"
-                        return
-                    self.faced.add(key)
-                elif signal in ("lost", "unreachable"):
-                    self.state[slot] = signal
-                elif signal in ("player", "self", "unknown", "other"):
-                    self.kills += int(signal == "player")
-                    self.state[slot] = "dead"
-        if not self.state or set(self.state.values()) & {"refused", "pending", "lost", "unreachable"}:
+            escort = self.role[k] == "escort" and k.group in leaders
+            if escort or (broken and self.role[k] in ("soldier", "raider")):
+                self.state[k] = "pending"
+
+    def frame(self, deaths=(), departures=(), stops=(), fall=None):
+        if self.result:
             return
-        fight = self.route[self.index]
-        dead = {x for x, state in self.state.items() if state == "dead"}
-        for x in fight.withdrawals(dead):
-            if self.state[x] == "live":
-                self.state[x] = "leaving"
-        if fight.met(dead) and set(self.state.values()) <= {"dead", "gone"} and not self.dependents:
-            self.index += 1
-            self.state.clear()
-            if self.index == len(self.route):
-                self.ledger.add(self.identity)
-                self.clears += 1
-                self.reward_requests += 1
+        signals = set(stops)
+        new_fall = fall is not None and fall not in self.falls and self.recovery is None
+        if new_fall and not self.aid:
+            signals.add("aid_exhausted")
+        for stop in self.shared["stops"]:
+            if stop in signals:
+                self.result = stop
+                return
+        if self.fault:
+            return
+        if new_fall:
+            self.falls.add(fall)
+            self.recovery = fall
+        # Only causal proof of a real death before removal belongs in this set.
+        for key, source in deaths:
+            if source not in ("player", "fall", "other"):
+                continue
+            state = self.state.get(key)
+            if state == "requested":
+                self.buffer.setdefault(key, source)
+            elif state in ("live", "pending"):
+                self.state[key] = "dead"
+                if source == "player":
+                    self.kills.add(key)
+        # Input is confirmation for a previously issued request, never a leave call.
+        for key in departures:
+            if self.state.get(key) == "pending":
+                self.state[key] = "gone"
+        for keys in self.packs[:self.opened]:
+            self.retire(keys)
+        if (self.opened == len(self.packs) and not self.children and self.recovery is None
+                and not self.buffer and all(v in ("dead", "gone") for v in self.state.values())):
+            self.result = "sealed"
+            self.seals.add(self.settlement)
 
-    def send(self, slots, signal):
-        self.batch(*(self.event(x, signal) for x in slots))
+    def recover(self, fall, safe_near_fight):
+        if self.result or self.recovery is None or self.recovery != fall:
+            return
+        if not safe_near_fight:
+            self.frame(stops=["interruption"])
+            return
+        self.recovery = None
+        self.aid -= 1
+        self.frame()
 
-
-def full_run(route, mode, early=0, marks=()):
-    r = Replay(route, marks)
-    carry = pact = 0
-    for i, fight in enumerate(route):
-        r.start()
-        assert r.index == i and not r.boss_requests and not r.reward_requests
-        if i in r.marks:
-            assert not r.revealed and not r.marked()
-            r.reveal(i, r.marks[i])
-        side = ("soldier", "raider")[pact % 2] if mode in ("switch", "typical") else mode
-        pact += int(fight.kind == "pact")
-        targets = [x for x, role in fight.roster.items()
-                   if mode == "all" or role in {"bandit", "leader", "courier", side}]
-        fallen = targets[:early] if i == 0 else []
-        if fallen:
-            r.send(fallen, "bind")
-            r.send(fallen, "self")
-            assert not r.faced and not r.kills and not r.index
-            assert all(r.state[x] == "dead" for x in fallen)
-            targets = targets[early:]
-        r.send([x for x in fight.roster if x not in fallen], "bind")
-        assert len(r.marked()) == (4 if i in r.marks else 0)
-        if mode == "typical":
-            optional = [x for x in fight.roster if x not in targets]
-            targets.extend(optional[:(len(optional) + carry) // 2])
-            carry = (len(optional) + carry) % 2
-        r.send(targets, "contact")
-        r.send(targets, "contact")
-        last = r.event(targets[-1], "player")
-        r.send(targets, "player")
-        assert not r.marked()
-        if r.state:
-            assert not r.clears and not r.reward_requests
-            r.send(list(r.state), "confirmed_leave")
-        assert r.index == i + 1 and r.reward_requests == int(i + 1 == len(route))
-    r.start()
-    r.batch(last, "receipt", "abort")
-    assert r.clears == r.reward_requests == 1 and r.kills == len(r.faced)
-    assert r.boss_requests == 0 and r.ledger == {("ordinary", "run")}
-    reopened = Replay(route, marks, r.ledger.copy(), attempt=2)
-    reopened.batch(last, "receipt")
-    assert not reopened.state and not reopened.reward_requests
-    return len(r.faced)
+    def pending(self):
+        return [k for k, state in self.state.items() if state == "pending"]
 
 
-def edge_cases(recipes):
-    ring, court, oath = (recipes[DATA["controls"][k]] for k in ("purge", "hunt", "twisted_chronicle"))
-    assert all(len(r.roster) == 12 for r in (ring, court, oath))
-    r = Replay([ring, ring])
-    first, *rest = ring.roster
-    old = r.event(first, "player")
-    r.batch(old)  # No binding yet.
-    r.send(ring.roster, "bind")
-    r.send(rest, "contact")
-    r.send(rest, "player")
-    r.batch(r.event(first, "self"), old)
-    assert r.index == 1 and r.kills == len(r.faced) == 11 and not r.boss_requests
-    r.start(safe=False)
-    assert not r.state
-    r.start()
-    r.send(ring.roster, "bind")
-    r.batch(old, r.event(("child", 0), "player"), r.event(first, "corpse"), r.event(first, "confirmed_leave"))
-    for part in (0, 1, 2, 3, 4, 5):
-        stale = list(r.event(first, "player")[0])
-        stale[part] = "previous"
-        r.batch((tuple(stale), "player"))
-    assert r.kills == 11 and r.state[first] == "live"
-    r.send([first], "lost")
-    r.send(ring.roster, "player")
-    r.start()
-    assert not r.boss_requests and r.index == 1
-    r = Replay([court])
-    r.batch(r.event(first, "bind"), r.event(first, "self"))
-    assert "leaving" not in r.state.values()
-    r.send(rest, "bind")
-    r.batch(r.event((1, 0), "player"), r.event((1, 1), "player"))
-    assert r.state[2, 1] == "live" and list(r.state.values()).count("leaving") == 5
-    r.send([(2, 0)], "self")
-    r.send(court.roster, "player")
-    assert r.kills == 2 and not r.boss_requests
-    r.send(rest[:-1], "confirmed_leave")
-    r.start()
-    assert not r.boss_requests and not r.reward_requests
-    r.batch("abort")
-    r.send(rest, "confirmed_leave")
-    r.start()
-    assert not r.boss_requests and not r.reward_requests
-    # One escort engaged before leaving. An unseen leader dies first. Only two player kills.
-    r = Replay([court])
-    r.send(court.roster, "bind")
-    r.send([(0, 1), (1, 0), (2, 0)], "contact")
-    r.send([(0, 0)], "self")
-    r.send([(1, 0), (2, 0)], "player")
-    r.send(court.roster, "confirmed_leave")
-    assert r.index == 1 and len(r.faced) == 3 and r.kills == 2
-    r.start()
-    r.send(court.roster, "confirmed_leave")
-    assert r.clears == r.reward_requests == 1 and not r.boss_requests
-    for together in (True, False):
-        r = Replay([oath])
-        r.send(oath.roster, "bind")
-        r.send([(i, j) for i in range(3) for j in (0, 2)], "player")
-        assert r.index == 0 and "leaving" not in r.state.values()
-        r.send([(i, j) for i in range(3) for j in ((1, 3) if together else (1,))], "unknown")
-        if not together:
-            assert list(r.state.values()).count("leaving") == 3
-            r.send(oath.roster, "confirmed_leave")
-        assert r.index == r.clears == r.reward_requests == 1 and r.kills == 6
-    # No bind, disappearance, inaccessible survivor and unsolicited removal all block.
-    for fight, slot in ((ring, first), (court, first), (oath, first)):
-        for signal in ("refused", "lost", "unreachable", "confirmed_leave"):
-            r = Replay([fight])
-            if signal == "refused":
-                r.send([slot], signal)
-            r.send(fight.roster, "bind")
-            r.send([slot], signal)
-            target = [x for x in fight.roster if x != slot and
-                      (fight is not oath or fight.roster[x] == "soldier")]
-            r.send(target, "player")
-            r.start()
-            assert not r.index and not r.reward_requests
-            r.batch("abort")
-            assert not r.clears and not r.boss_requests
-    for phase, stop, reverse in product(("binding", "last", "between", "withdrawal"), STOPS, (True, False)):
-        if phase == "withdrawal":
-            r = Replay([court])
-            r.send(court.roster, "bind")
-            r.send([(i, 0) for i in range(3)], "self")
-            r.send([x for x in court.roster if x != (0, 1)], "confirmed_leave")
-            assert r.state[0, 1] == "leaving" and not r.clears
-            event = r.event((0, 1), "confirmed_leave")
-        else:
-            r = Replay([ring, ring] if phase == "between" else [ring])
-            r.send(rest, "bind")
-            r.send(rest, "player")
-            if phase != "binding":
-                r.send([first], "bind")
-            if phase == "between":
-                r.send([first], "player")
-            event = r.event(first, "player")
-        before = (r.index, r.kills)
-        r.batch(*((stop, event) if reverse else (event, stop)))
-        r.start()
-        r.send([first], "bind")
-        r.batch(event)
-        assert (r.index, r.kills) == before
-        assert r.stop == stop and not r.boss_requests and not r.reward_requests
-    r = Replay([ring])
-    r.batch("boundary_warning")
-    assert not r.stop
-    r.batch(*reversed(STOPS))
-    assert r.stop == "abort"
-    # Unresolved dependent after a real final fall blocks even a fully bound roster.
-    r = Replay([ring])
-    r.dependents.add("child")
-    r.send(ring.roster, "bind")
-    r.send(rest, "other")
-    last = r.event(first, "self")
-    r.batch(last, last)
-    assert not r.clears
-    r.dependents.clear()
-    r.batch(last)
-    assert not r.kills and r.clears == r.reward_requests == 1
-    # Diagnostic fixtures isolate cues, without applying full-map density to a short test.
-    positions = {(0, 0): (6, 0), (0, 1): (10, 0), (0, 2): (0, 0), (0, 3): (15, 0), (1, 1): (1, 0)}
-    for mark in ("chorus", "fleet_script"):
-        r = Replay([court, ring], [[1, 1, mark]])
-        r.reveal(0, (0, mark))
-        r.send(court.roster, "bind")
-        expected = {(0, 0), (0, 1)} if mark == "chorus" else {(0, 1), (0, 3)}
-        assert r.lit(positions, (0, 0)) == expected
-        r.send([(0, 1)], "player")
-        assert r.lit(positions, (0, 0)) == (set() if mark == "chorus" else {(0, 3)})
-        r.send([(0, 0)], "self")
-        assert not r.lit(positions, (0, 0))
-        r.send(court.roster, "player")
-        r.send(court.roster, "confirmed_leave")
-        r.start()
-        r.send(ring.roster, "bind")
-        assert r.index == 1 and not r.marked() and not r.reward_requests
-    # Two fights, only the second marked. Reject a stale cue and an unseen threat.
-    for reveal in (True, False):
-        r = Replay([ring, court], [[2, 1, "chorus"]])
-        r.send(ring.roster, "bind")
-        assert not r.marked()
-        r.send(ring.roster, "player")
-        r.start()
-        r.reveal(0, (0, "chorus"))
-        r.reveal(1, (1, "chorus"))
-        assert not r.revealed
-        if reveal:
-            r.reveal(1, (0, "chorus"))
-        r.send(court.roster, "bind")
-        r.send([first], "contact")
-        if reveal:
-            assert r.marked() == {(0, j) for j in range(4)}
-            r.send([first], "self")
-            assert not r.marked() and r.state[1, 1] == "live"
-            r.batch("interruption")
-        else:
-            assert r.stop == "unreadable"
-        assert not r.marked() and not r.clears and not r.reward_requests
+def player(keys):
+    return [(k, "player") for k in keys]
 
 
-def recovery_examples(recipes):
-    """Assume a safe return to the same fight. No placement, currency or grant implementation."""
-    oath = recipes["oath"]
-    initial = Replay([oath], [[1, 1, "chorus"]])
-    initial.reveal(0, (0, "chorus"))
-    initial.send(oath.roster, "bind")
-    first, *rest = [slot for slot, role in oath.roster.items() if role == "raider"]
-    death = initial.event(first, "player")
-    initial.batch(death)
-    assert initial.kills == 1 and len(initial.marked()) == 3
-
-    # Model a recoverable fall by resuming the existing snapshot. Repeated
-    # notifications cannot respawn the defeated raider, reroll or settle.
-    resumed = deepcopy(initial)
-    resumed.batch(resumed.event(first, "bind"), death, death)
-    assert resumed.state == initial.state and resumed.marks == initial.marks
-    assert resumed.identity == initial.identity and resumed.kills == 1
-    assert not resumed.stop and not resumed.clears and not resumed.reward_requests
-
-    for snapshot, signal in ((initial, "abort"), (resumed, "player_death")):
-        ended = deepcopy(snapshot)
-        ended.batch(signal, death)
-        ended.send(rest, "player")
-        ended.send(oath.roster, "confirmed_leave")
-        assert ended.stop == signal and ended.kills == 1
-        assert not ended.clears and not ended.reward_requests and not ended.boss_requests
-
-    resumed.send(rest, "player")
-    assert resumed.kills == 6 and not resumed.clears
-    resumed.send(oath.roster, "confirmed_leave")
-    resumed.send(oath.roster, "confirmed_leave")
-    resumed.batch(death, "receipt")
-    assert resumed.clears == resumed.reward_requests == 1 and not resumed.boss_requests
-    reopened = Replay([oath], ledger=resumed.ledger.copy())
-    reopened.batch(death, "receipt")
-    assert not reopened.state and not reopened.clears and not reopened.reward_requests
-
-    # E is already confirmed. Only a committed clear adds B. Check the worked
-    # example independently of the vanilla completion request in the replay.
-    example = DOC.split("## Star Remnants\n")[1].split("\n## ")[0]
-    outcomes = re.findall(r"^\| [^|]+ \| (E(?: \+ B)?) \| (\d+)(?: total)? \|", example, re.M)
-    assert outcomes == [("E", "0")] * 3 + [("E + B", "1")] * 2
+def check_full(data, route, packs):
+    plan = route["plan"]
+    for mode in ("spare", "reverse", "all"):
+        sim = Replay(data, packs)
+        for index, size in enumerate(plan["pack_sizes"], 1):
+            keys = sim.start()
+            require(len(keys) == size, "pack blocked")
+            sim.bind(reversed(keys))
+            spared = ("escort", "soldier" if mode == "spare" else "raider")
+            targets = [k for k in keys if mode == "all" or sim.role[k] not in spared]
+            sim.frame(player(targets))
+            pending = sim.pending()
+            if pending:
+                require(not sim.result, "premature clear")
+                sim.frame(departures=pending)
+            require(bool(sim.result) == (index == len(packs)), "wrong resolution boundary")
+        expected = plan["planned_primaries"] if mode == "all" else plan["minimum_target_deaths"]
+        require(sim.count("dead") == len(sim.kills) == expected and len(sim.broken) == plan["pacts"]
+                and sim.result == "sealed" and len(sim.seals) == 1, "route outcome")
+        sim.frame(player(keys), keys, ["abort"])
+        require(sim.result == "sealed" and len(sim.seals) == 1 and len(sim.kills) == expected, "late replay")
 
 
-def supply_sensitivity():
-    # Higher-tier supply comparison only. A final loss excludes a recoverable fall.
-    success, promotion = D("0.90"), D("0.20")
-    assert rounded(100 * success ** 10) == D("34.87")
-    assert rounded(100 * (1 - promotion) ** 10) == D("10.74")
-    # One replacement per committed run, plus a separate eligible higher-tier roll.
-    for clear, promoted, destination in product((False, True), repeat=3):
-        issued = set()
-        for _ in range(2):  # duplicate callback
-            if clear:
-                issued.add(("ordinary-run", "same"))
-                if promoted and destination:
-                    issued.add(("ordinary-run", "higher"))
-        assert len(issued) == int(clear) + int(clear and promoted and destination)
+def check_overlap(data, purge, hunt):
+    run = Replay(data, purge)
+    a = run.start()
+    old = a[0]
+    run.bind(a[:-1])
+    run.frame(player(a[1:]))
+    require(not run.start() and run.state[old] == "live" and a[-1] in run.buffer, "unbound advance")
+    run.bind([a[-1]])
+    require(not run.start(gap_ms=1999) and not run.start(fps=14), "premature admission")
+    b = run.start(fps=15)
+    run.bind(b)
+    require(len(b) == 24 and b[0] != old and run.state[old] == "live", "old primary overwritten")
+    run.frame(player(b[2:]))
+    require(not run.start(), "must count three across both earlier packs")
+    run.frame(player([b[1]]))
+    c = run.start()
+    run.bind(c)
+    require(run.peak == 26 and run.state[b[0]] == run.state[old] == "live", "two older survivors")
+    stale = [replace(old, generation=999), replace(old, run="other"), replace(old, group=2),
+             replace(old, pack=2), replace(c[0], generation=old.generation)]
+    run.frame(player(stale) + [(old, "cleanup")], [old])
+    require(run.state[old] == run.state[c[0]] == "live", "replayed identity")
+    run.frame(player(c + [b[0]]))
+    require(not run.result and run.state[old] == "live", "earlier objective lost")
+    run.frame([(old, "fall"), (old, "fall")])
+    require(not run.result and run.count("dead") == 72 and len(run.kills) == 71, "late fall")
+    # Keep one healthy target from the fourth pack all the way through the partial tail.
+    fourth = run.start()
+    run.bind(fourth)
+    run.frame(player(fourth[1:]))
+    for _ in purge[4:]:
+        later = run.start()
+        run.bind(later)
+        run.frame(player(later))
+    require(len(later) == 22 and not run.result and run.count("dead") == 237, "survivor at the tail")
+    run.frame([(fourth[0], "fall")])
+    require(run.result == "sealed" and len(run.kills) == 236, "final prior target")
+    # The leader dies during setup. An escort from another group remains alive.
+    r = Replay(data, hunt[:2])
+    keys = r.start()
+    leader, axe, courier, mace, next_leader, other = keys[:6]
+    r.frame([(leader, "fall"), (leader, "fall")])
+    r.bind(keys[:-1])
+    require(not r.pending() and r.state[leader] == "dead", "early leave")
+    r.bind(keys[-1:])
+    require(r.pending() == [axe, mace] and r.state[other] == r.state[courier] == "live", "escort scope")
+    r.frame([(axe, "player")], [axe, mace])
+    require(r.state[axe] == "dead" and r.state[mace] == "gone" and r.kills == {axe}, "death vs leave")
+    require(r.progress() == {(1, "leader"): 1}, "escort credited as objective")
+    r.frame(player([mace] + keys[6:]))
+    require(r.state[mace] == "gone" and mace not in r.kills and not r.start(), "stale death or early pack")
+    r.frame(player([courier]))
+    newer = r.start()
+    r.bind(newer)
+    r.frame(player([newer[0]]))
+    require(r.state[next_leader] == r.state[other] == "live" and r.state[newer[1]] == "pending",
+            "same group ordinal crossed pack boundary")
+    r.frame(player([next_leader]))
+    require(set(r.pending()) == {other, newer[1]}, "prior escort reassigned")
+    r.frame(player(newer[2:]), [newer[1]])
+    require(not r.result and r.pending() == [other], "earlier departure lost")
+    r.frame(departures=[other])
+    require(r.result == "sealed", "lost confirmation")
 
 
-def local_links():
+def check_pacts(data, twisted):
+    # All 2^12 and 2^8 death subsets on the pact members of two real pack recipes.
+    for pack, n in zip(twisted[1:3], (6, 4), strict=True):
+        for bits in range(1 << (2*n)):
+            r = Replay(data, [pack])
+            keys = r.start()
+            r.bind(keys)
+            sides = [[k for k in keys if r.role[k] == role] for role in ("soldier", "raider")]
+            require([len(side) for side in sides] == [n, n], "pact shape")
+            dead = [k for i, k in enumerate(sides[0]+sides[1]) if bits & (1 << i)]
+            r.frame(player(dead))
+            mask = (1 << n)-1
+            broken = bits & mask == mask or bits >> n == mask
+            require(len(r.broken) == int(broken) and not r.result, "premature pact resolution")
+            expected = set(sides[0]+sides[1])-set(dead) if broken else set()
+            require(set(r.pending()) == expected, "wrong withdrawal subset")
+    r = Replay(data, twisted[1:3])
+    a = r.start()
+    r.bind(a)
+    keep = {next(k for k in a if r.role[k] == role) for role in ("soldier", "raider")}
+    r.frame(player(set(a)-keep))
+    b = r.start()
+    r.bind(b)
+    r.frame(player(k for k in b if r.role[k] != "soldier"))
+    require(r.broken == {2} and all(r.state[k] == "live" for k in keep), "cross-pack pact")
+    r.frame(departures=r.pending())
+    r.frame(player(k for k in keep if r.role[k] == "raider"))
+    require(r.broken == {1, 2} and not r.result and len(r.pending()) == 1, "late pact proof")
+    r.frame(departures=r.pending())
+    require(r.result == "sealed", "late pact settlement")
+
+
+def check_endings(data, hunt, twisted):
+    r = Replay(data, hunt)
+    require(not r.start(room=63) and r.fault == "no_room" and not r.result, "truncated run")
+    r = Replay(data, hunt[:1])
+    roster = r.start()
+    r.bind(roster[:-1])
+    r.frame(player(roster), fall="binding")
+    require(not r.result and not r.start() and r.buffer, "recovery during binding")
+    r.bind(roster[-1:])
+    require(not r.result and r.count("dead") == 24, "premature seal during recovery")
+    r.recover("binding", True)
+    require(r.result == "sealed" and r.aid == 0, "missing recovery proof")
+    r = Replay(data, hunt[:1], aid=0)
+    roster = r.start()
+    r.bind(roster)
+    r.frame(player(roster), fall="exhausted")
+    require(r.result == "aid_exhausted" and not r.kills and not r.seals, "final death tie")
+    # Final court has three independent leaders. A technical loss must stay stoppable.
+    base = Replay(data, hunt[-1:])
+    keys = base.start()
+    base.bind(keys)
+    leaders = [k for k in keys if base.role[k] == "leader"]
+    base.frame(player(leaders))
+    pending = base.pending()
+    require(len(pending) == 9 and not base.result, "court")
+    base.frame(departures=pending[:-1])
+    for stop in data["shared"]["stops"]:
+        r = deepcopy(base)
+        r.frame(departures=pending, stops=[stop])
+        r.frame(departures=pending)
+        require(r.result == stop and not r.seals, "concurrent stop")
+    for fault in ("refused", "unsafe", "missing", "unreachable", "leave_unconfirmed"):
+        r = deepcopy(base)
+        r.fault = fault
+        r.frame(departures=pending)
+        require(not r.result and not r.seals, "fault cleared")
+        r.frame(stops=["abort"])
+        require(r.result == "abort", "blocked abort")
+    r = deepcopy(base)
+    r.frame(departures=pending, fall="last")
+    require(not r.result and r.recovery == "last", "fall plus final departure")
+    r.recover("last", True)
+    require(r.result == "sealed" and r.aid == 0 and len(r.seals) == 1, "last recovery")
+    r = deepcopy(base)
+    r.frame(fall="a")
+    r.recover("a", False)
+    require(r.result == "interruption" and not r.seals, "unsafe recovery")
+    r = deepcopy(base)
+    r.frame(fall="a")
+    r.recover("a", True)
+    r.frame(fall="a")
+    r.recover("a", True)
+    require(r.aid == 0 and r.state == base.state and r.kills == base.kills and not r.result, "recovery replay")
+    r.frame(departures=pending, fall="b")
+    require(r.result == "aid_exhausted" and not r.seals, "exhausted aid")
+    r = Replay(data, twisted[-1:])
+    keys = r.start()
+    r.bind(keys)
+    soldiers = [k for k in keys if r.role[k] == "soldier"]
+    raiders = [k for k in keys if r.role[k] == "raider"]
+    r.frame(player(soldiers[:3] + raiders[:3]))
+    require(not r.pending() and not r.broken, "split pact")
+    both = deepcopy(r)
+    both.frame(player(soldiers[3:] + raiders[3:]))
+    require(both.result == "sealed" and not both.pending() and both.broken == {1}, "double pact")
+    r.children.add("owned")
+    r.frame(player(raiders[3:]))
+    require(r.pending() == soldiers[3:] and r.broken == {1}, "wrong survivors")
+    r.frame(departures=soldiers)
+    require(not r.result, "orphaned child")
+    r.children.clear()
+    r.frame()
+    require(r.result == "sealed" and len(r.kills) == 9, "late child accounting")
+
+
+def matched(data, hunt, twisted):
+    """Script target choices on the same seed. These are not damage simulations."""
+    trace = []
+    # Hunt P6 G2 (Rush) and Twisted P3 G2+G3 (Chorus on G2).
+    for build in BUILDS:
+        h = Replay(data, hunt[:6])
+        t = Replay(data, twisted[:3])
+        for sim in (h, t):
+            for i in range(len(sim.packs)):
+                keys = sim.start()
+                sim.bind(keys)
+                if i+1 < len(sim.packs):
+                    sim.frame(player(keys))
+        group = h.packs[-1][4:8]
+        lead, courier, escort, second = group
+        require([h.role[k] for k in group] == ["leader", "courier", "escort", "courier"]
+                and hunt[5]["groups"][1]["mark"] == "fleet_script"
+                and twisted[2]["groups"][1]["mark"] == "chorus", "stale matched examples")
+        allies = [k for k in t.packs[-1] if t.role[k] == "soldier"]
+        raiders = [k for k in t.packs[-1] if t.role[k] == "raider"]
+        require(len(allies) == len(raiders) == 4, "matched pact")
+        actions = {
+            "Crowd": ([group], [raiders[:2]+allies[:2], raiders[2:]]),
+            "Focus": ([[lead], [courier], [second]], [[k] for k in raiders]),
+            "Guard": ([[courier], [lead], [second]], [[k] for k in allies]),
+            "Hybrid": ([[courier, second, lead]], [raiders[:3], raiders[3:]]),
+        }
+        hunt_steps, pact_steps = actions[build]
+        for step in hunt_steps:
+            h.frame(player(step))
+        for i, step in enumerate(pact_steps):
+            t.frame(player(step))
+            if i+1 < len(pact_steps):
+                require(not t.pending(), "pact broke early")
+        require(h.pending() == ([] if build == "Crowd" else [escort]), "matched Hunt")
+        expected = {"Crowd": allies[2:], "Focus": allies, "Guard": raiders, "Hybrid": allies}
+        require(t.pending() == expected[build] and t.count("live") == 16, "matched Twisted")
+        for sim, steps in ((h, hunt_steps), (t, pact_steps)):
+            pending = sim.pending()
+            sim.frame(departures=pending)
+            require(not sim.result, "local victory settled the map")
+            trace.append(dict(build=build, objective="hunt" if sim is h else "twisted_chronicle",
+                              pack=sim.opened, death_batches=[coords(step) for step in steps],
+                              confirmed_departures=coords(pending), still_live=sim.count("live")))
+    return trace
+
+
+def coords(keys):
+    return [[k.group, k.slot] for k in keys]
+
+
+def observations(data, item):
+    """Accept a reviewed seed-17 effect trial only. Never infer active time from a summary."""
+    fields = {"run", "route_sha256", "resolved_sha256", "build", "footage", "elapsed_ms", "active_ms", "exchanges"}
+    require(set(item) == fields and item["build"] in BUILDS
+            and all(isinstance(item[k], str) and item[k].strip() for k in ("run", "footage")), "bad trial")
+    (route,) = [r for r in routes(data) if r["plan"]["route_sha256"] == item["route_sha256"]]
+    require(route["plan"]["resolved_sha256"] == item["resolved_sha256"], "wrong trial draw")
+    elapsed = item["elapsed_ms"]
+    require(type(elapsed) is int and elapsed > 0 and isinstance(item["active_ms"], list)
+            and isinstance(item["exchanges"], list), "bad evidence format")
+    end = active = 0
+    for a, b in item["active_ms"]:
+        require(type(a) is type(b) is int and end <= a < b <= elapsed, "bad or overlapping active windows")
+        active += b-a
+        end = b
+    packs = resolve(data, route, route["plan"]["fixture_draw"])
+    seen = set()
+    for ts, p, g, s, generation in item["exchanges"]:
+        require(all(type(x) is int and x > 0 for x in (p, g, s, generation))
+                and type(ts) is int and any(a <= ts < b for a, b in item["active_ms"]), "bad exchange")
+        require(p <= len(packs) and g <= len(packs[p-1]["groups"])
+                and s <= len(packs[p-1]["groups"][g-1]["members"]) and (p, g, s) not in seen,
+                "foreign or duplicate primary")
+        seen.add((p, g, s))
+    return dict(active_ms=active, distinct_exchanges=len(seen), status="requires_footage_review")
+
+
+def validate(data):
+    require(data["schema_version"] == 4 and data["status"] == "hold_for_live_verification"
+            and data["example_field"] == "RoguelikeField" and set(data["alternates"]) == {"routes"}, "wrong draft")
+    admission, shared, marks = data["admission"], data["shared"], data["elite_draw"]
+    require(admission["minimum_active_s"] == 300 and admission["preferred_faced"] == [100, 300]
+            and admission["tiers"] == ["I", "II", "III", "IV", "V"]
+            and admission["live_allowlist"] == marks["live_allowlist"] == [], "unapproved offer")
+    require(shared["contacts"]["actual_faced"] is shared["contacts"]["actual_active_s"] is None
+            and shared["contacts"]["source"] == "timecoded_footage_only", "unmeasured evidence")
+    spec = shared["setup"]
+    require(spec == dict(layout="player_relative_ring", wave_size=24, next_wave_at=2, ring=6, radius_m=14,
+                         spread_m=6, interval_ms=150, wave_gap_ms=2000, min_fps=15, track_max=1024,
+                         track_reserve=16, tracks_per_primary=2, ordinary_test_boss=0, run_limit_s=None),
+            "review density settings")
+    terminal = shared["terminal"]
+    require(terminal["kind"] == "ordinary" and terminal["boss_requests"] == terminal["boss_count"] == 0
+            and terminal["settlements_per_clear"] == terminal["max_delivery_intents_per_clear"] == 1
+            and terminal["settlement_identity"] == ["kind", "run"]
+            and shared["credit"]["killer_required"] is False, "bad terminal or credit")
+    require(marks["groups_per_chapter"] == [1, 1, 2, 2] and marks["fixture_seed"] == 17
+            and marks["members_per_group"] == 4 and marks["status"] == "withheld"
+            and all(e["support"] == "unknown" for e in marks["effect"].values()), "bad marks")
+    require(shared["hud"]["open"] == "Open Starpath" and json.dumps(data, ensure_ascii=False).isascii(),
+            "HUD vocabulary")
+    rows = load(ROOT / "data/2.06.1/poc2_keys.json")["resolved"]
+    names = {r["name"] for r in rows if r["table"] == "characterinfo" and r["spawn_actor_type"] == 3
+             and set(r["archives"]) == {"characterinfo", "characterinfo.dlc_01"}}
+    require(len(set(data["actors"].values())) == len(data["actors"]) == 7
+            and names.issuperset(data["actors"].values()), "actor name evidence")
+    require([(r["id"], r["variant"]) for r in routes(data)] == list(EXPECTED)
+            and len(data["objectives"]) == 3, "wrong route set")
+    layouts = []
+    used = set()
+    for r in routes(data):
+        require(set(r) == {"id", "variant", "title", "preview", "schedule", "plan"}
+                and len(r["schedule"]) == len(data["chapters"]) == 4, "bad route shape")
+        plan = derive(data, r)
+        require(digest(plan) == digest(r["plan"]), f"stale plan, hash, or draw for {r['title']}")
+        packs = resolve(data, r, plan["fixture_draw"])
+        used.update(g["name"] for p in packs for g in p["groups"])
+        layouts.append(packs)
+    require(used == set(data["groups"]), "unused group")
+    return layouts
+
+
+def reject(fn, *args):
+    try:
+        fn(*args)
+    except (ValueError, KeyError, TypeError, IndexError):
+        return
+    raise ValueError("invalid input accepted")
+
+
+def negatives(data):
+    for path, value in [
+        ("schema_version", 3), ("shared.setup.wave_size", 12), ("shared.terminal.boss_requests", 1),
+        ("shared.contacts.actual_active_s", 300), ("actors.bola", "unresolved"), ("shared.hud.open", "Enter"),
+        ("elite_draw.effect.chorus.counter", "old"), ("groups.file.members.0", "bola"),
+        ("objectives.1.schedule.0.0.0", "court"), ("objectives.2.schedule.0.1.0", "ring"),
+        ("objectives.0.plan.fixture_draw.0.0", 1), ("alternates.routes.0.plan.route_sha256", "old"),
+        ("objectives.0.plan.pack_sizes.9", 24), ("objectives.0.plan.fast_active_s", 1),
+    ]:
+        changed = deepcopy(data)
+        node = changed
+        *parts, last = [int(x) if x.isdigit() else x for x in path.split(".")]
+        for part in parts:
+            node = node[part]
+        node[last] = value
+        reject(validate, changed)
+    # Arbitrary unit-test ticks exercise the importer. No live sample is bundled.
+    plan = data["objectives"][0]["plan"]
+    trial = dict(run="synthetic", route_sha256=plan["route_sha256"], resolved_sha256=plan["resolved_sha256"],
+                 build="Guard", footage="synthetic", elapsed_ms=10, active_ms=[[0, 2], [4, 6]],
+                 exchanges=[[0, 1, 1, 1, 1], [5, 10, 6, 2, 238]])
+    require(observations(data, trial)["active_ms"] == 4, "trial import")
+    for bad in [dict(exchanges=trial["exchanges"]*2), dict(active_ms=[[0, 4], [3, 5]]),
+                dict(exchanges=[[5, 10, 6, 3, 239]]), dict(exchanges=[[2, 1, 1, 1, 1]]),
+                dict(footage=""), dict(resolved_sha256="old"), dict(elapsed_ms=True)]:
+        reject(observations, data, trial | bad)
+
+
+def links(data):
     count = 0
     for name in ("OBJECTIVES", "README", "STATUS", "DECISIONS", "OVERVIEW", "ENGINE_CONTRACT"):
         path = DESIGN / (name + ".md")
@@ -829,63 +698,68 @@ def local_links():
                 continue
             file, _, anchor = link.partition("#")
             target = path.parent / file if file else path
-            assert target.is_file(), link
+            require(target.is_file(), link)
             if anchor:
                 titles = re.findall(r"^#+ (.+)$", target.read_text("utf-8"), re.M)
-                assert anchor in [re.sub(r"[^\w -]", "", t.lower()).replace(" ", "-") for t in titles], link
+                require(anchor in [re.sub(r"[^\w -]", "", t.lower()).replace(" ", "-") for t in titles], link)
             count += 1
+    doc = (DESIGN / "OBJECTIVES.md").read_text("utf-8")
+    hud = data["shared"]["hud"]
+    rules = data["rules"]
+    for text in [hud["open"], hud["clear"], rules["sweep"]["hud"].format(down=22, goal=238),
+                 rules["pursuit"]["hud"].format(leader=1, leaders=67, courier=2, couriers=171),
+                 rules["pact"]["hud"].format(pack=2, soldier=3, raider=3, side=6, broken=0, pacts=12)]:
+        require(text in doc, text)
+    for effect in data["elite_draw"]["effect"].values():
+        require(effect["tell"] + " | " + effect["counter"] in doc, "stale counter")
     return count
 
 
-def exercise(obj, recipes):
-    route, times = check_route(obj, recipes)
-    plan = obj["plan"]
-    assert full_run(route, "all") == plan["planned_primaries"]
-    assert full_run(route, "typical") == plan["projected_faced"]["typical"]
-    early = ALTERNATES["stress"]["pre_contact_deaths"]
-    lo, hi = DATA["admission"]["preferred_faced"]
-    modes = ("soldier", "raider", "switch") if plan["pacts"] else ("focus",)
-    for mode in modes:
-        assert full_run(route, mode) == plan["projected_faced"]["fast"]
-        faced = full_run(route, mode, early)
-        assert faced == plan["minimum_target_deaths"] - early
-        assert lo <= faced <= hi
-        assert full_run(route, mode, early + 2) == faced - 2
-    for resolved, marks in check_draw(obj):
-        assert full_run(resolved, "all", marks=marks) == plan["planned_primaries"]
-        assert full_run(resolved, "typical", marks=marks) == plan["projected_faced"]["typical"]
-        for mode in modes:
-            assert full_run(resolved, mode, marks=marks) == plan["projected_faced"]["fast"]
-            assert full_run(resolved, mode, early, marks) == plan["stress_faced"]
-    return times
-
-
 def main():
-    if not __debug__:
-        raise SystemExit("Run without -O to enable checks.")
-    check_contract()
-    check_display()
-    recipes = {key: Encounter(row) for key, row in DATA["encounters"].items()}
-    expanded = recipes | {key: Encounter(row) for key, row in ALTERNATES["encounters"].items()}
-    masks = sum(r.check_paths() for r in expanded.values())
-    results = [exercise(obj, recipes) for obj in DATA["objectives"]]
-    for key in ("shortcut", "burst", "early_fall", "extreme", "combined", "slow"):
-        assert "| " + " | ".join(str(rounded(t[key])) for t in results) + " |" in DOC, key
-    for obj, alt, normal in zip(DATA["objectives"], ALTERNATES["routes"], results, strict=True):
-        assert obj["schedule"][0][0] == alt["schedule"][0][0]
-        assert obj["schedule"][-1][-1] == alt["schedule"][-1][-1]
-        times = exercise(alt, expanded)
-        rates = [rounded(100 * normal[k] / times[k]) for k in ("fast", "typical")]
-        faced = alt["plan"]["minimum_target_deaths"] - ALTERNATES["stress"]["pre_contact_deaths"]
-        assert (f"| {alt['title']} | {faced} | {rounded(times['combined'])} | {times['slow']} | "
-                f"{rates[0]}% / {rates[1]}% |") in DOC
-    edge_cases(recipes)
-    recovery_examples(recipes)
-    supply_sensitivity()
-    print("Six schedules, two modes, 128 seeds each. All six miss under further growth.")
-    print(f"{len(expanded)} recipes, {masks} death masks, {local_links()} local links, event replays passed")
-    print("Offline projections only. All routes remain on hold.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--trace", action="store_true", help="print the matched synthetic trial")
+    parser.add_argument("--observations", type=Path, help="check a seed-17 effect trial annotated from footage")
+    args = parser.parse_args()
+    directory = DESIGN / "data"
+    print("Build comparison input:", growth(directory))
+    data = load(directory / "objectives.json")
+    layouts = validate(data)
+    spec = data["shared"]["setup"]
+    for size in (12, 20, 22, 24):
+        room = 2*size + 16
+        for alive, gap, fps, free in product(range(4), (1999, 2000), (0, 14, 15), (room-1, room)):
+            expected = ("no_room" if free < room else "gap" if gap < 2000 else "alive" if alive > 2
+                        else "fps" if alive and fps == 14 else "go")
+            require(gate(spec, size, alive, free, gap, fps) == expected, "gate mismatch")
+    for route, packs in zip(routes(data), layouts, strict=True):
+        plan = route["plan"]
+        options = choices(data, packs)
+        for seed in range(128):
+            a, b = [draw(data, plan["route_sha256"], options, seed, mode) for mode in ("formation", "effect")]
+            require([m[:2] for m in a] == [m[:2] for m in b] and len({m[0] for m in a}) == 6, "draw drift")
+            for selection in (a, b):
+                require(sorted(Counter(m[2] for m in selection).values()) == [3, 3], "unbalanced pair")
+        formation = draw(data, plan["route_sha256"], options, 17, "formation")
+        check_full(data, route, resolve(data, route, formation, "formation"))
+        check_full(data, route, packs)
+        print(route["title"], plan["pack_sizes"], plan["route_sha256"])
+    purge, hunt, twisted = layouts[:3]
+    check_overlap(data, purge, hunt)
+    check_pacts(data, twisted)
+    check_endings(data, hunt, twisted)
+    trace = matched(data, hunt, twisted)
+    negatives(data)
+    if args.trace:
+        print(json.dumps(trace, indent=2))
+    if args.observations:
+        print(json.dumps(observations(data, load(args.observations))))
+    print(f"PASS: 6 held routes, 128 seeds per mode, 36 full replays, 4352 pact subsets, "
+          f"8 matched cases, {links(data)} local links.")
+    print("Offline only. Active time and contacts unknown. No live approvals.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
+        raise SystemExit(f"Invalid input or failed check: {exc}") from exc

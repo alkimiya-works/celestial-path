@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "status": "hold_for_live_verification",
   "example_field": "RoguelikeField",
   "actors": {
@@ -27,123 +27,38 @@
       "sustained_capacity",
       "fast_and_typical_routes",
       "safe_return"
-    ]
+    ],
+    "live_allowlist": []
   },
-  "timing": {
-    "control": {
-      "primaries": 12,
-      "standard": {
-        "pack_s": 25.5,
-        "binding_s": 2.1,
-        "boss_s": 39.7,
-        "elapsed_s": 68.3
-      },
-      "mixed": {
-        "pack_s": 28.8,
-        "binding_s": 3.53,
-        "boss_s": 23.3,
-        "elapsed_s": 55.2
-      }
-    },
-    "fast": {
-      "pack_time_factor": 0.75,
-      "move_per_chapter_change_s": 0,
-      "optional_death_fraction": 0
-    },
-    "typical": {
-      "pack_time_factor": 1,
-      "move_per_chapter_change_s": 4,
-      "optional_death_fraction": 0.5
-    },
-    "slow": {
-      "pack_time_factor": 1.25,
-      "move_per_chapter_change_s": 4,
-      "optional_death_fraction": 1
-    },
-    "stress": {
-      "shortcut": 0.70,
-      "burst": 0.65,
-      "extreme": 0.60,
-      "further_growth_factor": 0.95
-    }
-  },
-  "elite_draw": {
-    "revision": "ink.1",
-    "status": "withheld",
-    "groups_per_chapter": [1, 1, 2, 2],
-    "members_per_group": 4,
-    "unmarked_fights_between": 1,
-    "exclude": ["chapter_opener", "last_fight", "same_name_at_rear_and_point", "no_distinct_flank_for_point", "unescorted_pursuit"],
-    "twisted_pacts_per_chapter": 1,
-    "modes": {
-      "formation": ["turnleaf", "sidecut"],
-      "effect": ["fleet_script", "chorus"]
-    },
-    "formation": {
-      "turnleaf": {
-        "swap": [1, 3],
-        "tell": "Inward arrow • Rear to point",
-        "counter": "Open the near lane before circling."
-      },
-      "sidecut": {
-        "swap": [3, 2, 4],
-        "tell": "Hook • Point to wing",
-        "counter": "Keep the rear in sight and cut across the exposed middle."
-      }
-    },
-    "effect": {
-      "fleet_script": {
-        "support": "unknown",
-        "travel_speed_percent": 15,
-        "range_over_m": 6,
-        "tell": "Rush • Two chevrons • Closing fast",
-        "counter": "Meet the rush inside the safe lane before turning to the other pack."
-      },
-      "chorus": {
-        "support": "unknown",
-        "attack_damage_percent": 20,
-        "ally_within_m": 4,
-        "tell": "Chorus • Linked rings • Stronger hits together",
-        "counter": "Separate the group or remove a neighbour before committing."
-      }
-    },
-    "actor_scope": "live_marked_primaries_in_this_encounter_only",
-    "exclusion": "one_modifier_per_marked_group_no_stacking_or_fallback",
-    "reveal": "before_first_damaging_interaction",
-    "elite_time_credit_s": 0,
-    "elite_reward_requests": 0,
-    "live_allowlist": [],
-    "fixture_seed": 17
-  },
+  "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
   "shared": {
     "setup": {
       "layout": "player_relative_ring",
-      "spawn_interval_ms": [150, 250],
-      "active_encounters": 1,
-      "primary_limit_per_encounter": 12,
-      "clock_start": "first_pack_request",
-      "time_limit_source": "optional_run_definition"
+      "wave_size": 24,
+      "next_wave_at": 2,
+      "ring": 6,
+      "radius_m": 14,
+      "spread_m": 6,
+      "interval_ms": 150,
+      "wave_gap_ms": 2000,
+      "min_fps": 15,
+      "track_max": 1024,
+      "track_reserve": 16,
+      "tracks_per_primary": 2,
+      "ordinary_test_boss": 0,
+      "run_limit_s": null
     },
     "contacts": {
+      "source": "timecoded_footage_only",
       "count_once": "first_live_exchange_with_bound_primary",
-      "exclude": ["boss", "dependent", "unseen_withdrawal", "death_only", "bind_only", "repeat_exchange"],
-      "fast_projection": "all_required_targets_engage_and_no_survivors_engage",
-      "typical_projection": "all_required_targets_and_half_of_optional_enemies_engage",
       "actual_faced": null,
       "actual_active_s": null
     },
     "credit": {
-      "identity": ["run", "attempt", "encounter", "pack", "slot", "spawn_instance"],
-      "progress": "first_confirmed_death_of_active_target",
+      "identity": ["run", "pack", "group", "slot", "generation"],
+      "progress": "first_confirmed_designated_death",
       "killer_required": false,
-      "player_kills": "confirmed_player_source_only",
-      "rationale": "A dead target cannot be killed again. Require a confirmed death so a missing actor never grants progress.",
-      "examples": [
-        "Eleven player kills and one self-death finish a 12/12 sweep with eleven player kills. Count the pocket once.",
-        "A confirmed fall of the last leader in court gives 3/3 leaders and no player kill.",
-        "A confirmed final fall can seal the rift after all required departures.",
-        "A disappearance without death adds nothing. A duplicate or cleanup event adds nothing."
-      ]
+      "player_kills": "confirmed_player_source_only"
     },
     "terminal": {
       "kind": "ordinary",
@@ -152,479 +67,419 @@
       "boss_requests": 0,
       "settlements_per_clear": 1,
       "settlement_identity": ["kind", "run"],
-      "reward_requests_per_cleared_run": 1,
-      "reward_requests_otherwise": 0,
-      "requires": ["all_encounters_resolved", "no_outstanding_requests", "owned_dependents_accounted_for"]
+      "max_delivery_intents_per_clear": 1,
+      "requires": [
+        "every_pack_bound",
+        "all_goals_met",
+        "every_primary_dead_or_departed",
+        "no_pending_requests",
+        "dependents_accounted"
+      ]
     },
-    "stop_before_progress": ["abort", "player_death", "timeout", "boundary_failure", "interruption"],
+    "stops": ["abort", "aid_exhausted", "timeout", "boundary_failure", "interruption"],
     "hud": {
+      "open": "Open Starpath",
       "setup": "Opening Starpath",
-      "time": "Time left {remaining}",
-      "interruption": "Attempt interrupted",
-      "marked": "Fight {fight} • Group {pack} • {tell} • {counter}",
-      "clear": "Rift sealed",
+      "pack": "Pack {pack}/{total} | {chapter}",
+      "marked": "Pack {pack} | Group {group} | {tell} | {counter}",
+      "withdrawal": "Withdrawal pending {pending}",
+      "departed": "Withdrawn {gone}",
       "player_kills": "Your kills {kills}",
+      "clear": "Rift sealed",
       "abort": "Run abandoned",
-      "player_death": "You fell",
-      "timeout": "Attempt ended • Time expired",
+      "fall": "You fell",
+      "recover": "Aid remaining {aid}",
+      "aid_exhausted": "Run failed",
+      "timeout": "Run failed | Time expired",
       "boundary_warning": "Return to the combat area",
-      "boundary_failure": "Attempt ended • Outside the combat area",
-      "run_failed": "Run failed",
+      "boundary_failure": "Run failed | Outside the combat area",
+      "interruption": "Attempt interrupted",
       "unresolved": "Encounter unresolved",
-      "encounter": "Fight {current}/{total} • {chapter}",
-      "transition": "Next • {next}",
-      "withdrawal": "Survivors leaving"
+      "time": "Time left {remaining}"
     }
+  },
+  "elite_draw": {
+    "revision": "ink.2",
+    "status": "withheld",
+    "groups_per_chapter": [1, 1, 2, 2],
+    "members_per_group": 4,
+    "fixture_seed": 17,
+    "modes": {"formation": ["turnleaf", "sidecut"], "effect": ["fleet_script", "chorus"]},
+    "formation": {
+      "turnleaf": {"swap": [1, 4], "tell": "Reverse ends", "counter": "Check the outer pair."},
+      "sidecut": {"swap": [2, 3], "tell": "Switch middle", "counter": "Check the inner pair."}
+    },
+    "effect": {
+      "fleet_script": {
+        "support": "unknown",
+        "travel_speed_percent": 15,
+        "range_over_m": 6,
+        "tell": "Rush | Closing fast",
+        "counter": "Meet them in an open lane."
+      },
+      "chorus": {
+        "support": "unknown",
+        "attack_damage_percent": 20,
+        "ally_within_m": 4,
+        "tell": "Chorus | Stronger together",
+        "counter": "Pull one away."
+      }
+    },
+    "reveal": "before_first_damaging_interaction",
+    "elite_reward_requests": 0,
+    "live_allowlist": []
   },
   "rules": {
     "sweep": {
-      "roles": {
-        "bandit": ["axe", "mace", "bola"]
-      },
+      "roles": {"bandit": ["axe", "mace", "bola"]},
       "targets": ["bandit"],
       "match": "all",
       "hostility": "standard",
       "withdraw": "none",
-      "hud": "Bandits {bandit}/{bandits_here} • Swept {down}/{goal}"
+      "hud": "Clear bandits | Swept {down}/{goal}"
     },
     "pursuit": {
-      "roles": {
-        "leader": ["dagger"],
-        "courier": ["bola"],
-        "escort": ["axe", "mace"]
-      },
+      "roles": {"leader": ["dagger"], "courier": ["bola"], "escort": ["axe", "mace"]},
       "targets": ["leader", "courier"],
       "match": "all",
       "hostility": "standard",
-      "withdraw": "same_pack_escorts_on_leader_death",
-      "hud": "Leaders {leader}/{leaders_here} • Couriers {courier}/{couriers_here} • Map {down}/{goal}"
+      "withdraw": "same_group_escorts_on_leader_death",
+      "hud": "Defeat leaders {leader}/{leaders} | Couriers {courier}/{couriers}"
     },
     "pact": {
-      "roles": {
-        "soldier": ["sword", "spear", "shield"],
-        "raider": ["axe", "mace", "bola"]
-      },
+      "roles": {"soldier": ["sword", "spear", "shield"], "raider": ["bola"]},
       "targets": ["soldier", "raider"],
       "match": "any",
       "hostility": "twisted",
-      "withdraw": "living_remainder_on_goal",
-      "hud": "Hernand {soldier}/{side} or raiders {raider}/{side} • Pacts {broken}/{pacts}"
+      "withdraw": "pack_pact_survivors_on_one_side_complete",
+      "hud": "Break pact {pack} | Hernand {soldier}/{side} or raiders {raider}/{side} | Pacts {broken}/{pacts}"
     }
   },
-  "controls": {
-    "purge": "ring",
-    "hunt": "court",
-    "twisted_chronicle": "oath"
+  "groups": {
+    "fork": {"rule": "sweep", "members": ["axe", "mace", "axe", "mace"]},
+    "ring": {"rule": "sweep", "members": ["mace", "axe", "mace", "axe"]},
+    "split": {"rule": "sweep", "members": ["axe", "axe", "mace", "mace"]},
+    "wall": {"rule": "sweep", "members": ["mace", "mace", "axe", "axe"]},
+    "cross": {"rule": "sweep", "members": ["bola", "axe", "bola", "mace"]},
+    "shear": {"rule": "sweep", "members": ["mace", "bola", "mace", "axe"]},
+    "tail": {"rule": "sweep", "members": ["axe", "mace"]},
+    "pair": {"rule": "pursuit", "members": ["dagger", "axe", "bola", "mace"]},
+    "relay": {"rule": "pursuit", "members": ["bola", "bola", "bola", "bola"]},
+    "net": {"rule": "pursuit", "members": ["dagger", "bola", "axe", "bola"]},
+    "file": {"rule": "pursuit", "members": ["dagger", "axe", "bola", "bola"]},
+    "squad": {"rule": "pursuit", "members": ["dagger", "bola", "mace", "bola"]},
+    "court": {"rule": "pursuit", "members": ["dagger", "mace", "axe", "mace"]},
+    "column": {"rule": "pursuit", "members": ["dagger", "bola", "bola", "bola"]},
+    "wing": {"rule": "pursuit", "members": ["dagger", "mace", "bola", "bola"]},
+    "trio": {"rule": "pursuit", "members": ["bola", "dagger", "bola", "bola"]},
+    "screen": {"rule": "pursuit", "members": ["bola", "bola", "dagger", "bola"]},
+    "oath": {"rule": "pact", "members": ["spear", "sword", "bola", "bola"]},
+    "line": {"rule": "pact", "members": ["shield", "spear", "bola", "bola"]},
+    "vow": {"rule": "pact", "members": ["sword", "shield", "bola", "bola"]}
   },
-  "encounters": {
-    "fork": {
-      "rule": "sweep",
-      "packs": [
-        ["axe", "mace", "bola", "axe"],
-        ["mace", "bola", "mace", "bola"]
-      ]
-    },
-    "ring": {
-      "rule": "sweep",
-      "packs": [
-        ["axe", "mace", "bola", "axe"],
-        ["mace", "bola", "axe", "mace"],
-        ["bola", "axe", "mace", "bola"]
-      ]
-    },
-    "split": {
-      "rule": "sweep",
-      "packs": [
-        ["axe", "mace", "axe"],
-        ["bola", "mace", "bola"],
-        ["mace", "axe", "mace"]
-      ]
-    },
-    "wall": {
-      "rule": "sweep",
-      "packs": [
-        ["mace", "axe", "mace", "axe"],
-        ["axe", "mace", "axe", "mace"],
-        ["bola", "bola", "mace", "axe"]
-      ]
-    },
-    "cross": {
-      "rule": "sweep",
-      "packs": [
-        ["bola", "axe", "bola", "mace"],
-        ["axe", "bola", "axe", "bola"],
-        ["mace", "mace", "axe", "mace"]
-      ]
-    },
-    "shear": {
-      "rule": "sweep",
-      "packs": [
-        ["axe", "axe", "mace"],
-        ["bola", "mace", "bola"]
-      ]
-    },
-    "pair": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "axe", "bola", "mace"],
-        ["dagger", "bola", "bola", "axe"]
-      ]
-    },
-    "relay": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "axe", "bola", "bola"],
-        ["bola", "bola", "bola", "bola"],
-        ["dagger", "bola", "bola", "bola"]
-      ]
-    },
-    "net": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "bola", "mace"],
-        ["dagger", "bola", "axe"],
-        ["bola", "bola", "bola"]
-      ]
-    },
-    "file": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "bola", "bola", "axe"],
-        ["dagger", "mace", "bola", "bola"]
-      ]
-    },
-    "squad": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "bola", "axe", "bola"],
-        ["dagger", "mace", "bola", "bola"],
-        ["dagger", "bola", "bola", "mace"]
-      ]
-    },
-    "court": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "axe", "axe", "mace"],
-        ["dagger", "mace", "mace", "axe"],
-        ["dagger", "mace", "axe", "mace"]
-      ]
-    },
-    "oath": {
-      "rule": "pact",
-      "packs": [
-        ["spear", "sword", "axe", "mace"],
-        ["shield", "spear", "mace", "bola"],
-        ["sword", "shield", "bola", "axe"]
-      ]
-    },
-    "line": {
-      "rule": "pact",
-      "packs": [
-        ["shield", "sword", "mace", "axe"],
-        ["sword", "spear", "bola", "bola"],
-        ["spear", "shield", "axe", "axe"]
-      ]
-    },
-    "vow": {
-      "rule": "pact",
-      "packs": [
-        ["spear", "shield", "bola", "axe"],
-        ["sword", "spear", "mace", "bola"]
-      ]
-    },
-    "column": {
-      "rule": "pursuit",
-      "packs": [
-        ["dagger", "bola", "bola", "bola"],
-        ["dagger", "axe", "mace", "bola"],
-        ["dagger", "bola", "bola", "bola"]
-      ]
-    }
-  },
-  "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
   "objectives": [
     {
       "id": "purge",
       "variant": "normal",
       "title": "Purge",
-      "preview": "Clear every bandit pocket.",
+      "preview": "Clear every bandit.",
       "schedule": [
-        ["fork", "ring", "split", "wall", "cross"],
-        ["split", "shear", "ring", "wall", "split", "cross"],
-        ["wall", "split", "cross", "wall", "ring", "split"],
-        ["fork", "wall", "shear", "split", "ring", "cross"]
+        [
+          ["fork", "ring", "cross", "split", "wall", "shear"],
+          ["wall", "split", "fork", "cross", "ring", "cross"]
+        ],
+        [
+          ["shear", "ring", "shear", "fork", "wall", "split"],
+          ["cross", "cross", "split", "ring", "fork", "wall"]
+        ],
+        [
+          ["ring", "wall", "shear", "split", "shear", "fork"],
+          ["split", "cross", "wall", "ring", "fork", "ring"],
+          ["wall", "fork", "ring", "split", "wall", "shear"]
+        ],
+        [
+          ["shear", "cross", "cross", "fork", "ring", "split"],
+          ["fork", "split", "shear", "wall", "cross", "ring"],
+          ["wall", "split", "ring", "shear", "cross", "tail"]
+        ]
       ],
       "plan": {
-        "encounters": 23,
+        "pack_count": 10,
+        "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 22],
+        "group_count": 60,
         "planned_primaries": 238,
-        "projected_faced": { "fast": 238, "typical": 238 },
         "minimum_target_deaths": 238,
         "max_withdrawals": 0,
-        "role_counts": {
-          "bandit": 238
-        },
+        "role_counts": {"bandit": 238},
         "pacts": 0,
-        "pack_count": 65,
-        "marked_packs": 6,
+        "marked_groups": 6,
         "marked_primaries": 24,
-        "fast_active_s": 348.08,
-        "typical_active_s": 476.10,
-        "slow_active_s": 592.13,
-        "stress_faced": 236,
-        "combined_stress_s": 276.12,
-        "growth_stress_s": 262.31,
-        "route_sha256": "8322ea37a19421b9a765974afd4c2c3257e537b031f4a785395e7f63a319beb9",
+        "route_sha256": "0cea80f5a56af936a1568c1ea49d07017e3b8d1380eae01670c09606aa77aa02",
         "fixture_draw": [
-          [5, 3, "chorus"],
-          [8, 2, "fleet_script"],
-          [14, 3, "chorus"],
-          [16, 2, "fleet_script"],
-          [19, 3, "fleet_script"],
-          [22, 2, "chorus"]
-        ]
+          [2, 1, "fleet_script"],
+          [4, 1, "chorus"],
+          [5, 1, "chorus"],
+          [7, 2, "fleet_script"],
+          [8, 6, "fleet_script"],
+          [9, 3, "chorus"]
+        ],
+        "resolved_sha256": "2f38b679ed3a47883c198df94b6643d03425fa45aca840eec1059a4c193f7e77"
       }
     },
     {
       "id": "hunt",
       "variant": "normal",
       "title": "Hunt",
-      "preview": "Defeat dagger leaders and bola couriers. Other escorts scatter with their leader.",
+      "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
       "schedule": [
-        ["pair", "relay", "net", "squad", "file", "relay", "column"],
-        ["file", "relay", "squad", "net", "column", "file", "relay"],
-        ["column", "relay", "squad", "column", "net", "relay", "column"],
-        ["file", "squad", "pair", "relay", "column", "net", "court"]
+        [
+          ["pair", "file", "relay", "wing", "net", "trio"],
+          ["wing", "screen", "squad", "squad", "trio", "net"],
+          ["column", "file", "squad", "relay", "trio", "wing"]
+        ],
+        [
+          ["squad", "net", "column", "pair", "relay", "file"],
+          ["file", "wing", "trio", "column", "net", "screen"],
+          ["pair", "squad", "net", "relay", "file", "wing"]
+        ],
+        [
+          ["column", "pair", "trio", "file", "net", "squad"],
+          ["wing", "relay", "screen", "squad", "file", "net"],
+          ["pair", "column", "file", "relay", "wing", "squad"]
+        ],
+        [
+          ["screen", "squad", "column", "pair", "net", "file"],
+          ["net", "wing", "relay", "squad", "file", "trio"],
+          ["file", "relay", "squad", "wing", "net", "column"],
+          ["court", "court", "court"]
+        ]
       ],
       "plan": {
-        "encounters": 28,
+        "pack_count": 13,
+        "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+        "group_count": 75,
         "planned_primaries": 300,
-        "projected_faced": { "fast": 238, "typical": 269 },
         "minimum_target_deaths": 238,
         "max_withdrawals": 62,
-        "role_counts": {
-          "leader": 67,
-          "escort": 62,
-          "courier": 171
-        },
+        "role_counts": {"courier": 171, "escort": 62, "leader": 67},
         "pacts": 0,
-        "pack_count": 78,
-        "marked_packs": 6,
+        "marked_groups": 6,
         "marked_primaries": 24,
-        "fast_active_s": 348.08,
-        "typical_active_s": 536.55,
-        "slow_active_s": 743.25,
-        "stress_faced": 236,
-        "combined_stress_s": 276.12,
-        "growth_stress_s": 262.31,
-        "route_sha256": "8a7c713b8c5a447dfef90f14aab92297bd04bb862e48df6a987d56f615124bd2",
+        "route_sha256": "c0a71f7482fbf1fbffcd5f76bb4903081ea45070ee763a3402853b2bf4f09e15",
         "fixture_draw": [
-          [5, 1, "fleet_script"],
-          [14, 1, "chorus"],
-          [17, 2, "chorus"],
-          [20, 1, "fleet_script"],
-          [23, 3, "fleet_script"],
-          [26, 2, "chorus"]
-        ]
+          [2, 6, "chorus"],
+          [6, 2, "fleet_script"],
+          [8, 6, "fleet_script"],
+          [9, 3, "chorus"],
+          [10, 2, "chorus"],
+          [11, 1, "fleet_script"]
+        ],
+        "resolved_sha256": "cee501f3c84102851f8dfe22464511acf8b681a3edaeead62887a92b26632c7c"
       }
     },
     {
       "id": "twisted_chronicle",
       "variant": "normal",
       "title": "Twisted Alliance",
-      "preview": "Clear the bandit groups. Break each pact by defeating all Hernand soldiers or all raiders. The survivors withdraw.",
+      "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
       "schedule": [
-        ["fork", "oath", "wall", "line", "split", "ring", "vow"],
-        ["ring", "vow", "shear", "cross", "wall", "vow", "line"],
-        ["wall", "oath", "vow", "cross", "wall", "ring", "oath"],
-        ["wall", "vow", "split", "ring", "cross", "oath", "line"]
+        [
+          ["fork", "ring", "split", "wall", "fork", "split"],
+          ["oath", "line", "vow", "fork", "wall", "ring"],
+          ["split", "vow", "oath", "wall", "fork", "ring"]
+        ],
+        [
+          ["line", "wall", "vow", "ring", "oath", "split"],
+          ["ring", "line", "split", "oath", "wall", "fork"],
+          ["vow", "fork", "line", "oath", "wall", "ring"]
+        ],
+        [
+          ["wall", "oath", "split", "line", "fork", "ring"],
+          ["line", "vow", "fork", "wall", "ring", "oath"],
+          ["oath", "split", "vow", "ring", "wall", "fork"]
+        ],
+        [
+          ["ring", "line", "vow", "wall", "oath", "split"],
+          ["vow", "ring", "split", "line", "oath", "fork"],
+          ["fork", "oath", "line", "wall", "split", "ring"],
+          ["oath", "line", "vow"]
+        ]
       ],
       "plan": {
-        "encounters": 28,
+        "pack_count": 13,
+        "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+        "group_count": 75,
         "planned_primaries": 300,
-        "projected_faced": { "fast": 238, "typical": 269 },
         "minimum_target_deaths": 238,
         "max_withdrawals": 62,
-        "role_counts": {
-          "bandit": 176,
-          "soldier": 62,
-          "raider": 62
-        },
+        "role_counts": {"bandit": 176, "raider": 62, "soldier": 62},
         "pacts": 12,
-        "pack_count": 77,
-        "marked_packs": 6,
+        "marked_groups": 6,
         "marked_primaries": 24,
-        "fast_active_s": 348.08,
-        "typical_active_s": 550.50,
-        "slow_active_s": 766.50,
-        "stress_faced": 236,
-        "combined_stress_s": 276.12,
-        "growth_stress_s": 262.31,
-        "route_sha256": "53129272a78d4e7b7db9fa355806e605cbbec919fd0c8cd10c60f56b0ef69865",
+        "route_sha256": "37b768ed27f51664b39a099be8fc9c941dee27701c42fc725bee189e2abfb52b",
         "fixture_draw": [
-          [7, 1, "chorus"],
-          [14, 2, "fleet_script"],
-          [16, 1, "fleet_script"],
-          [19, 3, "chorus"],
-          [25, 1, "chorus"],
-          [27, 2, "fleet_script"]
-        ]
+          [3, 2, "chorus"],
+          [6, 3, "fleet_script"],
+          [7, 2, "fleet_script"],
+          [8, 6, "chorus"],
+          [10, 2, "fleet_script"],
+          [12, 3, "chorus"]
+        ],
+        "resolved_sha256": "509c51ec46d98e530ff50f51778cd8dd93a88745e2029e39cb14005f4b1570bd"
       }
     }
   ],
   "alternates": {
-    "stress": {
-      "pack_time_case": "extreme",
-      "pre_contact_deaths": 2,
-      "move_per_chapter_change_s": 0
-    },
-    "encounters": {
-      "wing": {
-        "rule": "pursuit",
-        "packs": [
-          ["dagger", "bola", "mace", "bola"],
-          ["dagger", "bola", "bola", "bola"]
-        ]
-      },
-      "trio": {
-        "rule": "pursuit",
-        "packs": [
-          ["dagger", "bola", "bola"],
-          ["bola", "dagger", "bola"],
-          ["bola", "bola", "dagger"]
-        ]
-      },
-      "screen": {
-        "rule": "pursuit",
-        "packs": [
-          ["dagger", "bola", "bola", "bola"],
-          ["dagger", "bola", "bola", "bola"],
-          ["dagger", "axe", "bola", "bola"]
-        ]
-      }
-    },
     "routes": [
       {
         "id": "purge",
         "variant": "crossroads",
         "title": "Crossroads",
+        "preview": "Clear every bandit.",
         "schedule": [
-          ["fork", "ring", "split", "wall", "cross"],
-          ["split", "shear", "ring", "fork", "wall", "split", "cross"],
-          ["wall", "split", "cross", "shear", "wall", "ring", "split"],
-          ["fork", "wall", "shear", "split", "ring", "fork", "cross"]
+          [
+            ["fork", "ring", "cross", "split", "wall", "shear"],
+            ["wall", "split", "fork", "cross", "ring", "cross"]
+          ],
+          [
+            ["shear", "ring", "shear", "fork", "wall", "split"],
+            ["cross", "shear", "split", "shear", "fork", "cross"],
+            ["cross", "cross", "split", "ring", "fork", "wall"]
+          ],
+          [
+            ["ring", "wall", "shear", "split", "shear", "fork"],
+            ["split", "cross", "wall", "ring", "fork", "ring"],
+            ["wall", "fork", "ring", "split", "wall", "shear"]
+          ],
+          [
+            ["shear", "cross", "cross", "fork", "ring", "split"],
+            ["fork", "split", "shear", "wall", "cross", "ring"],
+            ["cross", "wall", "fork", "ring", "cross"]
+          ]
         ],
         "plan": {
-          "encounters": 26,
+          "pack_count": 11,
+          "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 20],
+          "group_count": 65,
           "planned_primaries": 260,
-          "projected_faced": { "fast": 260, "typical": 260 },
           "minimum_target_deaths": 260,
           "max_withdrawals": 0,
-          "role_counts": {
-            "bandit": 260
-          },
+          "role_counts": {"bandit": 260},
           "pacts": 0,
-          "pack_count": 71,
-          "marked_packs": 6,
+          "marked_groups": 6,
           "marked_primaries": 24,
-          "fast_active_s": 380.25,
-          "typical_active_s": 519.00,
-          "slow_active_s": 645.75,
-          "stress_faced": 258,
-          "combined_stress_s": 301.86,
-          "growth_stress_s": 286.77,
-          "route_sha256": "23324572bcb5aa61674e6d757ae444cbc2da55c02d27a486f2d69d0f57b1b3b4",
+          "route_sha256": "0545d31a1eb254a4d9c572b4c5c254d55570d44375787063a33f190bbbbfd18f",
           "fixture_draw": [
-            [2, 3, "fleet_script"],
-            [8, 1, "chorus"],
-            [15, 3, "fleet_script"],
-            [17, 3, "chorus"],
-            [21, 3, "chorus"],
-            [25, 1, "fleet_script"]
-          ]
+            [2, 2, "fleet_script"],
+            [5, 5, "chorus"],
+            [7, 6, "fleet_script"],
+            [8, 6, "chorus"],
+            [9, 5, "chorus"],
+            [10, 1, "fleet_script"]
+          ],
+          "resolved_sha256": "8eb0ba9d1d21cc4fbb6a096afc4d2e60d57e189255eeb95fef3cd42edeb00eba"
         }
       },
       {
         "id": "hunt",
         "variant": "dispatch",
         "title": "Dispatch",
+        "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
         "schedule": [
-          ["pair", "relay", "trio", "screen", "wing", "relay", "column"],
-          ["wing", "relay", "screen", "trio", "wing", "screen", "relay"],
-          ["screen", "column", "relay", "screen", "trio", "relay", "screen"],
-          ["wing", "screen", "relay", "wing", "screen", "net", "court"]
+          [
+            ["pair", "file", "relay", "column", "net", "trio"],
+            ["wing", "screen", "column", "column", "trio", "net"],
+            ["column", "file", "trio", "relay", "screen", "wing"]
+          ],
+          [
+            ["squad", "trio", "column", "pair", "relay", "screen"],
+            ["file", "wing", "trio", "column", "screen", "screen"],
+            ["pair", "squad", "net", "relay", "column", "trio"]
+          ],
+          [
+            ["column", "trio", "screen", "file", "net", "column"],
+            ["wing", "relay", "screen", "column", "file", "trio"],
+            ["pair", "column", "file", "screen", "trio", "squad"]
+          ],
+          [
+            ["screen", "squad", "column", "trio", "column", "screen"],
+            ["net", "wing", "column", "screen", "trio", "trio"],
+            ["file", "trio", "screen", "trio", "column", "column"],
+            ["court", "court", "court"]
+          ]
         ],
         "plan": {
-          "encounters": 28,
+          "pack_count": 13,
+          "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+          "group_count": 75,
           "planned_primaries": 300,
-          "projected_faced": { "fast": 262, "typical": 281 },
           "minimum_target_deaths": 262,
           "max_withdrawals": 38,
-          "role_counts": {
-            "leader": 70,
-            "escort": 38,
-            "courier": 192
-          },
+          "role_counts": {"courier": 192, "escort": 38, "leader": 70},
           "pacts": 0,
-          "pack_count": 78,
-          "marked_packs": 6,
+          "marked_groups": 6,
           "marked_primaries": 24,
-          "fast_active_s": 383.18,
-          "typical_active_s": 559.95,
-          "slow_active_s": 743.25,
-          "stress_faced": 260,
-          "combined_stress_s": 304.20,
-          "growth_stress_s": 288.99,
-          "route_sha256": "dd287d95c5b91f47bb74e27f76379d9fc5f4ed6e88ae53fca41c588413747c82",
+          "route_sha256": "2db2121198831c2dae451cb78d4f17f3964cd3ce03fa712a42534f87dd6a19bf",
           "fixture_draw": [
-            [6, 1, "fleet_script"],
-            [13, 3, "chorus"],
-            [16, 2, "fleet_script"],
-            [18, 3, "chorus"],
-            [24, 1, "fleet_script"],
-            [26, 3, "chorus"]
-          ]
+            [3, 2, "fleet_script"],
+            [5, 2, "chorus"],
+            [7, 5, "chorus"],
+            [9, 6, "fleet_script"],
+            [10, 2, "chorus"],
+            [11, 2, "fleet_script"]
+          ],
+          "resolved_sha256": "c66db4a12bf42ce5033cfb1ae66de95b65128ed4b5f28e2e2ab352d20183b528"
         }
       },
       {
         "id": "twisted_chronicle",
         "variant": "broken_ranks",
         "title": "Broken Ranks",
+        "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
         "schedule": [
-          ["fork", "oath", "wall", "cross", "split", "ring", "vow"],
-          ["ring", "vow", "shear", "cross", "wall", "vow", "cross"],
-          ["wall", "oath", "vow", "cross", "wall", "ring", "cross"],
-          ["wall", "fork", "split", "ring", "cross", "oath", "line"]
+          [
+            ["fork", "ring", "split", "wall", "fork", "split"],
+            ["oath", "line", "vow", "fork", "wall", "ring"],
+            ["split", "vow", "oath", "wall", "fork", "ring"]
+          ],
+          [
+            ["wall", "fork", "split", "ring", "split", "fork"],
+            ["ring", "wall", "split", "fork", "ring", "wall"],
+            ["vow", "fork", "line", "oath", "wall", "ring"]
+          ],
+          [
+            ["wall", "oath", "split", "line", "fork", "ring"],
+            ["line", "vow", "fork", "wall", "ring", "oath"],
+            ["fork", "split", "wall", "ring", "wall", "split"]
+          ],
+          [
+            ["split", "ring", "fork", "wall", "fork", "ring"],
+            ["vow", "ring", "split", "line", "wall", "fork"],
+            ["fork", "oath", "line", "wall", "split", "ring"],
+            ["oath", "line", "vow"]
+          ]
         ],
         "plan": {
-          "encounters": 28,
+          "pack_count": 13,
+          "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+          "group_count": 75,
           "planned_primaries": 300,
-          "projected_faced": { "fast": 260, "typical": 280 },
           "minimum_target_deaths": 260,
           "max_withdrawals": 40,
-          "role_counts": {
-            "bandit": 220,
-            "soldier": 40,
-            "raider": 40
-          },
+          "role_counts": {"bandit": 220, "raider": 40, "soldier": 40},
           "pacts": 8,
-          "pack_count": 77,
-          "marked_packs": 6,
+          "marked_groups": 6,
           "marked_primaries": 24,
-          "fast_active_s": 380.25,
-          "typical_active_s": 567.00,
-          "slow_active_s": 758.25,
-          "stress_faced": 258,
-          "combined_stress_s": 301.86,
-          "growth_stress_s": 286.77,
-          "route_sha256": "43ac84167d6a946bb41167ff0914bb3032b5c547356ef9b0a7f359e95236629e",
+          "route_sha256": "f803c8c86f55508cb065183be3b991ac50f72771405acd110b349c3247e9a938",
           "fixture_draw": [
-            [2, 2, "chorus"],
-            [13, 1, "fleet_script"],
-            [16, 1, "fleet_script"],
-            [20, 1, "chorus"],
-            [25, 2, "chorus"],
-            [27, 2, "fleet_script"]
-          ]
+            [2, 1, "fleet_script"],
+            [4, 2, "chorus"],
+            [7, 2, "chorus"],
+            [8, 2, "fleet_script"],
+            [10, 3, "chorus"],
+            [12, 3, "fleet_script"]
+          ],
+          "resolved_sha256": "b8bef324a6e031fd4dbb6fa6886746e4bf508cc76963e930482d88ed7e781132"
         }
       }
     ]
