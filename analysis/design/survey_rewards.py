@@ -1,16 +1,15 @@
-"""Recheck the two 2.06.1 archives through CDMW. Read-only, no game process."""
+"""Check the archived review criteria offline. A new CDMW survey requires explicit --game."""
 
 import argparse
 from collections import defaultdict
 from hashlib import sha256
-import json
-import os
 from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from survey_bosses import ARCHIVES, ROOT, activate, table, table_prefix
+from check_rewards import check_all, inputs
 
 SCALE = "Item_gimmick_snake_boss_scales_01"
 PART = "Item_gimmick_attach_mechanical_powerplant_0001"
@@ -74,10 +73,31 @@ def references(data, field):
     return values[1:]
 
 
-def inspect_items(rows, body, draft, source):
+def criteria(name):
+    """Type, stack, charge and equipment hash presence recorded in the 2.06.1 survey."""
+    if name == CONTROL:
+        return 31, 99, 0, False
+    if name in (SCALE, PART):
+        return 103, 50, 2, False
+    if name in GEAR:
+        return 74, 50, 2, True
+    raise ValueError(name)
+
+
+def review_pool(draft):
     pool = [n for f in draft["families"].values() for n in f["items"]]
     assert len(pool) == 11 and set(pool) == HASHES.keys() - {CONTROL}
     assert "grant_fixtures" not in draft and CONTROL not in pool
+    doc = (ROOT / "design/REWARDS.md").read_text("utf-8")
+    for name in (*pool, CONTROL):
+        kind, limit, charge, equipped = criteria(name)
+        label = "nonzero" if equipped else "zero"
+        assert f"| {kind} | {limit} | {charge} | {label} |" in doc
+        assert len(bytes.fromhex(HASHES[name])) == 32
+    assert "Knowledge 0/0" in doc and len(GEAR) == 9
+
+
+def inspect_items(rows, body, source):
     keys = {}
     copper = unique(rows, "Money_Copper").key
     for name in HASHES:
@@ -87,16 +107,15 @@ def inspect_items(rows, body, draft, source):
         index = data.fields["_staticInfoIndex"]
         assert data.fields["_key"].end == index.start
         assert sha256(data.raw[index.end:]).hexdigest() == HASHES[name], name
-        assert f["_maxStackCount"] == (99 if name == CONTROL else 50)
-        assert f["_isRewardLootDrop"] == 1 and f["_itemChargeType"] == (0 if name == CONTROL else 2)
+        assert (f["_itemType"], f["_maxStackCount"], f["_itemChargeType"],
+                bool(f["_equipAbleHash"])) == criteria(name)
+        assert f["_isRewardLootDrop"] == 1
         for flag in ("_knowledgeInfo", "_knowledgeObtainType", "_lookDetailMissionInfo", "_equipTypeInfo",
                      "_useImmediately", "_packedItemInfo", "_unpackedItemInfo", "_applyMaxStackCap",
                      "_isSaveGameDataAtUseItem", "_hideFromInventoryOnPopItem"):
             assert f[flag] == 0, (name, flag)
-        assert bool(f["_equipAbleHash"]) == (name in GEAR)
         assert bool(f["_isBlockedStoreSell"]) == (name in (PART, SCALE))
         assert bool(f["_isPreservedOnExtract"]) == (name == SCALE)
-        assert f["_itemType"] == (74 if name in GEAR else 31 if name == CONTROL else 103)
         if name in (PART, SCALE):
             prices = members(data, {"_itemInfoWrapper", "_price"})
             assert [v["_price"] for k, v in prices.items() if k[0] == "_priceList"
@@ -215,9 +234,9 @@ def inspect_supply(entries, source, item, drops, body):
         assert fields(unique(actors, name.removeprefix("Item_")))["_convertItemInfo"] == item[name]
 
 
-def survey(source, entries, draft):
+def survey(source, entries):
     rows, body = table(entries, "iteminfo", source)
-    keys = inspect_items(rows, body, draft, source)
+    keys = inspect_items(rows, body, source)
     item = {r.name: r.key for r in rows if not fields(r)["_isBlocked"]}
     assert len(item) == sum(not fields(r)["_isBlocked"] for r in rows)
     if source == "base":
@@ -253,16 +272,18 @@ def survey(source, entries, draft):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--game", type=Path, help="game root (or set CRIMSON_DESERT_EXE)")
+    parser.add_argument("--game", type=Path, help="explicit game root for separate read-only archive research")
     game = parser.parse_args().game
+    docs = inputs()
+    check_all(docs)
+    review_pool(docs["rewards"])
     if not game:
-        if not os.environ.get("CRIMSON_DESERT_EXE"):
-            parser.error("supply --game or CRIMSON_DESERT_EXE")
-        game = Path(os.environ["CRIMSON_DESERT_EXE"]).parent.parent
+        print("Offline comparison only. Two materials, nine equipment candidates and one isolated control.")
+        print("No archive rescan. Charge, knowledge, equipment, stacking and receipts remain held.")
+        return
     activate()
     from cdmw.core.archive_format import parse_archive_pamt
 
-    draft = json.loads((ROOT / "design/data/rewards.json").read_text(encoding="utf-8"))
     results = []
     for source, path in ARCHIVES.items():
         entries = {}
@@ -270,7 +291,7 @@ def main():
             name = e.path.replace("\\", "/").lower()
             assert name not in entries, name
             entries[name] = e
-        results.append(survey(source, entries, draft))
+        results.append(survey(source, entries))
     assert results[0] == results[1], "Identity, item row or reference differs between archives"
     print("Two materials and nine stat items match. Engineering control checked separately.")
 

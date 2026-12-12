@@ -1,5 +1,20 @@
 {
   "schema_version": 4,
+  "revision": "overlap.1",
+  "objective_schema_version": 4,
+  "tier_schema_version": 3,
+  "delivery_mode": null,
+  "progression_storage": "external_profile_only",
+  "earning_trial": {
+    "status": "unapproved",
+    "arm": "C",
+    "predicate": "sweep_group_or_hunt_group_or_pack_pact",
+    "credit_identity": ["kind", "run", "threshold_pct"],
+    "thresholds_pct": [25, 50, 75, 100],
+    "increments": [1, 1, 2, 4],
+    "marks_per_unit": 4,
+    "seal_bonus": null
+  },
   "status": "hold_for_live_verification",
   "field": "RoguelikeField",
   "live_allowlist": [],
@@ -42,13 +57,13 @@
     }
   },
   "ordinary_cards": [
-    { "site": "stone_altar", "tier": 1, "objective": "purge", "material": "scale", "socket": "destruction" },
-    { "site": "stonemire", "tier": 1, "objective": "hunt", "material": "component", "socket": "insight" },
-    { "site": "sunrise", "tier": 2, "objective": "twisted_chronicle", "material": "component", "socket": "destruction" },
-    { "site": "abyss_0089", "tier": 2, "objective": "twisted_chronicle", "material": "component", "socket": "insight" },
-    { "site": "icemoor", "tier": 3, "objective": "purge", "material": "scale", "socket": "destruction" },
-    { "site": "red_mountain", "tier": 4, "objective": "hunt", "material": "component", "socket": "insight" },
-    { "site": "abyss_0009", "tier": 5, "objective": "purge", "material": "scale", "socket": "destruction" }
+    { "site": "stone_altar", "tier": 1, "risk": "standard", "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "stonemire", "tier": 1, "risk": "standard", "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "sunrise", "tier": 2, "risk": "standard", "objective": "twisted_chronicle", "material": "component", "socket": "destruction" },
+    { "site": "abyss_0089", "tier": 2, "risk": "standard", "objective": "twisted_chronicle", "material": "component", "socket": "insight" },
+    { "site": "icemoor", "tier": 3, "risk": "standard", "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "red_mountain", "tier": 4, "risk": "higher", "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "abyss_0009", "tier": 5, "risk": "higher", "objective": "purge", "material": "scale", "socket": "destruction" }
   ],
   "weights_pct": [
     { "tier": 1, "band": "I", "risk": "standard", "purge": [93, 6, 1], "hunt": [88, 10, 2], "twisted_chronicle": [86, 12, 2] },

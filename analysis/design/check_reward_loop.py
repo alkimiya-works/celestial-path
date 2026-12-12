@@ -1,14 +1,16 @@
-"""Independent reward study. Enumerate physical pieces without importing the route model."""
+"""Check hypothetical wall budgets, upgrade arithmetic and optional coded observations."""
 
 from collections import Counter
 from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction as F
 from itertools import product
-import json
+import argparse
+import sys
 from math import prod
 from pathlib import Path
 
-DESIGN = Path(__file__).resolve().parents[2] / "design"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_rewards import DESIGN, check_all, controls, inputs, load
 
 
 def rounded(value, places=2):
@@ -75,12 +77,10 @@ def compare(odds, doc):
     for chance in (continuation(0), continuation(F(1, 5)), F(4, 5)**10, F(3, 4)**4):
         assert rounded(100*chance) + "%" in doc
     assert str(float(sum(F(4, 5)**n for n in range(6)))) in doc
-    for active in ("301.86", "304.20"):
-        assert rounded(F(active)*F(95, 100)) in doc
     print("Supply, preparation, failure, speed and break-even checks passed.")
 
 
-def ledger(odds, doc):
+def ledger(odds, doc, p):
     # Each line has a distinct new start. None is an existing-run retry.
     starts = [(5, "D", 41), (5, None, None), (5, "D", 50), (5, "D", 74),
               (4, "component", 59), (None, None, None), (4, "component", 8),
@@ -93,11 +93,11 @@ def ledger(odds, doc):
     for n, (tier, family, draw) in enumerate(starts, 1):
         assert stock[tier] > 0
         stock[tier] -= 1
-        elapsed += 30
+        elapsed += F(str(p["economy"]["setup_min"]))
         if family:
             stock[tier] += 1
             grants += 1
-            elapsed += F("476.1" if tier == 5 else "536.55")
+            elapsed += p["economy"]["enhanced_min"]
             if tier == 4 and next(promotions) < 20:
                 stock[5] += 1
             weights = odds[tier, "higher"]["purge" if tier == 5 else "hunt"]
@@ -111,13 +111,13 @@ def ledger(odds, doc):
                         pieces[family, r] -= 2
                         pieces[family, r+1] += 1
         else:
-            elapsed += 180 if tier is None else 240
+            elapsed += p["journey"]["boss_min"] if tier is None else p["economy"]["loss_min"]
         if n == 7:
             assert pieces["component"] == 3
             pieces["component"] -= 3
         assert pieces["D", 3] == int(n >= 4) and pieces["I", 3] == int(n >= 9)
         row, = (line for line in doc.splitlines() if line.startswith(f"| {n} |"))
-        assert f"| {stock[5]}, {stock[4]} | {rounded(elapsed / 60)} |" in row
+        assert f"| {stock[5]}, {stock[4]} | {rounded(elapsed)} |" in row
     assert stock == {5: 2, 4: 1, None: 0} and grants == 8
     assert +pieces == {("D", 3): 1, ("I", 3): 1, ("D", 1): 1}
     print("Ten starts, eight ordinary receipts, two completed sockets, one craft and one spare.")
@@ -142,59 +142,122 @@ def saturation(weights, doc):
     print("One remaining socket saturates by four deliveries. Checked surplus at 1, 4 and 10.")
 
 
-def retention(doc):
-    """Replay one higher-tier run using the illustrative example from issue 42."""
-    example = {"E": 2, "B": 6}
+def economics(docs, study):
+    p = docs["progression"]
+    e = p["economy"]
+    arms = controls(p, docs["rewards"])
+    lower = F(str(e["lower_success"]))
+    promotion = F(str(e["promotion"][1]))
+    n2 = 1/(lower*promotion)
+    n1 = (1+(1-lower)*n2)*n2
+    fees = [(0, e["seal_by_tier"][2]), *e["enhanced_fee_bonus"]]
+    loot = p["journey"]["pickup_units_per_start"]
+    for trial, increments in arms.items():
+        earned = [F(sum(inc for q, inc in increments.items() if q <= threshold), 4)
+                  for threshold in (25, 40, 50, 75, 100)]
+        assert earned[-1] == e["combat_credit"]
+        assert earned[2] == (F(1, 2) if trial == "C" else e["failure_credit"])
+        assert 4/earned[2] == (8 if trial == "C" else 4)
+        for budget, setup, win, loss, exits in (
+            ("Control", F(str(e["setup_min"])), e["seal_min"], e["loss_min"], (2, 4, 6)),
+            ("Fast", F(1, 2), 4, 2, (1, 2, 3)),
+            ("Cheap reset", F(1, 10), 8, 4, (F(2, 5), 1, F(5, 2))),
+        ):
+            wall = setup+lower*win+(1-lower)*loss
+            rate = (lower*(earned[4]+e["seal_by_tier"][0])+(1-lower)*earned[2])/wall
+            rates = [rate, *(v/(setup+t) for v, t in zip((earned[0], earned[2], earned[3]), exits, strict=True)),
+                     earned[4]/rate-setup, loot/wall, loot/(setup+exits[0])]
+            line = "| " + " | ".join([budget, trial, *(rounded(x, 3) for x in rates)]) + " |"
+            assert line in study, line
+            if budget == "Cheap reset":
+                assert (max(rates[1:4]) < rate) == (trial == "C")
+        # Tier III after losing the last ticket. Earn replacement from free I with no reserve.
+        setup, win, loss = F(str(e["setup_min"])), e["seal_min"], e["loss_min"]
+        recovery = (n1+n2)*(setup+lower*win+(1-lower)*loss)
+        income = sum(starts*(lower*(earned[-1]+bonus)+(1-lower)*earned[2])
+                     for starts, bonus in zip((n1, n2), e["seal_by_tier"][:2], strict=True))
+        rates = []
+        for fee, bonus in fees:
+            q = F(str(e["enhanced_success"] if fee else e["success"]))
+            duration = e["enhanced_min"] if fee else win
+            net = q*(earned[-1]+bonus)+(1-q)*(earned[2]+income)-fee
+            rates.append(net/(setup+q*duration+(1-q)*(loss+recovery)))
+        line = "| " + " | ".join([trial, rounded(recovery), rounded(income, 3),
+                                  *(rounded(x, 3) for x in rates)]) + " |"
+        assert line in study, line
+    print("Free I exits, half-loss, late abort bounds and III replacement costs agree for A/B/C.")
 
-    def replay(events):
-        earnings = []
-        tickets = investment = requests = 0
-        ended = False
-        for event in events:
-            if ended:
-                continue
-            if event == "commit":
-                if not tickets:
-                    tickets += 1
-                    investment += 4
-            elif event == "confirmed E":
-                if "E" not in earnings:
-                    earnings.append("E")
-            elif event in ("abandon", "fail", "seal"):
-                ended = True
-                if event == "seal":
-                    earnings.append("B")
-                    requests += 1  # Hypothetical eligible vanilla offer only.
-            else:
-                assert event in ("blocked", "unconfirmed", "withdraw", "fall", "revive", "reload")
-        balance = 10 - investment + sum(example[e] for e in earnings)
-        return " + ".join(earnings), tickets, requests, balance
 
-    opening = ["commit", "unconfirmed"]
-    assert replay(["blocked"]) == ("", 0, 0, 10)
-    assert replay(opening + ["abandon"]) == ("", 1, 0, 6)
-    first = opening + ["confirmed E"]
-    revived = first + ["withdraw", "fall", "fall", "revive", "reload", "commit", "confirmed E"]
-    late = ["reload", "confirmed E", "withdraw", "fall", "revive", "seal", "seal"]
-    for events, label, expected, requests in (
-        (first + ["withdraw"], "First group resolved, then survivors withdraw", "E", 0),
-        (revived, "Character falls and revives near the current encounter", "E", 0),
-        (first + ["abandon"] + late, "**Run abandoned** after the first group", "E", 0),
-        (revived + ["fail"] + late, "**Run failed** after revival", "E", 0),
-        (revived + ["seal"] + late, "**Rift sealed** after revival", "E + B", 1),
-    ):
-        assert replay(events) == (expected, 1, requests, 14 if expected == "E + B" else 8), label
-        assert f"| {label} | {expected} | {requests} |" in doc, label
-    print("Star Remnants decision table passed for withdrawal, revival, abandonment, failure and sealing.")
+def observations(data):
+    """Summarize footage-coded data using the progression study interface. No inferred contacts."""
+    if type(data["schema_version"]) is not int or data["schema_version"] != 1 or data["source"] != "footage":
+        raise ValueError("expected footage v1")
+    if not isinstance(data["runs"], list) or not data["runs"]:
+        raise ValueError("empty runs")
+    seen, totals = set(), {}
+    for row in data["runs"]:
+        run, arm, result = row["run"], row["arm"], row["result"]
+        if (not all(isinstance(s, str) and s.strip() for s in (run, arm)) or run in seen
+                or result not in ("seal", "fail", "abandon")):
+            raise ValueError("bad run, arm or result")
+        seen.add(run)
+        seconds, previous, active = row["elapsed_s"], 0, 0
+        intervals, contacts = row["active_intervals_s"], row["engaged_primary_ids"]
+        if (type(seconds) not in (int, float) or seconds <= 0 or not isinstance(intervals, list)
+                or not isinstance(contacts, list) or any(not isinstance(c, str) or not c.strip() for c in contacts)):
+            raise ValueError("invalid time or actor IDs")
+        for start, end in intervals:
+            if (type(start) not in (int, float) or type(end) not in (int, float)
+                    or not previous <= start < end <= seconds):
+                raise ValueError("overlapping or invalid interval")
+            active += end-start
+            previous = end
+        earned, bonus, fee, pickups = (row[k] for k in ("earned", "seal_bonus", "fee", "pickups"))
+        scale = row.get("marks_per_unit", 1)
+        if (type(scale) is not int or scale not in (1, 4) or (result != "seal" and bonus)
+                or any(type(x) is not int or x < 0 for x in (earned, bonus, fee, pickups))):
+            raise ValueError("invalid receipt")
+        group = totals.setdefault((arm, result, scale), Counter())
+        group.update(n=1, elapsed=seconds, active=active, contacts=len(set(contacts)),
+                     net=F(earned+bonus-fee, scale), pickups=pickups)
+    return totals
+
+
+def check_import():
+    row = dict(run="sample", arm="synthetic", result="fail", elapsed_s=10, active_intervals_s=[[1, 3], [4, 5]],
+               engaged_primary_ids=["a", "b", "b"], earned=2, seal_bonus=0, fee=16, pickups=1, marks_per_unit=4)
+    sample = dict(schema_version=1, source="footage", runs=[row])
+    totals = observations(sample)["synthetic", "fail", 4]
+    assert totals["active"] == 3 and totals["contacts"] == 2 and totals["net"] == F(-7, 2)
+    for change in (dict(source="log"), dict(runs=[row, row]), dict(runs=[]),
+                   *(dict(runs=[row | update]) for update in (dict(seal_bonus=1), dict(earned=True),
+                     dict(active_intervals_s=[[1, 4], [3, 7]]), dict(engaged_primary_ids=2), dict(marks_per_unit=3)))):
+        try:
+            observations(sample | change)
+        except ValueError:
+            continue
+        raise AssertionError("invalid observation accepted")
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O.")
-    data = json.loads((DESIGN / "data/rewards.json").read_text("utf-8"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--observations", type=Path, help="Optional local footage-coded JSON")
+    args = parser.parse_args()
+    docs = inputs()
+    check_all(docs)
     study = (DESIGN / "REWARD_LOOP.md").read_text("utf-8")
-    weights = {(r["tier"], r["risk"]): r for r in data["weights_pct"]}
+    weights = {(r["tier"], r["risk"]): r for r in docs["rewards"]["weights_pct"]}
     compare(weights, study)
-    ledger(weights, study)
+    ledger(weights, study, docs["progression"])
     saturation(weights, study)
-    retention((DESIGN / "REWARDS.md").read_text("utf-8"))
+    economics(docs, study)
+    check_import()
+    if args.observations:
+        for key, group in sorted(observations(load(args.observations)).items()):
+            print(key, "n", group["n"], "mean active s", group["active"]/group["n"],
+                  "mean engaged", group["contacts"]/group["n"],
+                  "net/min", float(group["net"])*60/group["elapsed"],
+                  "pickups/min", group["pickups"]*60/group["elapsed"],
+                  "net/active hour", float(group["net"])*3600/group["active"] if group["active"] else "unknown")

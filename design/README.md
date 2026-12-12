@@ -10,11 +10,8 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Starpath rewards](REWARDS.md) · [held tables](data/rewards.json) | Compare [ordinary loot and Star Remnants](REWARDS.md#rift-sealed), [earnings after a fall](REWARDS.md#combat-earnings-and-the-sealing-bonus), [time to upgrade](REWARDS.md#time-to-an-upgrade) and [isolated controls](REWARDS.md#first-test-for-the-maintainer). |
-| [Farming and crafting study](REWARD_LOOP.md) | Compare [entry and revival](REWARD_LOOP.md#entry-and-revival) with the [ten-start experiment](REWARD_LOOP.md#ten-starts-at-the-library) and weigh investment against saving for a build change. |
-| [Reward research](REWARD_RESEARCH.md) | Compare extraction, gated crafts and socket review with [independent progression for a capped build](REWARD_RESEARCH.md#progression-for-a-fully-geared-player). |
 
-For ordinary settlement use [the current reward rules](REWARDS.md#one-clear-one-request). The PoC boss sequence remains a control. The [objective](https://github.com/alkimiya-works/celestial-path/pull/28), [tier and modifier](https://github.com/alkimiya-works/celestial-path/pull/31) and [site](https://github.com/alkimiya-works/celestial-path/pull/34) drafts are under review. The Atlas issue calls for `design/data/atlas.json` and `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 
@@ -27,3 +24,7 @@ For ordinary settlement use [the current reward rules](REWARDS.md#one-clear-one-
 ## Issue flow
 
 Work through the [ordered backlog](STATUS.md) one issue per PR. Start from the latest `origin/dev`, target `dev` and use the organization template and rebase merge. Write repository artifacts in English and communicate with the maintainer in Korean. Use a Conventional Commit with the `design` scope and keep issue numbers in the PR body. [Contribution policy](https://github.com/alkimiya-works/.github/blob/main/CONTRIBUTING.md) · [PR template](https://github.com/alkimiya-works/.github/blob/main/pull_request_template.md)
+
+## Starpath rewards
+
+[Held cards and receipts](REWARDS.md) · [Reward data](data/rewards.json) · [Combat earnings, exits and upgrade costs](REWARD_LOOP.md) · [Item research](REWARD_RESEARCH.md) · [Offline checks](REWARDS.md#reproduce)

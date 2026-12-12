@@ -1,6 +1,6 @@
 # What will I do differently in the next fight?
 
-**Research draft 1 · 2026-12-13 · no live offers.** The owner chose [independent ARPG progression for Celestial Path](https://github.com/alkimiya-works/celestial-path/issues/39). Players with finished vanilla gear must still be able to develop a build. Keep regular drops and the [held vanilla offers](REWARDS.md) as a compatible source of upgrades and a safety comparison. [Local item evidence](REWARD_RESEARCH.md) covers only those candidates. The [shared study](https://github.com/alkimiya-works/celestial-path/issues/39#issuecomment-7653639466) and the ten-start experiment below predate the owner’s decisions on entry, revival and retention. Their numbers remain comparison cases.
+**Reward study · 2026-12-13 · no live offers.** The owner chose [independent ARPG progression for Celestial Path](https://github.com/alkimiya-works/celestial-path/issues/39). Players with finished vanilla gear must still be able to develop a build. Keep regular drops and the [held vanilla offers](REWARDS.md) as a compatible source of upgrades and a safety comparison. [Local item evidence](REWARD_RESEARCH.md) covers only those candidates. The [shared study](https://github.com/alkimiya-works/celestial-path/issues/39#issuecomment-7653639466) predates the owner’s decisions on entry, revival and retention. The ten-start replay below now uses separate wall-time budgets. No active duration has been measured.
 
 Choose **Open Starpath** on the Celestial Atlas. Enter the rift, fight the marked groups and seal the Wound. Recover Star Remnants from that rift. At the Great Library of the Abyss, decide whether to invest them in a harder map, improve gear or specialise the character. The next encounter should make that choice visible.
 
@@ -37,24 +37,56 @@ When a revival remains, Alustin and White Crow return the player to a safe point
 
 [Confirmed combat earnings](REWARDS.md#combat-earnings-and-the-sealing-bonus) survive final failure and voluntary abandonment. Only the once-per-run sealing bonus is lost from Star Remnants. Neither an unconfirmed event nor a forced departure establishes an earning. The vanilla completion stack is a separate, held offer.
 
+## When is it worth stopping?
+
+The [three credit trials](REWARDS.md#combat-earnings-and-the-sealing-bonus) share the same two-unit ceiling. None is approved. The [historical early-exit control](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md#when-does-quitting-pay) let a player collect two units in one minute on free I. That beats 0.691 units per minute for playing through under its assumptions. Retire that trigger. Even a whole first pack resolves at most six goals, below every first threshold on these routes.
+
+The table shows Star Remnants per **elapsed** minute. Assume 90% success, two earned plus four on a seal, and failure after 50% proof. Full play divides expected receipts by expected minutes including losses. Each early exit divides cumulative earnings by its own minutes. **Late tie** is the maximum time before overhead for two banked units to tie playing through, if an exit remains possible after 100% proof. **Loot** is independent ordinary pickups per minute assuming one per start, including every loss or exit. Real drops may be zero. No exchange or completion item enters these rates.
+
+| Free I | Trial | Full play | Exit 25% | Exit 50% | Exit 75% | Late tie min | Loot full | Loot 25% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control | A | 0.679 | 0.400 | 0.222 | 0.308 | 2.445 | 0.123 | 0.400 |
+| Control | B | 0.679 | 0.000 | 0.222 | 0.308 | 2.445 | 0.123 | 0.400 |
+| Control | C | 0.673 | 0.100 | 0.111 | 0.154 | 2.472 | 0.123 | 0.400 |
+| Fast | A | 1.279 | 0.667 | 0.400 | 0.571 | 1.064 | 0.233 | 0.667 |
+| Fast | B | 1.279 | 0.000 | 0.400 | 0.571 | 1.064 | 0.233 | 0.667 |
+| Fast | C | 1.267 | 0.167 | 0.200 | 0.286 | 1.078 | 0.233 | 0.667 |
+| Cheap reset | A | 0.714 | 2.000 | 0.909 | 0.769 | 2.700 | 0.130 | 2.000 |
+| Cheap reset | B | 0.714 | 0.000 | 0.909 | 0.769 | 2.700 | 0.130 | 2.000 |
+| Cheap reset | C | 0.708 | 0.500 | 0.455 | 0.385 | 2.726 | 0.130 | 2.000 |
+
+Control budgets 0.5 minutes overhead, 8/4 to win/lose and 2/4/6 to exit. Fast halves those play budgets with the same overhead. Cheap reset uses 0.1 overhead, 8/4 and 0.4/1/2.5 to exit. C reduces the early incentive but doubles the number of genuine halfway losses needed for a four-unit option from four to eight. A late exit still beats full play in C below 2 × 77 / 54.5 = 2.826 total minutes in the cheap case. No positive delay between proof and sealing is assumed. Measure opportunities and actual exit times. Preserve earned credits and Abort. If ordinary loot alone favours resetting, flag the site for review without touching drops.
+
+### Investment versus saving
+
+Use [#46 economics](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/data/progression.json) as test inputs. Spend the last III ticket and recover from free I on a loss. Assume 90% lower success and raw 40% promotion per eligible lower seal. A II seal replaces II, a II loss returns to I. Expected starts at II are 1/(0.9 × 0.4). Multiply that count by (1 + 0.1 × expected II starts) for I starts. Use the control clock and 4/5 bonuses on lower tiers. Count each halfway failure's retained income in recovery.
+
+| Trial | Recovery min | Recovered units | III basic 0/6 | 4/12 | 4/15 | 2/12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 51.25 | 37.299 | 0.876 | 0.830 | 0.985 | 0.952 |
+| B | 51.25 | 37.299 | 0.876 | 0.830 | 0.985 | 0.952 |
+| C | 51.25 | 36.983 | 0.872 | 0.823 | 0.978 | 0.944 |
+
+Each fee/bonus column gives net units per elapsed minute for one attempt including any replacement. Basic assumes 95% success in eight minutes, paid trials 85% in nine. All include 0.5 overhead and four-minute losses at halfway. Multiply the two combat units plus bonus by success probability. Add the loss probability times retained credit plus recovery income, then subtract the fee once. Divide by expected minutes including recovery on loss. A failed 4/15 loses three net units under A/B and 3.5 under C before recovery. All three trials favour 4/15 over 2/12 here, but the extra two units break even only at two-thirds success for identical clock and risk. A player saving four for a different technique may prefer basic. No final price, promotion guarantee or higher item risk follows. Paid II and III still use **standard** vanilla odds. The vanilla distribution comparison below is independent.
+
 ## Ten starts at the Library
 
-**Historical supply experiment, second build.** The player needs Destruction III, components for boots and then Insight III. Assume all native prerequisites, fees, compatible sockets and other ingredients are available. Start with two V entries, one IV entry and a separate practice opportunity. Spend one on each acknowledged new start. For this experiment only, an ordinary success replaces the same tier. A separate roll below 20 out of 100 offers promotion when eligible. No promotion at V. No extra stack. No spare drops or retries in this ledger. A paid preparation is abstract and consumed on start. It never changes an existing Starpath preview. The study tracks vanilla results only. It neither prices Star Remnants nor models their delivery.
+**Supply experiment for a second build.** The player needs Destruction III, components for boots and then Insight III. Assume all native prerequisites, fees, compatible sockets and other ingredients are available. Start with two V entries, one IV entry and a separate practice opportunity. Spend one on each acknowledged new start. For this experiment only, an ordinary success replaces the same tier. A separate roll below 20 out of 100 offers promotion when eligible. No promotion at V. No extra stack. No spare drops or retries in this ledger. A paid preparation is abstract and consumed on start. It never changes an existing Starpath preview. The study tracks vanilla results only. It neither prices Star Remnants nor models their delivery.
 
-Use [the proposed distributions](REWARDS.md#choose-before-entry). V means The Last Landing, higher Purge. IV means The Wrong Standard, higher Hunt. Check each Starpath preview before opening. Each row has 30 seconds of setup plus estimated active time. Exclude unmeasured crafting, return and resupply. A delivery here means hypothetical exact proof. Ranks are Roman numerals.
+Use [the proposed distributions](REWARDS.md#choose-before-entry). V means The Last Landing, higher Purge. IV means The Wrong Standard, higher Hunt. Check each Starpath preview before opening. Borrow a 0.5-minute setup and return budget per start, nine minutes per ordinary success, four for a loss and three for the boss detour from the [progression experiments](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md). These are hypothetical elapsed budgets independent of layout risk. Exclude unmeasured crafting and resupply. A delivery here means hypothetical exact proof. Ranks are Roman numerals.
 
 | Start | Route, decision and danger | Vanilla result and change | Entries left (V, IV) | Minutes to date | Next test |
 | ---: | --- | --- | --- | ---: | --- |
-| 1 | V, circle the marked group | 41 → Destruction I | 2, 1 | 8.44 | Keep it and seek a pair. |
-| 2 | V, commit scarce preparation and rush the open flank | Run failed at 240 s, no completion draw | 1, 1 | 12.94 | Preparation lost. Keep Destruction I and confirmed Star Remnants. Change approach. |
-| 3 | V, draw the near group clear | 50 → Destruction I, fuse both into Destruction II | 1, 1 | 21.37 | One more II would finish. |
-| 4 | V, avoid the crossfire | 74 → Destruction II, fuse both into Destruction III | 1, 1 | 29.81 | Fit it. Stop pursuing damage copies. |
-| 5 | IV, focus leaders, let escorts leave | 59 → two components, promotion 65 misses | 1, 1 | 39.25 | Bank for boots. Test the new socket first. |
-| 6 | Separate single-boss practice, measure one opening | 180 s, practice opportunity used, no ordinary draw | 1, 1 | 42.75 | Assume damage suffices but closing distance still costs a hit. |
-| 7 | IV, repeat the courier line | 08 → one component, promotion 12 succeeds | 2, 1 | 52.19 | With the other inputs, craft boots. Compare approach and recovery. |
-| 8 | IV, choose the Insight offer before entry | 70 → Insight II, promotion 55 misses | 2, 1 | 61.63 | Keep the first II. Compare the same opening. |
-| 9 | IV, test the opposite flank | 88 → Insight II, promotion 80 misses | 2, 1 | 71.08 | Fuse to Insight III for the second set. Test consistency. |
-| 10 | V, retest the original approach | 22 → spare Destruction I | 2, 1 | 79.51 | No immediate upgrade. Keep only for a new set or change pursuit. |
+| 1 | V, circle the marked group | 41 → Destruction I | 2, 1 | 9.50 | Keep it and seek a pair. |
+| 2 | V, commit scarce preparation and rush the open flank | Run failed at 240 s, no completion draw | 1, 1 | 14.00 | Preparation lost. Keep Destruction I and confirmed Star Remnants. Change approach. |
+| 3 | V, draw the near group clear | 50 → Destruction I, fuse both into Destruction II | 1, 1 | 23.50 | One more II would finish. |
+| 4 | V, avoid the crossfire | 74 → Destruction II, fuse both into Destruction III | 1, 1 | 33.00 | Fit it. Stop pursuing damage copies. |
+| 5 | IV, focus leaders, let escorts leave | 59 → two components, promotion 65 misses | 1, 1 | 42.50 | Bank for boots. Test the new socket first. |
+| 6 | Separate single-boss practice, measure one opening | 180 s, practice opportunity used, no ordinary draw | 1, 1 | 46.00 | Assume damage suffices but closing distance still costs a hit. |
+| 7 | IV, repeat the courier line | 08 → one component, promotion 12 succeeds | 2, 1 | 55.50 | With the other inputs, craft boots. Compare approach and recovery. |
+| 8 | IV, choose the Insight offer before entry | 70 → Insight II, promotion 55 misses | 2, 1 | 65.00 | Keep the first II. Compare the same opening. |
+| 9 | IV, test the opposite flank | 88 → Insight II, promotion 80 misses | 2, 1 | 74.50 | Fuse to Insight III for the second set. Test consistency. |
+| 10 | V, retest the original approach | 22 → spare Destruction I | 2, 1 | 84.00 | No immediate upgrade. Keep only for a new set or change pursuit. |
 
 This is eight ordinary successes, one failed investment and one boss detour. The two pairs never mix families. A missing blueprint, charge mismatch or failed use ends the experiment before another offer. Do not infer a native boot speed bonus, a fusion failure probability, an unlocked recipe or a second payout. The boss can be skipped or lost without changing ordinary stock. Count its own confirmed fall only within its mission. A disappearance holds that mission. First success could expose a choice of the next practice pattern, repeats a different pattern to rehearse. Compare that choice with unrestricted practice in #41. Neither is required for ordinary entry.
 
@@ -62,7 +94,7 @@ This is eight ordinary successes, one failed investment and one boss detour. The
 
 At start five the capped player can invest Star Remnants in a harder Starpath now or save toward a specialisation that changes how they approach a group. If the obstacle is getting past escorts to the leader, another Destruction copy solves little. Save for the build change. At start six, test whether a counter after an evade can fit the same brief boss opening. The boss could offer that option for later Hunts. A player already reaching that opening reliably might invest in the harder map instead. By start ten, compare which choice changed the next fight and how long it took to afford. These are decisions to study under #39. No cost, specific power or boss reward is approved.
 
-**Earlier layout comparison.** After three successful V clears, try a single switchable condition for the next two eligible starts. Reveal which of two preapproved flanks holds the marked pack and commit to that approach, foregoing a fresh random layout. Test if the player changes route, then compare a permanently selectable **practice layout** with the same limited choice. Both use one frozen offer and require separate plan support. No extra effect on the player.
+**Earlier layout comparison.** After three successful V clears, try a single switchable condition for the next two eligible starts. Reveal which of two preapproved flanks holds the marked group and commit to that approach, foregoing a fresh random layout. Test if the player changes route, then compare a permanently selectable **practice layout** with the same limited choice. Both use one frozen offer and require separate plan support. No extra effect on the player.
 
 ## Supply, failure and the first useful result
 
@@ -75,7 +107,7 @@ At start five the capped player can invest Star Remnants in a harder Starpath no
 
 | Separate stress inputs | Standard | Higher |
 | --- | ---: | ---: |
-| Active minutes per success, success chance | 8, 95% | 9, 85% |
+| Budgeted minutes per success, success chance | 8, 95% | 9, 85% |
 | First III with ample supply, four-minute loss, 30 s setup per start | 26.53 min | 29.12 min |
 | Same, but two minutes of setup | 31.33 min | 34.12 min |
 | Same 30 s setup, first matching pair | 22.37 min | 27.65 min |
@@ -101,16 +133,16 @@ The table isolates vanilla saturation. Here the player needs only one more match
 | standard | 10 | 14.50 | 4.00 | 10.50 |
 | higher | 10 | 15.90 | 4.00 | 11.90 |
 
-**Vanilla comparison.** Four available Cells, four appropriate gems, four eligible group inputs and seven station operations could already cover one III. Time the actual trip, services and any missing inputs. Against the 22.45 active minutes projected for V higher Purge, seven one-minute operations with stocked inputs would leave only 15.45 minutes for acquiring missing supplies before reaching that baseline. Add travel, failures and any residual fusion operations to the corresponding side. If a native circuit covers a missing component faster than one IV Hunt or extraction supplies the scale immediately, compare a different goal. Do not price the card as seven saved operations on every delivery.
+**Vanilla comparison.** Four available Cells, four appropriate gems, four eligible group inputs and seven station operations could already cover one III. Time the actual trip, services and any missing inputs. Under the 29.12-minute higher-risk scenario above, seven hypothetical one-minute operations leave 22.12 minutes to source the missing inputs at parity. Add travel, failures and any residual fusion operations to the corresponding side. If a native circuit covers a missing component faster than one IV Hunt or extraction supplies the scale immediately, compare a different goal. Do not price the card as seven saved operations on every delivery.
 
 | Experiment, all unapproved | First gain and repeat reason | Failure, removal and cost |
 | --- | --- | --- |
 | Existing loose pieces only | Fit the first III or keep it for another set. The tenth matching clear adds no power once desired slots are filled. | Native inventory still needs #38 and #33 proof. Compare time against crafting from existing supplies, including fees. A capped player with every input may already be faster at the station. |
-| One map choice or a limited bonus | Try the flank choice above. Separately compare surrendering three V items to fund two attempts with one temporary guard or stamina benefit. At 476.10 s each, the cost is 23.81 active minutes and 4.77 expected I equivalents at higher risk. | Choice needs external state and layout proof. A stat needs reversible scope as well. A failed boosted start burns a use. With ten wins in a three-then-two cycle, six offers fund four uses. The tenth ends the second cycle. Compare a lasting choice with the same budget. |
+| One map choice or a limited bonus | Try the flank choice above. Separately compare surrendering three V items to fund two attempts with one temporary guard or stamina benefit. The cost in the nine-minute success scenario is 28.5 minutes with setup and 4.77 expected I equivalents at higher risk, before failures. | Choice needs external state and layout proof. A stat needs reversible scope as well. A failed boosted start burns a use. With ten wins in a three-then-two cycle, six offers fund four uses. The tenth ends the second cycle. Compare a lasting choice with the same budget. |
 | Extended refinement | A further step on an owned favourite can rescue one missed breakpoint. After reaching the new ceiling the tenth repeat needs another base. | High cost. Establish real caps, recipe access, extraction returns and round trips. Avoid free transfer loops. Unknown levels in a saved item can strand the save after removal. Require a proven rollback to a legal native state before considering it. |
 | Stronger innate item power or custom collection | Compare a stronger base with the same socket and refinement. A threshold met without the socket frees it for defense. A second base can support another style, a tenth identical base may be scrap. | Very high cost. Native base edits change other copies and campaign balance. Custom hosts add assets, equipment identity and migration risks. Test stripped, equipped, stored and removed states. No overwrite of an existing favourite. |
 | Global speed or critical redesign | Compare attack cadence, movement, crit chance and multiplier independently. Raising everyone may erase the need for the farm or make the gain compulsory. | Broadest retest across campaign, builds, animation timing, caps, difficulty and other modifiers. Prove restoration of original values and timing after removal. No global change under this contract. |
 
 **Illustrative breakpoints.** An opening of 1.50 s fitting two 0.52 s actions needs a cadence increase of at least 4% for three, assuming no fixed recovery. A 3% increase does nothing to that count. If the obstacle is 205 damage and two hits do 100 each, +2% still misses, +3% clears. At a 1.5× critical multiplier, increasing independent crit chance from 20% to 25% raises expected damage per hit from 110 to 112.5. The chance of crossing 205 in two hits rises from 36% to 43.75%, still unreliable. A capped character could gain nothing. Measure hit registration, recovery, interruption, approach time and actual caps separately. None of these figures describes native stats.
 
-**Guardrails for CHII and the maintainer.** Five percent less active time turns 301.86 s into 286.77 and 304.20 into 288.99. A cadence change need not produce that time change. Retest efficient play and actual contacts after every change, including unboosted controls. Keep a short victory, withhold repeatably short pairings, and revise the next route without waits or extra health. Record whether a player returns by choice after saturation, switches goals or stops. An effect proposal needs baseline capture, non-stacking scope, exact restoration on withdrawal from the run, abort, final failure, travel, crash recovery and uninstall, with no changed campaign values or orphaned inventory. Recovery ambiguity blocks activation. Test same-run revival separately. Preserve one settlement and [verify currency independently](https://github.com/alkimiya-works/celestial-path/issues/42) across recovery. The [dedicated progression design](https://github.com/alkimiya-works/celestial-path/issues/39) still needs to compare mechanisms. Skill-granting Abyss Gear, a passive tree, higher numeric caps, costs, rates, the persistence backend and where powers apply outside maps remain unapproved. No experiment establishes engine support.
+**Guardrails for CHII and the maintainer.** Retest efficient play and actual contacts after every change, including unboosted controls. Keep a short victory, withhold repeatably short pairings, and revise the next route without waits or extra health. Record whether a player returns by choice after saturation, switches goals or stops. An effect proposal needs baseline capture, non-stacking scope, exact restoration on withdrawal from the run, abort, final failure, travel, crash recovery and uninstall, with no changed campaign values or orphaned inventory. Recovery ambiguity blocks activation. Test same-run revival separately. Preserve one settlement and [verify currency independently](https://github.com/alkimiya-works/celestial-path/issues/42) across recovery. The [dedicated progression design](https://github.com/alkimiya-works/celestial-path/issues/39) still needs to compare mechanisms. Keep all progression in the external profile. Powers, higher numeric caps, prices and use outside maps need separate review. No experiment establishes engine support.

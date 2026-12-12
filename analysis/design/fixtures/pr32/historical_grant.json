@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "scope": "engineering_control_only",
+  "source": "12d675586ef77a3411da4d810b4f6faf2ed0f300",
+  "grant_fixtures": [
+    {"item": "Spider_Poison", "ticket": 45, "bonus_pct": 45, "count": 1, "before": 7, "after": 8},
+    {"item": "Spider_Poison", "ticket": 44, "bonus_pct": 45, "count": 2, "before": 7, "after": 9}
+  ]
+}

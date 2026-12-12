@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "status": "offline_hypotheses_only",
+  "live_allowlist": [],
+  "targets": {"active_s": 300, "engaged": [100, 300]},
+  "measured_active_s": null,
+  "measured_engaged": null,
+  "skills_tabs": ["Kliff", "Damiane", "Oongka", "Constellation"],
+  "economy": {
+    "credit_thresholds_pct": [[25, 75], [50, 75]],
+    "enhanced_fee_bonus": [[4, 12], [4, 15], [2, 12]],
+    "guarantee_trial": {"promotion": 0.4, "eligible_success": 4},
+    "combat_credit": 2,
+    "seal_by_tier": [4, 5, 6],
+    "option_cost": 4,
+    "failure_credit": 1,
+    "setup_min": 0.5,
+    "loss_min": 4,
+    "abandon_min": 4,
+    "seal_min": 8,
+    "enhanced_min": 9,
+    "success": 0.95,
+    "enhanced_success": 0.85,
+    "lower_success": 0.9,
+    "promotion": [0.2, 0.4],
+    "aid": 1
+  },
+  "journey": {
+    "boss_min": 3,
+    "sites": {
+      "stonemire": [1, "insight"],
+      "stone_altar": [1, "destruction"],
+      "sunrise": [2, "destruction"],
+      "abyss_0089": [2, "insight"],
+      "icemoor": [3, "destruction"]
+    },
+    "pickup_units_per_start": 1
+  }
+}

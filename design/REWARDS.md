@@ -1,32 +1,26 @@
 # Rewards for sealing a rift
 
-**Design direction · 2026-12-13.** The battle with Umbra left fractures across Pywel and the Abyss. At the Great Library of the Abyss or the Garden of Trials, Alustin and White Crow ask you to seal a **Wound of the Firmament** before it spreads. The Celestial Astrolabe opens the Celestial Atlas. Choose a node for the location, open a Starpath and enter the rift. Fight through the marked groups and seal the Wound. The **Star Remnants** you recover are what remains of that very rift.
+**Design review · 2026-12-13.** At the Great Library of the Abyss, choose a Starpath for the upgrade you want. If you need an Electrical Component for the boots, try the Hunt at **The Wrong Standard**. Kill the dagger leaders to send their escorts away. Keep track of the couriers left behind as the next pack arrives. If you have already finished the boots, you might prefer a second loadout or save Star Remnants for a change to your build.
 
-Keep ordinary drops. The owner chose [independent ARPG progression](https://github.com/alkimiya-works/celestial-path/issues/39) so that even a hero with finished vanilla equipment can develop a build. Invest in a harder map now, or save for gear refinement or character specialisation. A [single-boss mission](https://github.com/alkimiya-works/celestial-path/issues/41) could open another build option. Ordinary runs finish once after the final objective and all required departures, with **zero boss requests**.
+**Decided.** Keep ordinary loot and confirmed combat earnings on a failed or abandoned run. Only sealing the Wound earns the bonus. A revival stays in the same run. [Basic I is free](https://github.com/alkimiya-works/celestial-path/issues/16#issuecomment-7654562482). Opening above I spends one ticket once, including the last one. Optional investment is separate. Replace a spent last ticket through a lower tier. All tickets, points, Star Remnants, progression, offers and receipts belong exclusively in the external profile. Never put them in the campaign save.
 
-**All offers remain on hold.** [Draft v4](data/rewards.json) models one possible vanilla completion stack and keeps the live allowlist empty. A player one scale short of refining a helm can target **The Last Landing**. For boots, try **The Wrong Standard** and let the escorts leave. [Archive findings](REWARD_RESEARCH.md) cover two materials and nine conditional socket pieces. Review materials first with #19, #33 and #38. Equipment needs separate review. Seeds and engineering controls stay out of the player pool.
-
-The [ten-start study](REWARD_LOOP.md#ten-starts-at-the-library) compares the vanilla options. Celestial Path tracks Star Remnants separately in the design. Their value, rates, costs, storage and delivery remain open. There is no currency item or grant in v4.
-
-**[Entry](https://github.com/alkimiya-works/celestial-path/issues/16#issuecomment-7654562482).** Only basic Tier I is free. A valid new run above Tier I consumes one ticket, even the last. Investing Star Remnants for extra risk is a separate choice. A blocked preview costs nothing. On failure or abandonment the ticket stays spent. If it was the last, earn another through a lower tier. The [supply experiments](REWARD_LOOP.md#entry-and-revival) set no rates.
+**On hold.** The [v4 reward draft](data/rewards.json) adds revision `overlap.1`, explicit card risk and a trial earning schedule. Its live allowlist is empty. All 28 combinations, all prices, ticket yields, aid limits, actor effects, item delivery and receipt recovery need further evidence. The [engine contract](ENGINE_CONTRACT.md) describes an earlier milestone. The [December 13 decision on CP-Q16](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/PLAN.md#6-open-questions) leaves inventory versus ground open pending #19.
 
 ## Choose before entry
 
-For the **Starpath preview**, match the exact site, tier and objective in `ordinary_cards` with a separately reviewed edition. Freeze the schedule, legal layout, marked groups and delivery mode. Show the single family before travel. Two Tier II Starpaths can offer different socket families for the same objective. These proposed associations leave native drops alone.
+The [site names](https://github.com/alkimiya-works/celestial-path/blob/87b6b29b44c58b1489ccd02972ca8cac3164c42b/design/data/tilesets.json) are provisional references only. Do not inherit #34's old placements, bosses or clearance assumptions. Each row covers two [ordinary schedules](https://github.com/alkimiya-works/celestial-path/blob/9988277d6ee510a8ab6ea6c23e29dfdf5b6d8bef/design/OBJECTIVES.md) and two mutually exclusive editions. A player choosing a material sees one family and a quantity roll. A socket edition offers one loose item with a rank roll. Neither changes ordinary drops.
 
-| [Site trials](https://github.com/alkimiya-works/celestial-path/blob/db193044f794e2545f852768b34a4a1ce6d94cf2/design/data/tilesets.json) | Tier and objective | Material | Socket |
-| --- | --- | --- | --- |
-| The First Gap | I Purge | Scale | Destruction |
-| Names in the Mire | I Hunt | Component | Insight |
-| Borrowed Colors | II Twisted Alliance | Component | Destruction |
-| The Short Way Back | II Twisted Alliance | Component | Insight |
-| The Empty Watch | III Purge | Scale | Destruction |
-| The Wrong Standard | IV higher Hunt | Component | Insight |
-| The Last Landing | V higher Purge | Scale | Destruction |
+| Site | Tier | Objective | Required risk | Material | Socket |
+| --- | --- | --- | --- | --- | --- |
+| The First Gap | I | Purge | standard | Scale | Destruction |
+| Names in the Mire | I | Hunt | standard | Component | Insight |
+| Borrowed Colors | II | Twisted Alliance | standard | Component | Destruction |
+| The Short Way Back | II | Twisted Alliance | standard | Component | Insight |
+| The Empty Watch | III | Purge | standard | Scale | Destruction |
+| The Wrong Standard | IV | Hunt | higher | Component | Insight |
+| The Last Landing | V | Purge | higher | Scale | Destruction |
 
-Both schedule variants of each trial need their own evidence for each edition. All 28 combinations are withheld. Only these seven pairings have draft cards. Other odds rows are comparisons, including V standard Purge. Fortification remains a research family without a site. The [v3 boss table and short grant fixtures](https://github.com/alkimiya-works/celestial-path/blob/12d675586ef77a3411da4d810b4f6faf2ed0f300/design/data/rewards.json) are pinned controls only. Invalidate every old preview, even where the family remains the same. The values `twisted_chronicle` and `withhold_chronicle` are internal identifiers only. Display **Twisted Alliance** for the objective and explain the reason for a hold.
-
-A material roll chooses **×1 / ×2 / ×3** of Aeserion's Scale or Electrical Component. A conditional socket roll chooses **I / II / III** of the named family, always ×1. Each row gives final regular / double / rare percentages. The [pinned layout pool](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/modifiers.json) determines the risk adjustment once.
+**One prospective stack per eligible seal.** Read each cell as percentages for ×1 / ×2 / ×3 material or rank I / II / III of one socket family. Guaranteed targeting assumes approval, successful dispatch and an actual receipt. Unmatched distributions such as standard V Purge are comparisons only. Fortification has no card. No seed, Poison, knowledge, quest item, custom item, boss or elite bonus enters this pool. [A single-boss mission](https://github.com/alkimiya-works/celestial-path/issues/41) needs its own separate design.
 
 | Band | Purge | Hunt | Twisted Alliance |
 | --- | --- | --- | --- |
@@ -38,143 +32,127 @@ A material roll chooses **×1 / ×2 / ×3** of Aeserion's Scale or Electrical Co
 | V standard | 65/30/5 | 60/34/6 | 58/36/6 |
 | V higher | 57/35/8 | 52/39/9 | 50/41/9 |
 
-Higher moves eight points out of regular, five into double and three into rare, once. Use IV (10, 4) and V (9, 1.5), (15, 5), (16, 4) in radius/spread metres. These meet radius 9, difference 6 or sum 20. Other legal pairs are standard. No stacking by affix, actor, encounter, survivor or stage. Longer Hunt and Twisted Alliance routes get modestly better odds. Retest if rushing reverses that trade.
+Use [#31's legal geometries](https://github.com/alkimiya-works/celestial-path/blob/3aaf075e879865d4170570fe2c74aadd1d57bcf7/design/TIERS.md#roll-once-before-entry) after all exclusions and spacing checks. A star means higher risk. R is distance to pack centre, S is circle radius, both in metres.
+
+| Tier | Legal (R, S) |
+| --- | --- |
+| I | (14, 6) |
+| II | (13.5, 6), (16, 6) |
+| III | (14, 5.5), (14, 6.25) |
+| IV | (13, 5.5)★, (16, 6.5), (16, 7) |
+| V | (12.5, 5.5)★, (17, 7.5), (18, 7.5)★, (18, 8)★ |
+
+Only R ≤ 13 or R + S ≥ 25 earns the single −8/+5/+3 percentage point adjustment. The table already includes it. An experimental investment on II or III cannot change item risk. Reject a risk mismatch, even when the geometry would be legal for a different card. Never choose both editions or stack bonuses.
 
 ### Starpath preview
 
-Suppose the full trial and all outcomes later pass review. At the higher layout (15, 5), a player with normal access, a +9 Visione and an Abyss Artifact could target a scale. Here is the alternative socket preview.
+> **The Wrong Standard · IV · Hunt · Higher risk**<br>
+> Converging · of Close Ranks · 13 m / 5.5 m<br>
+> Defeat 67 leaders and 171 couriers. Up to 62 escorts can disappear on withdrawal.<br>
+> Six marked groups · Separate linked enemies or meet a rush in an open lane.<br>
+> One ticket · No additional investment · Test limit 1,800 s elapsed<br>
+> **On seal** · Electrical Component ×1 59% · ×2 33% · ×3 8%<br>
+> **Open Starpath unavailable** · Placement, marked effects and item eligibility need verification.
 
-> **The Last Landing · V · Purge**
->
-> **Receding · of Open Ranks** — Packs start farther out and spread wide. Clear a flank before the groups converge.
->
-> Sweep 238 bandits in 23 fights. Six marked groups can close fast or strike harder together. Estimated active time 7 min 56 s.
->
-> **On clear** · One Destruction Abyss Gear · I 57% · II 35% · III 8%
->
-> **Open Starpath**
+Use the [single Atlas star chart](https://github.com/alkimiya-works/celestial-path/blob/37ddca2803f0629e4510b01b3c33ac0b00f7f63b/design/ATLAS_MAP.md). Previewing or returning spends nothing. Show effect cues and counters before damage. A mark belongs to its group through overlap. Rush and Chorus remain unsupported. No extra reward for fighting them.
 
-On commitment show **Opening Starpath**, then **Enter the rift**. For comparison, **Converging** brings the packs closer. Keep an exit clear. With **of Close Ranks**, enemies bunch up within each pack. Circle until you can pick out a target.
+The [#44 goal](https://github.com/alkimiya-works/celestial-path/issues/44) is a native **Constellation** page as the fourth Skills subtab after Kliff, Damiane and Oongka. Check it with overlay rendering off. Keep the original graphs and points intact. No third-party technique or extra skill graph. **Contingency only** if native support fails, separately review an Atlas overlay page reading the same external balance and offering the same preview, confirmation and cancellation. It is inactive and cannot satisfy the native milestone.
 
-The [seed 17 baseline](https://github.com/alkimiya-works/celestial-path/blob/4c5abd722d171acf8f209a5d62d51f08eee897b0/design/data/objectives.json) marks six existing groups of four across four stages. Select eligible packs and compatible effects reproducibly. Show possible threats before investment. Identify the group, effect and counter before first damage. In Purge fight 5, **Chorus** links group 3. Split them up before attacking. In fight 8, **Rush** brings group 2 in quickly. Meet them in the open lane. Both effects lack support under [#40](https://github.com/alkimiya-works/celestial-path/issues/40). Neither a visible composition nor a layout affix establishes an actor effect. Hold unsupported or unreadable combinations. No HP substitute, reward per elite or hidden change in odds.
+## Combat earnings and the sealing bonus
+
+**Proposal for testing.** Freeze N equal-weight goals on valid entry. In the C trial, earn a quarter, a quarter, a half and one Star Remnant when the count of proven goals first reaches 25%, 50%, 75% and 100%. This moves half the income to final proof while preserving earlier earnings. It pays less for honest halfway losses. Compare [#46's controls](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md#frozen-objective-predicates) before choosing a rule. No production rate is set.
+
+| Trial | Increment at 25 / 50 / 75 / 100% | Retained on failure at 40% | At 50% | At full proof before seal |
+| --- | --- | ---: | ---: | ---: |
+| A | 1 / 0 / 1 / 0 | 1 | 1 | 2 |
+| B | 0 / 1 / 1 / 0 | 0 | 1 | 2 |
+| C | 0.25 / 0.25 / 0.50 / 1 | 0.25 | 0.50 | 2 |
+
+Use integer quarters for C. Multiply balances, prices, investments and seal amounts by four for the comparison. No new currency. Test `100 × proven ≥ threshold × N` without rounding down or paying by kill count.
+
+| Route | Packs | Role groups | N | Required counts at 25 / 50 / 75 / 100% | Possible final departures pending |
+| --- | --- | ---: | ---: | --- | ---: |
+| Purge | 9 × 24 + 22 | 60 | 60 | 15 / 30 / 45 / 60 | 0 |
+| Crossroads | 10 × 24 + 20 | 65 | 65 | 17 / 33 / 49 / 65 | 0 |
+| Hunt | 12 × 24 + 12 | 75 | 75 | 19 / 38 / 57 / 75 | 9 |
+| Dispatch | 12 × 24 + 12 | 75 | 75 | 19 / 38 / 57 / 75 | 9 |
+| Twisted Alliance | 12 × 24 + 12 | 75 | 56 | 14 / 28 / 42 / 56 | 6 |
+| Broken Ranks | 12 × 24 + 12 | 75 | 63 | 16 / 32 / 48 / 63 | 6 |
+
+1. **Freeze identity.** Bind each slot by ordinary run, pack, group, slot and spawn generation. Never reuse a run ID. A new pack, recovery or restarted application cannot create a second version of the same earning. Hold early evidence until the original request binds. Ignore foreign, duplicate, retired and stale evidence.
+2. **Resolve goals.** Count each designated true death once regardless of killer, even a fall before contact. Player kills are a separate statistic. A sweep goal needs every bandit in its group. A Hunt goal needs every leader and courier in its group. A leader can release only that group's escorts. All pact groups within **one pack** share a goal. Defeat every Hernand soldier or every raider across those groups. Partial sides never combine across packs. Both sides dying together still give one goal. Separate sweeps in that pack still count.
+3. **Process a whole update.** Before a committed seal, abort, exhausted aid, timeout, declared boundary failure and interruption take priority in that order over new proof. Otherwise apply true deaths first, then confirmed departures. Wait for the whole pack to bind before requesting withdrawals. Real death before removal wins a simultaneous leave. Mere disappearance, cleanup, withdrawal, an escort, companion, body or failed spawn cannot earn. Keep a refused or missing slot unresolved. Never shrink N after a plan cut.
+4. **Bank all crossed thresholds once.** Settle each goal by run, pack and group, using one pact identity in that pack. Sum across overlapping packs in any order. Record each crossing as `(ordinary, run, threshold_pct)` against the immutable trial, plan and supporting slots. In Hunt, 18 goals plus one courier still alive in a partial group pays zero in C. A different group can reach 19 first and bank one quarter. The older courier later makes 20 without repeating that payment. Abort before 19 leaves zero, abort just after keeps one quarter. The first pack alone never earns. Separate uncertain evidence from spendable funds. Reconcile only matching pre-stop pending events, even after abandonment. New post-stop work never earns or seals.
+5. **Recover or stop.** A recoverable fall blocks new packs and sealing. Preserve enemies, defeated slots, withdrawals, costs, effects and earned credits. Continue accounting for real evidence. Alustin and White Crow would revive the player near the current fight inside the same rift. Spend aid once on safe recovery. Unsafe recovery interrupts. A simultaneous recoverable fall and last objective holds the seal until safe recovery. This ordering needs #22 and CHII review.
+6. **Seal once.** All packs must bind, all goals resolve and every primary die or verifiably depart. Account for dependents and clear all requests and recovery holds. Commit under `(ordinary, run)` with zero boss requests. Without pending work a final sweep seals in the proof update. With a pending departure or recovery, even 100% proof can precede a late abort. Keep both earned units, pay no bonus and issue no completion request. A later abort cannot undo a committed seal. Never introduce an extra delay.
 
 ### Rift sealed
 
-For the held vanilla offer, draw a uniform integer 0–99 once at committed completion. Here 0–56 gives I, 57–91 gives II and 92–99 gives III. A 74 gives II. Suppose the player kills 237 bandits, the last bandit falls and one loose II is already in stock. After all required departures, the proposed completion screen pairs the ordinary loot with the source of the currency. The example assumes exact proof for the stack. The currency fields illustrate the proposed display. Neither delivery is enabled.
+[Independent receipt test](https://github.com/alkimiya-works/celestial-path/issues/42) with illustrative amounts only. Start at 10, invest 4 once and earn 2. A revival, duplicate callback, abandonment or final failure leaves **8**. In a separate outcome add 6 only on sealing for **14**. In C the halfway loss leaves **6.5**, compared with **7** for A and B.
 
-> **Rift sealed · 238/238 · Your kills 237**
->
-> **Ordinary loot** · View pickups
->
-> **Completion** · Destruction II ×1 added (1 → 2). Two II can make one III at the witch.
->
-> **Star Remnants** · You recovered what remained of this rift when you sealed the Wound.
->
-> Earned in combat · Sealing bonus · Pending confirmation · Available balance
+> **Rift sealed** · Earned 2 · Sealing bonus 6 · Available 14<br>
+> Ordinary loot · View pickups<br>
+> Completion item · Delivery unconfirmed · Check inventory
 
-No automatic crafting. On the separate material offer a 92 gives **Aeserion's Scale ×3 added (0 → 3)** after verification. At **The Wrong Standard**, IV higher Hunt, a 59 gives two components. A regular repeat supplies the third. No intermediate completion payout on any of the 28 encounters, including a leader death.
-
-### Combat earnings and the sealing bonus
-
-Let **E** be Star Remnants already earned and confirmed in combat, and **B** the single bonus for sealing this Wound. An unconfirmed event contributes nothing to the displayed total until verified. A missing actor, forced withdrawal or cleanup alone proves no earnings. The table follows the same run after the first group, assuming no further confirmed earnings. Each ending is an alternative.
-
-| Event | Star Remnants | Vanilla completion requests if eligible |
-| --- | --- | --- |
-| First group resolved, then survivors withdraw | E | 0 |
-| Character falls and revives near the current encounter | E | 0 |
-| **Run abandoned** after the first group | E | 0 |
-| **Run failed** after revival | E | 0 |
-| **Rift sealed** after revival | E + B | 1 |
-| Duplicate final event, reload or late callback | Keep the confirmed result once | No additional request |
-
-Final failure and voluntary abandonment forfeit only B from Star Remnants. A recoverable fall preserves the run and its investment. Repeated deaths cannot pay E twice.
-
-**[Maintainer example](https://github.com/alkimiya-works/celestial-path/issues/15#issuecomment-7654562968), test values only.** Start with 10, invest 4 and confirm E = 2. The available balance is 8 through a revival, a repeated earning event and a final failure or abandonment. In a separate replay, seal the Wound for B = 6 and finish at 14 once. Show unresolved amounts separately from the available balance.
-
-[Currency verification and recovery](https://github.com/alkimiya-works/celestial-path/issues/42) need engine evidence. Count each authorised source once across revivals and restarts. Interrupted currency recording cannot trigger another vanilla request, and a missing inventory receipt cannot repeat a credit. No rates, new drop rules or storage protocol follow from this example.
+The external balance cannot prove an item arrived. An uncertain balance write holds new spending for reconciliation under #20 and #42. Keep prior earnings and history. Never repeat a debit, credit, bonus or vanilla dispatch to repair a different record.
 
 ## One clear, one request
 
-- **Before travel.** Join objective schema v3 by ordinary kind, objective ID, variant and `plan.route_sha256`. Freeze the resolved roster digest, mode, seed, ordered marked groups and draw revision, plus terminal, edition, ordered names, counts, odds, layout, delivery and content revision. [#36](https://github.com/alkimiya-works/celestial-path/issues/36) checks load and entry including roster, site transform, content, recipe access and every outcome approval. Withhold on missing or changed values, unsupported effects, revoked rows or a remapped layout. Show the reason before spending. Preserve history. Never reroll or expose the payout draw in previews.
-- **Preserve choice.** Removing components blocks both II material cards and the only IV material trial. Removing [selective departure](https://github.com/alkimiya-works/celestial-path/issues/29) blocks the II and IV trials across editions. For [#35](https://github.com/alkimiya-works/celestial-path/issues/35), compare separately approved II and IV Purges for scales. No site or edition inherits approval. Point to an eligible lower tier for replacement tickets. If none is reachable, explain the block and test the gap under #35.
-- **During play.** Count the first confirmed death of each active designated target regardless of killer, including a fall. Count verified player kills separately. Deduplicate by run, attempt, encounter, pack, slot and spawn instance. A bind, disappearance, cleanup or withdrawal grants no death credit. A Hunt leader's defeat can release escorts. In **Twisted Alliance**, raiders and Hernand soldiers fight together inside the rift. Defeat one side to break that pact. Confirm the survivors have left before advancing. An interim withdrawal never triggers settlement. [#24](https://github.com/alkimiya-works/celestial-path/issues/24) holds missing targets.
-- **On a fall.** If a revival remains, Alustin and White Crow bring the player back safely near the current encounter inside the same rift. Their help fades with each revival away from the player's own world. Keep the run, objective progress, defeated enemies, drawn effects and investment. No exit, new ticket, repeat charge or payout. The pinned control prioritises abort, player death, timeout, declared boundary failure and interruption over same-update progress, in that order. Its stop and retry checks cannot establish revival. [#22](https://github.com/alkimiya-works/celestial-path/issues/22#issuecomment-7654530184) must verify safe placement, continuity and final failure. Report a technical recovery fault separately from player failure. Ignore stale events after recovery.
-- **At the ordinary terminal.** Resolve the final objective, required departures and outstanding requests. Account for owned dependents. Commit once per `(ordinary, run)` across attempts under [#37](https://github.com/alkimiya-works/celestial-path/issues/37) as amended by #40. Seal dispatch before calling out, including the attempt as evidence only, plus result, count and draw. An earned quick clear stands. Return, callback, retry, load, crash or restored backup must never reopen dispatch. [#20](https://github.com/alkimiya-works/celestial-path/issues/20) needs a durable external record. If identity or recovery is uncertain, hold and report it. Never pay from history or from a boss mission.
-- **Receipt.** [#33](https://github.com/alkimiya-works/celestial-path/issues/33) needs an exact attributable delta. A profile clear, API success or unrelated pickup proves nothing. Final refusal with zero change gives **No delivery · Inventory full** if confirmed full. Partial, delayed or contradictory evidence gives **Delivery unconfirmed · Check inventory**. Show only proven amounts. Late proof may correct the receipt. Neither outcome permits another grant.
-- **Ground pickup.** Only when selected before entry in lootable `RoguelikeField` and independently validated for the entire family. Make one drop in place of the inventory call. Confirm appearance before prompting pickup, allow collection before return and confirm receipt separately. Never drop in `BossRushField` or after a grant attempt.
+**Before travel.** Under #17 and #36 match objective v4 by ordinary kind, ID, variant, route and resolved roster hashes. Freeze actual draw revision, mode, seed and ordered marks, content/build, field, site and transform, tier and affixes, geometry, test limit, aid, prices, credit trial, goal identities and unit scale. Bind reward revision, risk, edition, ordered names, counts, odds, delivery mode and approvals. Revalidate on load and entry. Any changed, unknown or unsupported outcome blocks the whole offer before spending. Removing components blocks both II material choices and the IV material choice. Missing selective departure also blocks both editions for those sites. Explain any gap in the route back from free I under #35. Never substitute or reroll.
+
+**At commitment.** Only a separately eligible seal could draw one uniform integer 0–99. For higher IV Hunt, 0–58 gives one component, 59–91 gives two and 92–99 gives three. Journal the outcome and close dispatch durably before making the single call. A crash between those steps could forfeit the stack. Keep pickup, delivery intent and receipt records separate. Never pay from history, restored backups, reloads, callbacks or retries. This needs durable evidence across profile and save rollback. Without a surviving independent record, a rollback that erased all traces may be undetectable. No recovery guarantee.
+
+| Evidence from the selected mode | Player receipt | What remains |
+| --- | --- | --- |
+| Exact attributable inventory gain | Received this session · show item and confirmed count | Verify persistence separately |
+| Final refusal and zero change | No delivery · Inventory full, if that cause is known | No retry |
+| Delayed, missing, conflicting or partial evidence | Delivery unconfirmed · Check inventory | Show only proven quantities. Correct the original receipt on reliable late proof |
+| Ground object created | Awaiting collection, if visible and reachable | Creation alone proves no pickup |
+| Inventory 7 → 8, process exits before the next MainField save, old save reloads with 7 | Session gain may be lost | External seal can survive. No automatic replacement |
+
+[#19](https://github.com/alkimiya-works/celestial-path/issues/19) must resolve automatic inventory versus ground. Neither path is approved. The maintainer reports floating and hard-to-see drops. Test ground only in lootable `RoguelikeField`, separately selected before entry. Check visibility, height, collection and safe return. Never issue both grants or promise a fallback. [#33](https://github.com/alkimiya-works/celestial-path/issues/33) needs exact attribution. A successful call, total count, unrelated pickup or profile entry cannot establish receipt alone. In the unsaved example a real player may also have spent the item. A lower count by itself cannot diagnose loss.
+
+### Item review
+
+The [existing archive research](REWARD_RESEARCH.md) and [survey assertions](../analysis/design/survey_rewards.py) distinguish three cases. Knowledge 0/0, a stack limit and even a future successful engineering control cannot prove safe equipment, charge, usability, access, receipt or persistence. CP-Q16 still identifies a partly inferred 369-byte inventory payload. Require #19 validation of the full item state or an independently validated native reward path before testing.
+
+| Scope | Item type | Stack | Charge type | Equipment hash | Next evidence |
+| --- | ---: | ---: | ---: | --- | --- |
+| `Spider_Poison` control only | 31 | 99 | 0 | zero | One request and exact receipt |
+| Electrical Component and Aeserion's Scale | 103 | 50 | 2 | zero | Independent natural and granted state, sealing, crafting, extraction and unlock checks |
+| Nine loose Abyss Gear candidates | 74 | 50 | 2 | nonzero | Separate equipment review of every rank, fitting, removal, stack and fusion |
+
+Keep all candidates held. #38 must verify acquisition, recipe and service prerequisites, charge and indirect quest or knowledge effects. A single rank cannot clear a family. No equipment instance creation, blueprint, missing ingredient or new knowledge grant. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#3-tester-observations-in-game) showed Silver Ore on the ground. It did not verify automatic inventory, persistence of a granted item or a safe fallback.
 
 ## Time to an upgrade
 
-[Objectives v2](https://github.com/alkimiya-works/celestial-path/blob/6eabc27280bb4dcf14d84da3d5fba3cb8009ee60/design/data/objectives.json) and [tiers v2](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/tiers.json) supply **historical schedules**. Rebuild both variants from the ordered packs. Compare all six route hashes, marked quartets, projections and times against [the updated ordinary draft](https://github.com/alkimiya-works/celestial-path/blob/4c5abd722d171acf8f209a5d62d51f08eee897b0/design/data/objectives.json). Check the published totals as controls, then exclude the 8 / 23.3 / 39.7 s boss allowances for fast / typical / slow. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) measured short encounters and ground drops only. The following estimates exclude setup, loading, idle time, shopping, crafting and any speculative elite cost.
+On higher V Purge one Destruction III takes **2.829093** expected verified receipts with fusion available, versus **3.037125** for the standard comparison. The advantage disappears above 7.35% extra time per receipt. After ten higher receipts, a player needing one III has 11.90 expected spare rank-I equivalents. A capped player can get no useful gain at all. Compare [losses, retries, recovery and crafting](REWARD_LOOP.md#supply-failure-and-the-first-useful-result) against dedicated vanilla routes. Even one ordinary component per 100 deaths would add 2.38 on a 238-death test, more than the mean IV completion grant. That sensitivity example establishes no drop rate.
 
-| Route | Planned primaries / minimum deaths | Fast / typical / slow active s | Alternate | Alternate fast / typical / slow s | Combined stress s, original → alternate |
-| --- | --- | --- | --- | --- | --- |
-| Purge | 238 / 238 | 348.08 / 476.10 / 592.13 | Crossroads | 380.25 / 519.00 / 645.75 | 276.12 → 301.86 |
-| Hunt | 300 / 238 | 348.08 / 536.55 / 743.25 | Dispatch | 383.18 / 559.95 / 743.25 | 276.12 → 304.20 |
-| Twisted Alliance | 300 / 238 | 348.08 / 550.50 / 766.50 | Broken Ranks | 380.25 / 567.00 / 758.25 | 276.12 → 301.86 |
-
-Fast Hunt still needs 67 leaders and 171 couriers. Up to 62 escorts can leave. Twisted Alliance requires 176 bandits plus one side per pact, leaving up to 62 survivors. Typical assumes half the optional enemies die too. At 1.95 s per standard and 2.10 per mixed death, typical Twisted Alliance gives 176 × 1.95 + 93 × 2.10 + 12 seconds of purposeful movement. Record distinct live exchanges separately. Aim for **100–300 actually faced** and **at least 300 active seconds** on efficient and typical ordinary clears. Spawn counts cannot prove either.
-
-The stress test shortens combat by 40%, gives no movement credit and loses two contacts to early confirmed deaths. All originals miss the floor at 236 × 1.95 × 0.60. Alternates require 260 / 262 / 260 deaths with 258 / 260 / 258 projected contacts under stress. Five percent less time gives 262.31 s for originals and 286.77 / 288.99 / 286.77 s for alternates. Honor the win and withhold repeatably short schedules for redesign. No enforced wait, HP padding, mid-run extension or extra grant.
-
-The same V higher odds yield the following rank-I equivalents per typical active hour. Hunt and Twisted Alliance at V are sensitivity cases only.
-
-| Route | Added time per clear | Normal → alternate |
-| --- | ---: | ---: |
-| Purge · Crossroads | 42.90 s | 12.02 → 11.03 |
-| Hunt · Dispatch | 23.40 s | 11.14 → 10.67 |
-| Twisted Alliance · Broken Ranks | 16.50 s | 10.99 → 10.67 |
-
-Assume successful delivery each time, repeated access to the same family, no starting stock and all other requirements met. Compare both family types at each distribution even when the site lacks that offer. **Parts** gives mean clears for three components. **III** gives mean clears to own or make one rank III. Last column is mean active minutes for III.
-
-| Route | No rare in 10 | Parts | III | III median/p90 clears | Fast / typical / slow / alternate typical min |
-| --- | ---: | ---: | ---: | --- | --- |
-| I standard Purge | 90.4% | 2.85 | 3.77 | 4/4 | 21.88/29.92/37.21/32.62 |
-| I standard Hunt | 81.7% | 2.75 | 3.61 | 4/4 | 20.95/32.30/44.74/33.71 |
-| I standard Twisted Alliance | 81.7% | 2.72 | 3.56 | 4/4 | 20.66/32.68/45.51/33.66 |
-| V higher Purge | 43.4% | 2.24 | 2.83 | 3/4 | 16.41/22.45/27.92/24.47 |
-| V higher Hunt | 38.9% | 2.18 | 2.73 | 3/4 | 15.82/24.38/33.78/25.45 |
-| V higher Twisted Alliance | 38.9% | 2.16 | 2.69 | 3/4 | 15.63/24.73/34.43/25.47 |
-
-The [model](../analysis/design/check_rewards.py) enumerates 100 draws per card. It propagates exact probabilities until three parts or four rank-I equivalents, using gains 1/2/3 or 1/2/4. Keep surplus. The probability of no direct rare after n clears is (1 − rare chance)ⁿ. At 8%, median and p90 for the first direct rare are 9 and 28 clears. Four regular drops can already cover III. No new counter or pity grant.
-
-### Pressure tests
-
-- **Choose a destination.** Ten typical I Purges at The First Gap project 10.9 Destruction I equivalents in 79.35 active min. The Last Landing at V higher projects 15.9 in the same time. This saves 7.47 minutes on average to the first III, but a fast I still beats typical V. The latter could displace up to 15.9 Cells, gems and group ingredients each on average if crafted from scratch. The material edition projects **15.1 reusable scales** in ten clears. Compare existing stocks and expeditions before enabling it.
-- **Price the risk.** At V Purge the standard comparison gives 1.45 equivalents and higher 1.59. The [independent comparison](REWARD_LOOP.md#supply-failure-and-the-first-useful-result) gives 3.037125 versus 2.829093 mean verified successes to own or make III. The higher option loses at more than 7.35% extra time per success. With losses and setup it can take longer even with better odds. Track the first matching fusion separately from a direct rare.
-- **Look beyond the grant.** Record every native drop, resale, cost, skill gain and rare source per session. Even one incidental component per 100 defeated primaries as a sensitivity case adds 2.38 expected units on a minimum route, more than the entire final grant. Hold if partial runs, restores, fusion, resale or extraction produce an unchecked loop. Never deduct incidental drops from a frozen quote.
+**Actual time, engagement and value per active hour are unknown.** The [density report](https://github.com/alkimiya-works/celestial-path/blob/9d82509b8932661ecb21b0e7bc0f00114bb7b51a/reports/density-test-build-2026-12-13.md) covers offline tests and deployment. Neither #13 nor #37 supplies measured ordinary routes. Retire the historical 1.95 seconds per death. The 238 and 300 volumes test load. Aim for at least 300 active seconds and 100–300 distinct primary opponents actually engaged on efficient and typical clears. Honour every legitimate fast win. Review future layouts without waits, extra kills or HP padding.
 
 ## First test for the maintainer
 
-1. **Engineering controls only.** [#19](https://github.com/alkimiya-works/celestial-path/issues/19#issuecomment-7647695839) and #33 use the isolated v3 `grant_fixtures` in the short harness in `RoguelikeField`. Exclude these from the planner. At a fixed 45% threshold, draw 45 requests `Spider_Poison` ×1 (7 → 8). On a fresh run draw 44 requests ×2 (7 → 9). Check one request per committed clear. Never read those odds from a player card.
-2. **Only after approval**, back up the whole save folder, isolate cloud sync, use a clean dedicated slot. Log build, DLC, natural comparison stacks, slots, knowledge, quests, hires, campaign and profile before entry. Check empty and existing stacks, full bag, 98/99 with two requested and no spare slot, unrelated pickup, partial, delayed and repeated results. Verify denied versus unknown receipts. Separately preselect ground mode for ×1. Require correct count and behavior on return, save in `MainField`, reload, close, uninstall and reload. Stop on unexpected change, missing proof, unsafe return, duplicate or load fault. Preserve logs and restore backup.
-3. **Test candidates separately.** Demand [item-specific evidence](REWARD_RESEARCH.md) for each name and count, including 49/50 pressure and the same persistence sequence. With grants disabled, stage the reference encounter, two encounters, 50–100 primaries, then full schedules. Test falls, stale previews, abort mid-route, death at the final target, departure and late callbacks. Compare live contacts and meaningful play to the floor. Run two sets of ten attempts per tested route and matching vanilla circuits, including dispatch time, losses and return. Hold if either campaign access changes or costs disappear. Reduce premium or retire the card if both sets beat dedicated acquisition or a shortcut wins by over 20%. If the minimum dominates, withhold the family. Require a second comparison after reaching the build cap. If players no longer use duplicates, prefer a different pursuit to raising quantities.
-4. **Ordinary terminal.** Compare one affected pack and a control in two encounters before scaling up. Require a cue before incoming damage, correct effect scope, zero boss requests, no completion payout between groups and one clear at most. Replay delayed departures, unresolved binds, a valid fall and duplicate final deaths with different killers. Interrupt immediately before and after commit. Confirm no inventory request before commitment and no repeat on recovery. A tactical withdrawal changes neither odds nor credit. Repeat with a separate boss fixture. Confirm no ordinary payout, ordinary entry charge or effect leak to later groups, return or reload.
-5. **Revival and currency.** With grants off, compare the [symbolic cases](#combat-earnings-and-the-sealing-bonus) after #22 and #42 support are available. Abandon after the first group, revive near a later fight, fail after revival and separately seal the Wound. Verify safe placement, unchanged run and effects, retained progress, no respawn of defeated enemies and one investment. Force a withdrawal, repeat death notifications, delay proof, reload and replay the final callback. Verify E once, B only on a seal, and no additional vanilla request. Treat missing proof as unresolved. Check both fields separately, including a fall on the last objective. Spend the last higher-tier ticket once and check lower-tier recovery down to free basic Tier I. Interrupt currency recording and inventory delivery separately and verify neither repeats the other.
-6. **After saturation.** Compare the [ten-start ledger](REWARD_LOOP.md#ten-starts-at-the-library) with a second loadout and a complete one. Record active and wall time, first usable pair, crafting rejects, actual changes in the next opening, kept duplicates and chosen destination on starts five and ten. Compare the fastest valid route with typical play. Compare spending now with saving for a build change. Include failures, duplicates and reacquiring entry in the time cost. Test map choices on paper only. CHII needs to resolve the terminal and effect handoff, exact evidence on recovery and a separate approval for every outcome.
-7. **Cost.** [#17](https://github.com/alkimiya-works/celestial-path/issues/17) needs a frozen lookup and a bounded draw. The larger work is item and prerequisite admission, #37 sequencing, #36 revalidation, #19/#33 delivery and #42 currency verification. Require dated live evidence for all of them.
+Only the maintainer runs live tests, after approval, full save backup, cloud isolation and a dedicated test slot. Record build, content, profile, inventory and campaign state. Stop on unsafe placement, unknown ownership, lost evidence, state leakage, duplicate payment or return failure.
+
+1. **Start with grants independently disabled.** Verify zero dispatches on every path including success. The [harness](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/CelestialPath.ini) defaults to `Boss=1`. Explicitly test ordinary runs with `Boss=0`. The [reward step](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/combat_loop.c#L2011-L2047) can call payout before checking death and timeout. Skipping a boss proves neither suppression nor success. If grant-off cannot be demonstrated, stop. Test last proof, last departure and reward work exactly at the deadline and on either side. Demand zero premature dispatches, including when abort or exhausted aid wins. The configurable defaults are 900 s for Combat and 1,800 s for Density. Tier limits are separate experiments.
+2. **Check overlap.** Compare one pack, two overlapping packs, 50–100 primaries and the larger trials. A density pack admits up to 24 primaries together from **one** of six rotating directions. Default R/S is 14/6 m with 150 ms between requests. Use a 24-position circle even for the tail. A group is a smaller role unit. Before the next pack require tracker room for twice its actual size plus 16, at least two seconds since the previous sequence finished spawning and at most two live earlier primaries combined. With live primaries, only a positive FPS sample below 15 delays for frame rate. Zero means no sample. Test 26 live primaries, counting companions and bodies separately. These are configurable harness conditions. No pack admission proves credit, contact or departure.
+3. **Verify the ledger.** Test a lingering courier, mixed partial pact sides, late bind, death before leave, withdrawal, missing actor, duplicate and foreign evidence. Abort just before and after each threshold, at full proof pending departure and during recovery. Repeat after restart. Compare successful revival near the same fight with exhausted aid and unsafe recovery. Check one ticket, one possible investment, original earnings and at most one bonus. Keep boss missions separate. Require safe MainField return.
+4. **Run the [isolated controls](../analysis/design/fixtures/pr32/historical_grant.json)** only after #19 clears the delivery test path. Use fresh runs in RoguelikeField with seven units each. The historical `ticket` field is a 0–99 draw, unrelated to admission. Draw 45 at 45% requests ×1 for eight, draw 44 requests ×2 for nine. Check full bag, 98/99 with two requested and no free slot, unrelated pickup, delayed, partial and repeated evidence. Compare visible, obscured and airborne ground results in separate runs. Test exit before save, then a separate save in MainField, reload, uninstall and reload. Require normal item use, no quest or knowledge change and no retry. Repeat separately for authorized materials at 49/50 and every approved rank before considering an offer.
+5. **Measure payoff.** Compare two sets of ten starts per tested route with native acquisition, a second loadout and a capped one. Include faster builds, failures, ordinary pickups, ticket recovery, duplicate items, extraction, crafting fees and actual time to a useful change. Timecode each crossing, final death, pending binds and dependents, leave request and confirmation, recovery, Abort availability and input, terminal, settlement and next entry. Distinguish a pending state from a usable exit. Hold dominant shortcuts, unreadable effects and inaccessible sites for redesign. CHII owns joint review of site, layout, build, plan and reward.
 
 ## Reproduce
 
-Use Python 3.14 from the repository root. The [ingredient survey](../analysis/design/survey_rewards.py) is historical evidence. These commands use no game files.
+Use standard-library Python 3.14 from the checkout root. No archive access, Git history or network is needed.
 
 ```powershell
-git fetch origin 6eabc27280bb4dcf14d84da3d5fba3cb8009ee60 db193044f794e2545f852768b34a4a1ce6d94cf2 a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228 12d675586ef77a3411da4d810b4f6faf2ed0f300 4c5abd722d171acf8f209a5d62d51f08eee897b0
+python -IB -X utf8 -m json.tool design/data/rewards.json
 python -IB -X utf8 analysis/design/check_rewards.py
 python -IB -X utf8 analysis/design/check_reward_loop.py
+python -IB -X utf8 analysis/design/survey_rewards.py
 ```
 
-With `--stdin` the first checker accepts six compact JSON lines in objectives v2, tilesets, tiers, modifiers, legacy rewards, objectives v3 order. Both paths compare the sorted JSON digests with the pinned inputs. The second checker reads local weights independently. Offline checks cover six historical schedules projected without a boss, all 28 held combinations, 21 distributions, invalid plans, replays and study arithmetic.
+The checks prefer each actual file in `design/data`. Missing drafts print **FIXTURE** and use [the local excerpts](../analysis/design/fixtures/pr32/README.md). Stale or invalid supplied inputs fail. The survey command above checks recorded criteria only. A new archive survey requires an explicit game path and is outside these checks.
 
-### Display comparison on 2026-12-13
+**Optional observations.** Run `python -IB -X utf8 analysis/design/check_reward_loop.py --observations runs.json` with a local file using the [#46 format](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md#density-and-measurement). Supply `schema_version` 1, `source` "footage" and a nonempty `runs` list. Each row needs a unique string `run`, cohort `arm` (site, route, build, risk, price, exit), `result` (seal, fail or abandon), positive `elapsed_s`, ordered disjoint `active_intervals_s` pairs and `engaged_primary_ids` as strings. Enter confirmed nonnegative integers `earned`, `seal_bonus`, `fee` and ordinary `pickups`. For C specify `marks_per_unit` 4 and enter currency in quarters. Other rows default to 1. Never scale pickups.
 
-Keep the six inputs above intact. Compare the [nine objective strings](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/data/objectives.json), [five historical boss labels](https://github.com/alkimiya-works/celestial-path/blob/fe5400e6f5b850e651f14173b49183e8c4d4cafc/design/data/tiers.json), [eight modifier strings](https://github.com/alkimiya-works/celestial-path/blob/fe5400e6f5b850e651f14173b49183e8c4d4cafc/design/data/modifiers.json) and [seven site hold reasons](https://github.com/alkimiya-works/celestial-path/blob/87b6b29b44c58b1489ccd02972ca8cac3164c42b/design/data/tilesets.json) separately.
-
-```powershell
-git fetch origin 318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717 fe5400e6f5b850e651f14173b49183e8c4d4cafc 87b6b29b44c58b1489ccd02972ca8cac3164c42b
-python -IB -X utf8 analysis/design/check_rewards.py --check-displays
-```
-
-The checker verifies the full revised digests first. In comparison copies only, it restores the listed fields and requires an exact match to the historical digests. Four HUD strings and three group cues enter the original [route hash](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/OBJECTIVES.md#handoff-across-iv). Title and preview do not. All six route fingerprints and 36 seed 17 selections must match. The older labels are never player copy.
-
-CHII must re-pin the reviewed #28, #31 and #34 revisions with this v4 table before integration. Recheck the ordinary terminal, timing, layouts and site evidence, then revalidate saved previews under #36. Display equivalence grants no approval. No archive rescan or live result is claimed here.
+Use timecoded footage only. Count each bound primary's first reachable live exchange once, including before withdrawal. A spawn, death or load log alone proves no contact. Exclude loading, idle, recovery downtime and setup from active intervals. Report elapsed cost separately. Exclude ambiguous evidence, keep unknown samples unknown and group results by arm and outcome. The importer cannot verify the footage. Include failed and replacement runs when comparing total costs.
