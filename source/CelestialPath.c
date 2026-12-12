@@ -1,4 +1,7 @@
-/* Celestial Path -- PoC #1 runtime probe for Crimson Desert 2.06.1 (1.0.0.3850).
+/* Celestial Path -- PoC #1 / #2 runtime for Crimson Desert 2.06.1 (1.0.0.3850).
+ *
+ * PoC #2 (PLAN.md Phase 3, combat_loop.c): one full mapping cycle inside RoguelikeField (200) / BossRushField (300):
+ *   multi-pack spawn, scoped twisted-ally hostility, kill tracking + reclamation, boss + stat scaling, reward, return.
  *
  * Goal (PLAN.md Phase 2, PoC #1):
  *   Verify arbitrary rootlevel instance field entry and clean return to MainField (1):
@@ -11,7 +14,8 @@
  *       MainField (1) so test instances cannot write into the player's save.
  *
  * Read-only on game binaries/archives. No hook is installed unless the host is CrimsonDesert.exe,
- * executable SHA-256 matches, all 15 32-byte function signatures match, and all hard code gates match.
+ * executable SHA-256 matches, every 32-byte function signature, every hard code gate and every vtable pointer
+ * gate match (gates_2_06_1.h, generated from data/2.06.1/poc2_addresses.json).
  * MinHook is distributed under its own license in third_party/minhook.
  */
 #define WIN32_LEAN_AND_MEAN
@@ -31,7 +35,7 @@
 #include "gates_2_06_1.h"
 #include "overlay_bridge.h"
 
-#define CP_VERSION "0.2.3-poc1.5"
+#define CP_VERSION "0.3.0-poc2"
 
 /* Return addresses verified by verify_gates.py against CrimsonDesert.exe 1.0.0.3850. */
 #define CP_RET_LOADSLOT_QUEUE          0x98EC6D5u  /* LoadSlot's QueueRequest call (soft .sxdata gate) */
@@ -417,6 +421,20 @@ typedef struct Diagnostics {
     volatile LONG pause_frames;
 } Diagnostics;
 static Diagnostics diagnostics;
+
+/* PoC #2 combat loop client API (combat_loop.c, included after the PoC #1 hooks). */
+enum { CP_RETURN_NONE = 0, CP_RETURN_RELOAD = 1, CP_RETURN_NATIVE = 2 };
+static void combat_note_field(uint32_t field_key, uint64_t now);
+static void combat_note_loading_request(bool full_reset, const char *why);
+static int combat_client_tick(uint64_t now);
+static bool combat_defer_return(int kind, const char *label);
+static bool combat_blocks_save(void);
+static void combat_fill_snapshot(CpOverlaySnapshot *snap);
+static void combat_ui_start(uint32_t profile, const char *why);
+static void combat_ui_abort(const char *why);
+static void combat_ui_status(void);
+static void combat_arm_autostart(uint32_t field_key, uint32_t profile);
+static void combat_log_client_status(void);
 
 static FrameUpdateFn orig_frame_update;
 static QueueFn orig_queue;
@@ -985,19 +1003,26 @@ static void push_overlay_snapshot(uint32_t field_key, uint32_t player_key) {
     snap.openui_acks = (int32_t)InterlockedCompareExchange(&diagnostics.openui_acks, 0, 0);
     snap.astrolabe_triggers = (int32_t)InterlockedCompareExchange(&diagnostics.astrolabe_triggers, 0, 0);
     snap.astrolabe_use_info_key = config.astrolabe_use_info_key;
+    combat_fill_snapshot(&snap);
     cp_overlay_update_snapshot(&snap);
 }
 
 static void execute_overlay_launch(const CpOverlayLaunchRequest *lreq) {
     if (!lreq) return;
     if (lreq->action == CP_UI_ACTION_RETURN_MAIN) {
-        execute_return_reload();
+        if (!combat_defer_return(CP_RETURN_RELOAD, "Atlas return")) execute_return_reload();
     } else if (lreq->action == CP_UI_ACTION_ENTER_FIELD_HERE) {
         execute_enter_at_here(lreq->target_field_key, lreq->label[0] ? lreq->label : "Atlas Launch @ here");
+        if (lreq->auto_start) combat_arm_autostart(lreq->target_field_key, lreq->run_profile);
     } else if (lreq->action == CP_UI_ACTION_ENTER_FIELD_POS) {
         CpTransform target;
         cp_init_transform(&target, lreq->pos, NULL);
         execute_field_switch(lreq->target_field_key, &target, lreq->label[0] ? lreq->label : "Atlas Launch @ preset");
+        if (lreq->auto_start) combat_arm_autostart(lreq->target_field_key, lreq->run_profile);
+    } else if (lreq->action == CP_UI_ACTION_COMBAT_START) {
+        combat_ui_start(lreq->run_profile, lreq->label[0] ? lreq->label : "Atlas Chronicle run");
+    } else if (lreq->action == CP_UI_ACTION_COMBAT_ABORT) {
+        combat_ui_abort("Atlas abort");
     }
 }
 
@@ -1006,6 +1031,11 @@ static void run_client_pump(void) {
     ULONGLONG now = GetTickCount64();
 
     cp_overlay_notify_game_frame_tick();
+
+    /* PoC #2: Atlas auto-start and returns deferred until the spawned actors have left. */
+    int ready_return = combat_client_tick(now);
+    if (ready_return == CP_RETURN_RELOAD) execute_return_reload();
+    else if (ready_return == CP_RETURN_NATIVE) execute_return_native();
 
     /* Close Inventory/MainMenu behind the Atlas once OpenUIAck opens our overlay (keeps world paused seamlessly). */
     if (InterlockedCompareExchange(&pending_close_menus, 0, 0) != 0) {
@@ -1036,6 +1066,7 @@ static void run_client_pump(void) {
                 log_message("Field observed: fieldKey=%u (idx=%u levelIdx=%u isInst=%u rollback=%u) -> instanceSaveBlock=%ld.",
                             st.field_key, st.field_idx, st.level_idx, st.is_instance, st.rollback_on_exit, want_block);
             }
+            combat_note_field(st.field_key, now);
             push_overlay_snapshot(st.field_key, pkey);
         }
     }
@@ -1084,13 +1115,15 @@ static void run_client_pump(void) {
         break;
     }
     case CMD_RETURN_RELOAD:
-        execute_return_reload();
+        if (!combat_defer_return(CP_RETURN_RELOAD, "hotkey return (reload)")) execute_return_reload();
         break;
     case CMD_RETURN_NATIVE:
-        execute_return_native();
+        if (!combat_defer_return(CP_RETURN_NATIVE, "hotkey return (native)")) execute_return_native();
         break;
     case CMD_STATUS:
         execute_status();
+        combat_log_client_status();
+        combat_ui_status();
         break;
     }
 }
@@ -1112,6 +1145,7 @@ static void hook_queue(void *manager, const uint8_t *request) {
     uint8_t stage = (request && cp_readable(request + OFF_LOAD_STAGE, 2)) ? request[OFF_LOAD_STAGE] : 0xFF;
     uint8_t sub   = (request && cp_readable(request + OFF_LOAD_STAGE, 2)) ? request[OFF_LOAD_STAGE + 1] : 0xFF;
     bool save_load = (ret == CP_RET_LOADSLOT_QUEUE) && InterlockedCompareExchange(&soft_loadslot_ok, 0, 0);
+    combat_note_loading_request(save_load || stage == 6, save_load ? "save load" : "title");
     if (save_load || stage == 6) {
         saved_return_valid = false;
         deferred_launch_valid = false;
@@ -1134,7 +1168,8 @@ static uint32_t *hook_check_save(void *unused, uint32_t *result, void *actor, vo
 
     uint32_t before = *result;
     bool enabled = InterlockedCompareExchange(&save_block_enabled, 0, 0) != 0;
-    bool active  = InterlockedCompareExchange(&in_instance_field, 0, 0) != 0;
+    bool combat = combat_blocks_save();
+    bool active  = InterlockedCompareExchange(&in_instance_field, 0, 0) != 0 || combat;
     uint32_t manual = read_u32_global(CP_RVA_ErrNo_UnsaveableFieldInfo);
     uint32_t automatic = read_u32_global(CP_RVA_ErrNo_PlayerMoveLoadingStateNoAlert);
     uint32_t ret_choice = InterlockedCompareExchange(&soft_auto_ok, 0, 0) ? ret : 0;
@@ -1144,7 +1179,8 @@ static uint32_t *hook_check_save(void *unused, uint32_t *result, void *actor, vo
     if (after != before) {
         *result = after;
         InterlockedIncrement(&diagnostics.save_blocked);
-        log_message("Save refused (%s, caller=0x%X): active instance field; code=0x%08X.", path, ret, after);
+        log_message("Save refused (%s, caller=0x%X): %s; code=0x%08X.", path, ret,
+                    combat ? "combat actors alive or run active" : "active instance field", after);
     } else if (InterlockedIncrement(&save_pass_logs) <= 40) {
         log_message("Save check (%s, caller=0x%X): gameResult=0x%08X inInstance=%d enabled=%d.",
                     path, ret, before, active ? 1 : 0, enabled ? 1 : 0);
@@ -1573,6 +1609,10 @@ static float hook_get_menu_time_scale(void *self) {
     return orig_get_menu_time_scale(self);
 }
 
+/* ------------------------------------------------------------------ PoC #2 combat loop ----------- */
+
+#include "combat_loop.c"
+
 /* ------------------------------------------------------------------ gates ------------------------ */
 
 static bool signatures_match(void) {
@@ -1598,10 +1638,28 @@ static bool code_gates_match(void) {
         if (!strcmp(g->name, "LoadSlot.QueueRequestCall"))     InterlockedExchange(&soft_loadslot_ok, same);
         if (!strcmp(g->name, "ServerActor.SerializeComps"))    InterlockedExchange(&soft_serialize_comps_ok, same);
         if (!strcmp(g->name, "SkillComp.SerializeLayout"))     InterlockedExchange(&soft_skill_layout_ok, same);
+        if (!same && (!strcmp(g->name, "RequestLeave.Body") || !strcmp(g->name, "RequestLeave.StateGuard")))
+            InterlockedExchange(&combat_reclaim_gate_ok, 0);    /* reclamation falls back to bodies the game removes */
         if (!same) {
             log_message("Code gate %s @0x%X differs%s.",
                         g->name, g->rva, g->soft ? " (soft: fallback active)" : "");
             if (!g->soft) ok = false;
+        }
+    }
+    return ok;
+}
+
+/* vtable slot -> function pointer gates (handler dispatch, ActorManager lookup, apply, NotifyDead, admin check). */
+static bool pointer_gates_match(void) {
+    bool ok = true;
+    for (size_t i = 0; i < CP_COUNT(cp_pointer_gates); ++i) {
+        const CpPointerGate *g = &cp_pointer_gates[i];
+        if (!g->slot) continue;
+        const uint8_t *value = cp_readable(image + g->slot, 8) ? (const uint8_t *)read_ptr(image + g->slot) : NULL;
+        if (value != image + g->target) {
+            log_message("Pointer gate %s @0x%X differs (0x%X, want 0x%X).", g->name, g->slot,
+                        value ? rva_of(value) : 0u, g->target);
+            ok = false;
         }
     }
     return ok;
@@ -1717,7 +1775,7 @@ static void post_command(LONG command, const char *name) {
 }
 
 static void hotkey_loop(void) {
-    const UINT keys[7] = {
+    const UINT keys[11] = {
         config.key_enter_300_here,
         config.key_enter_200_here,
         config.key_enter_300_abyss,
@@ -1725,15 +1783,19 @@ static void hotkey_loop(void) {
         config.key_return_native,
         config.key_status,
         config.key_toggle_atlas,
+        combat_config.key_run_start,
+        combat_config.key_run_abort,
+        combat_config.key_pool_bench,
+        combat_config.key_test_spawn,
     };
-    bool down[7] = {0};
+    bool down[11] = {0};
     ULONGLONG next_report = GetTickCount64() + 60000;
     unsigned reports = 0;
     for (;;) {
         Sleep(40);
         bool chord = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
         bool focused = chord && game_window_focused();
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < 11; ++i) {
             bool now = focused && (GetAsyncKeyState((int)keys[i]) & 0x8000);
             if (now && !down[i]) {
                 switch (i) {
@@ -1744,6 +1806,13 @@ static void hotkey_loop(void) {
                 case 4: post_command(CMD_RETURN_NATIVE,   "Return via ReturnFromInstanceField"); break;
                 case 5: post_command(CMD_STATUS,          "Status"); break;
                 case 6: cp_overlay_request_toggle("Ctrl+Alt+A hotkey"); break;
+                case 7:
+                    combat_ui_start((GetAsyncKeyState(VK_SHIFT) & 0x8000) ? CP_PROFILE_TWISTED : CP_PROFILE_STANDARD,
+                                    "Run start hotkey");
+                    break;
+                case 8: combat_ui_abort("Run abort hotkey"); break;
+                case 9: combat_post(CP_CCMD_BENCH, cp_start_arg(combat_current_field(), 0), "Pool bench hotkey"); break;
+                case 10: combat_post(CP_CCMD_TEST, cp_start_arg(combat_current_field(), 0), "Test spawn hotkey"); break;
                 }
             }
             down[i] = now;
@@ -1789,8 +1858,11 @@ static DWORD WINAPI start_plugin(void *parameter) {
         log_file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     }
-    log_message("Celestial Path " CP_VERSION " (PoC #1.5 DX12 Atlas + Astrolabe build); pid=%lu.", GetCurrentProcessId());
-    if (sibling_path(ini, L".ini")) read_config(ini);
+    log_message("Celestial Path " CP_VERSION " (PoC #2 combat loop + DX12 Atlas build); pid=%lu.", GetCurrentProcessId());
+    if (sibling_path(ini, L".ini")) {
+        read_config(ini);
+        combat_read_config(ini);
+    }
     if (!config.enabled) {
         log_message("Disabled in CelestialPath.ini.");
         goto done;
@@ -1812,7 +1884,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
     IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(image + ((IMAGE_DOS_HEADER *)image)->e_lfanew);
     image_size = nt->OptionalHeader.SizeOfImage;
 
-    if (!signatures_match() || !code_gates_match()) {
+    if (!signatures_match() || !code_gates_match() || !pointer_gates_match()) {
         log_message("Gate failed; no hooks installed; original game behavior retained.");
         goto done;
     }
@@ -1843,7 +1915,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         goto done;
     }
 
-    void *targets[9] = {
+    void *targets[15] = {
         image + CP_RVA_FrameLoop_Update,
         image + CP_RVA_LoadingManager_QueueRequest,
         image + CP_RVA_SaveCatalogue_CheckSaveRules,
@@ -1853,8 +1925,14 @@ static DWORD WINAPI start_plugin(void *parameter) {
         image + CP_RVA_SceneActor_LookupCompByType,
         image + CP_RVA_TrocOpenUIAck_Slot2,
         image + CP_RVA_UiControlManager_GetMenuTimeScale,
+        image + CP_RVA_ServerRequest_ExecuteQueuedEvent,
+        image + CP_RVA_TrocTrMoveActorReq_Slot2,
+        image + CP_RVA_ICreateServerActorDesc_ApplyToActor,
+        image + CP_RVA_Error_Lookup,
+        image + CP_RVA_ServerStatus_NotifyDead,
+        image + CP_RVA_Relation_Query,
     };
-    void *detours[9] = {
+    void *detours[15] = {
         (void *)&hook_frame_update,
         (void *)&hook_queue,
         (void *)&hook_check_save,
@@ -1864,8 +1942,14 @@ static DWORD WINAPI start_plugin(void *parameter) {
         (void *)&hook_lookup_scene_comp,
         (void *)&hook_openui_ack,
         (void *)&hook_get_menu_time_scale,
+        (void *)&hook_exec_queued_event,
+        (void *)&hook_move_actor_req,
+        (void *)&hook_desc_apply,
+        (void *)&hook_error_lookup,
+        (void *)&hook_notify_dead,
+        (void *)&hook_rel_query,
     };
-    void **originals[9] = {
+    void **originals[15] = {
         (void **)&orig_frame_update,
         (void **)&orig_queue,
         (void **)&orig_check_save,
@@ -1875,6 +1959,12 @@ static DWORD WINAPI start_plugin(void *parameter) {
         (void **)&orig_lookup_scene_comp,
         (void **)&orig_openui_ack,
         (void **)&orig_get_menu_time_scale,
+        (void **)&orig_exec_queued_event,
+        (void **)&orig_move_actor_req,
+        (void **)&orig_desc_apply,
+        (void **)&orig_error_lookup,
+        (void **)&orig_notify_dead,
+        (void **)&orig_rel_query,
     };
 
     unsigned created = 0;
@@ -1910,6 +2000,12 @@ static DWORD WINAPI start_plugin(void *parameter) {
                 (char)config.key_toggle_atlas,
                 (char)config.key_enter_300_here, (char)config.key_enter_200_here, (char)config.key_enter_300_abyss,
                 (char)config.key_return_reload, (char)config.key_return_native, (char)config.key_status);
+    log_message("Combat hotkeys (Ctrl+Alt): %c=Run start (+Shift: twisted), %c=Run abort, %c=Pool bench, %c=Test spawn. "
+                "Reclaim gate=%ld.",
+                (char)combat_config.key_run_start, (char)combat_config.key_run_abort,
+                (char)combat_config.key_pool_bench, (char)combat_config.key_test_spawn,
+                InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0));
+    combat_log_config();
     hotkey_loop();
     return 0;
 
@@ -1921,7 +2017,7 @@ done:
 }
 
 __declspec(dllexport) const char *CelestialPathBuildInfo(void) {
-    return "Celestial Path " CP_VERSION " (PoC #1.5); Crimson Desert " CP_GAME_PATCH " verified executable only";
+    return "Celestial Path " CP_VERSION " (PoC #2); Crimson Desert " CP_GAME_PATCH " verified executable only";
 }
 
 __declspec(dllexport) LONG CelestialPathStatus(void) {

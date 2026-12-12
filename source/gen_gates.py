@@ -1,6 +1,8 @@
-"""Generate source/gates_2_06_1.h from data/2.06.1/poc1_addresses.json (read-only input).
+"""Generate source/gates_2_06_1.h from data/2.06.1/poc2_addresses.json (read-only input).
 
-    python -I gen_gates.py [data/2.06.1/poc1_addresses.json] [gates_2_06_1.h]
+PoC #2 addresses are a superset of PoC #1 (analysis/poc2_addresses.py imports the PoC #1 lists).
+
+    python -I gen_gates.py [data/2.06.1/poc2_addresses.json] [gates_2_06_1.h]
 """
 import json
 import re
@@ -8,7 +10,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / 'data' / '2.06.1' / 'poc1_addresses.json'
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / 'data' / '2.06.1' / 'poc2_addresses.json'
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / 'gates_2_06_1.h'
 
 
@@ -35,12 +37,13 @@ def main():
         f'#define CP_GAME_FILE_VERSION "{d["file_version"]}"',
         f'static const char cp_expected_sha256[] = "{d["sha256"]}";',
         '',
-        '/* RVAs of functions PoC #1 hooks (H) or calls (C). */',
+        '/* RVAs of functions hooked (H), called (C) or referenced (R); CP_SIZE_* is the .pdata length. */',
     ]
     for s in d['sites']:
         if s['jmp_stub'] or not s['pdata_start']:
             raise SystemExit(f'{s["name"]} is not a valid non-stub pdata function')
         lines.append(f'#define CP_RVA_{ident(s["name"])} {s["rva"]}u /* {s["use"]} {s["section"]} */')
+        lines.append(f'#define CP_SIZE_{ident(s["name"])} 0x{s["pdata_size"]:x}u')
 
     lines.append('')
     lines.append('/* Global RVAs. */')
@@ -66,6 +69,15 @@ def main():
     for i, g in enumerate(d['gates']):
         soft = 1 if g['soft'] else 0
         lines.append(f'    {{"{g["name"]}", {g["rva"]}u, {soft}, {g["len"]}, cp_gate_bytes_{i}}}, /* {g["meaning"][:80]} */')
+    lines += ['};', '']
+
+    lines.append('/* Function-pointer gates: the qword at slot must point to image + target. */')
+    lines.append('typedef struct CpPointerGate { const char *name; uint32_t slot; uint32_t target; } CpPointerGate;')
+    lines.append('static const CpPointerGate cp_pointer_gates[] = {')
+    for g in d.get('pointer_gates', []):
+        lines.append(f'    {{"{g["name"]}", {g["slot"]}u, {g["target"]}u}}, /* {g["meaning"][:80]} */')
+    if not d.get('pointer_gates'):
+        lines.append('    {"none", 0u, 0u},')
     lines += [
         '};',
         '',
@@ -74,7 +86,8 @@ def main():
     ]
 
     OUT.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
-    print(f'{OUT}: {len(d["sites"])} signatures, {len(d["globals"])} globals, {len(d["gates"])} code gates')
+    print(f'{OUT}: {len(d["sites"])} signatures, {len(d["globals"])} globals, {len(d["gates"])} code gates, '
+          f'{len(d.get("pointer_gates", []))} pointer gates')
 
 
 if __name__ == '__main__':

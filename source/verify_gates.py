@@ -1,12 +1,14 @@
-"""Replay every Celestial Path PoC #1 runtime gate against the on-disk CrimsonDesert.exe (read-only).
+"""Replay every Celestial Path PoC #1 + #2 runtime gate against the on-disk CrimsonDesert.exe (read-only).
 
-Parses source/gates_2_06_1.h and source/CelestialPath.c, then checks:
+Parses source/gates_2_06_1.h, source/CelestialPath.c and source/combat_loop.c, then checks:
   - Executable SHA-256
   - Every 32-byte function signature
   - Every hard and soft code gate
+  - Every vtable pointer gate (slot qword == image base + target)
+  - Every call check recorded in data/2.06.1/poc2_addresses.json (E8 at the site, expected callee)
   - Every hooked function starts a pdata entry and is not a jump stub
   - Every hand-written CP_RET_* return address immediately follows an E8 CALL to the expected callee
-  - Every OFF_* macro in CelestialPath.c matches data/2.06.1/poc1_addresses.json
+  - Every OFF_* macro in the C sources matches data/2.06.1/poc2_addresses.json (and every OFF_* macro is mapped)
   - Negative self-check: flipping 1 expected signature byte MUST fail.
 
     python -I verify_gates.py [source_dir] [exe] [report.json]
@@ -32,10 +34,10 @@ EXE = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(os.environ.get(
     'CRIMSON_DESERT_EXE',
     r'C:\Program Files (x86)\Steam\steamapps\common\Crimson Desert\bin64\CrimsonDesert.exe',
 ))
-REPORT = Path(sys.argv[3]) if len(sys.argv) > 3 else SRC.parent / 'build' / 'poc1' / 'gate-verification.json'
+REPORT = Path(sys.argv[3]) if len(sys.argv) > 3 else SRC.parent / 'build' / 'poc2' / 'gate-verification.json'
 
 header = (SRC / 'gates_2_06_1.h').read_text(encoding='utf-8')
-source = (SRC / 'CelestialPath.c').read_text(encoding='utf-8')
+source = (SRC / 'CelestialPath.c').read_text(encoding='utf-8') + '\n' + (SRC / 'combat_loop.c').read_text(encoding='utf-8')
 macros = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'#define (CP_\w+)\s+0x([0-9A-Fa-f]+)u', header + '\n' + source)}
 off_macros = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'#define (OFF_\w+)\s+0x([0-9A-Fa-f]+)u', source)}
 
@@ -50,10 +52,27 @@ gate_bytes = {int(m.group(1)): byte_list(m.group(2))
               for m in re.finditer(r'cp_gate_bytes_(\d+)\[\d+\] = \{([^}]*)\}', header)}
 code_gates = [(m.group(1), int(m.group(2), 16), int(m.group(3)), int(m.group(4)), gate_bytes[int(m.group(5))])
               for m in re.finditer(r'\{"([^"]+)", 0x([0-9a-f]+)u, (\d), (\d+), cp_gate_bytes_(\d+)\}', header)]
+pointer_gates = [(m.group(1), int(m.group(2), 16), int(m.group(3), 16))
+                 for m in re.finditer(r'\{"([^"]+)", 0x([0-9a-f]+)u, 0x([0-9a-f]+)u\}', header)]
 expected_sha = re.search(r'cp_expected_sha256\[\] = "([0-9a-f]{64})"', header).group(1)
 
-ADDRESSES = SRC.parent / 'data' / '2.06.1' / 'poc1_addresses.json'
-offsets = {o['name']: int(o['value'], 16) for o in json.loads(ADDRESSES.read_text(encoding='utf-8'))['offsets']}
+ADDRESSES = SRC.parent / 'data' / '2.06.1' / 'poc2_addresses.json'
+address_db = json.loads(ADDRESSES.read_text(encoding='utf-8'))
+offsets = {o['name']: int(o['value'], 16) for o in address_db['offsets']}
+call_checks = [(c['name'], int(c['call'], 16), int(c['target'], 16)) for c in address_db.get('call_checks', [])]
+
+HOOKS = ('FrameLoop_Update', 'LoadingManager_QueueRequest', 'SaveCatalogue_CheckSaveRules',
+         'ServerTransformSync_MoveField', 'ServerTransformSync_ExecuteCrossField',
+         'ServerField_SendActorAppear', 'SceneActor_LookupCompByType',
+         'TrocOpenUIAck_Slot2', 'UiControlManager_GetMenuTimeScale',
+         # PoC #2 (combat_loop.c)
+         'ServerRequest_ExecuteQueuedEvent', 'TrocTrMoveActorReq_Slot2', 'ICreateServerActorDesc_ApplyToActor',
+         'Error_Lookup', 'ServerStatus_NotifyDead', 'Relation_Query')
+RETURN_SITES = (('CP_RET_LOADSLOT_QUEUE', 'CP_RVA_LoadingManager_QueueRequest'),
+                ('CP_RET_MANUAL_CHECK', 'CP_RVA_SaveCatalogue_CheckSaveRules'),
+                ('CP_RET_AUTO_CHECK', 'CP_RVA_SaveCatalogue_CheckSaveRules'),
+                ('CP_RET_RELOAD_WORKER_MOVEFIELD', 'CP_RVA_ServerTransformSync_MoveField'),
+                ('CP_RET_349_CALL', 'CP_RVA_ServerRequest_ExecuteQueuedEvent'))
 
 OFFSET_MAP = {
     'OFF_ACTOR_KEY': 'Actor.Key',
@@ -109,6 +128,26 @@ OFFSET_MAP = {
     'OFF_PACKET_TOTAL_LEN': 'Packet.TotalLen',
     'OFF_PACKET_RAW_PTR': 'Packet.RawPtr',
     'OFF_PACKET_RAW_PAYLOAD_LEN': 'PacketRaw.PayloadLen',
+    # PoC #2 (combat_loop.c)
+    'OFF_ACTOR_KIND_INFO': 'Actor.KindInfo',
+    'OFF_ACTOR_USER_ACTOR': 'Actor.UserActor',
+    'OFF_STATUS_OWNER': 'ServerStatus.Owner',
+    'OFF_STATUS_SPAWN_REASON': 'ServerStatus.SpawnReason',
+    'OFF_STATUS_PAYLOAD_E': 'ServerStatus.PayloadE',
+    'OFF_STATUS_DESPAWN_DIST': 'ServerStatus.DespawnDistance',
+    'OFF_STATUS_DEAD_FLAG': 'CommonStatus.DeadFlag',
+    'OFF_TROC_HANDLER_MSG_ID': 'TrocHandler.MsgId',
+    'OFF_TROC_HANDLER_DISABLED': 'TrocHandler.Disabled',
+    'OFF_PACKET_SENDER': 'Packet.Sender',
+    'OFF_PACKET_TRUSTED': 'Packet.Trusted',
+    'OFF_REALM_ACTOR_MGR': 'RealmContext.ActorManager',
+    'OFF_USER_COMP_CHILDREN': 'UserActorComps.ChildContainer',
+    'OFF_CHILD_OWNER': 'ChildContainer.Owner',
+    'OFF_CHILD_SLOTS': 'ChildContainer.Slots',
+    'OFF_CHILD_CAPACITY': 'ChildContainer.Capacity',
+    'OFF_ACTOR_STATE_WORD': 'Actor.StateWord',
+    'OFF_ACTOR_PARENT_KEY': 'Actor.ParentKey',
+    'OFF_ACTOR_FLAG94': 'Actor.Flag94',
 }
 
 pe = pefile.PE(str(EXE), fast_load=True)
@@ -146,18 +185,21 @@ def run(sig_override=None):
         check(f'signature {name} @{rva:#x}', read(rva, 32) == expected)
     for name, rva, soft, length, gbytes in code_gates:
         check(f'code gate {name} @{rva:#x}{" (soft)" if soft else ""}', read(rva, length) == gbytes)
-    for h in ('FrameLoop_Update', 'LoadingManager_QueueRequest', 'SaveCatalogue_CheckSaveRules',
-              'ServerTransformSync_MoveField', 'ServerTransformSync_ExecuteCrossField',
-              'ServerField_SendActorAppear', 'SceneActor_LookupCompByType',
-              'TrocOpenUIAck_Slot2', 'UiControlManager_GetMenuTimeScale'):
+    image_base = pe.OPTIONAL_HEADER.ImageBase
+    for name, slot, target in pointer_gates:
+        value = struct.unpack('<Q', read(slot, 8))[0]
+        check(f'pointer gate {name} @{slot:#x}', value - image_base == target,
+              f'{value - image_base:#x} vs {target:#x}')
+    for name, site, target in call_checks:
+        got = call_target(site)
+        check(f'call check {name} @{site:#x}', got == target,
+              f'call target {got:#x}' if got is not None else 'no E8 call')
+    for h in HOOKS:
         rva = macros[f'CP_RVA_{h}']
         first = read(rva, 2)
         check(f'hook target {h} starts pdata function, non-stub',
               rva in pdata_starts and first[0] not in (0xE9, 0xEB) and first != b'\xFF\x25', f'{rva:#x}')
-    for macro, callee in (('CP_RET_LOADSLOT_QUEUE', 'CP_RVA_LoadingManager_QueueRequest'),
-                          ('CP_RET_MANUAL_CHECK', 'CP_RVA_SaveCatalogue_CheckSaveRules'),
-                          ('CP_RET_AUTO_CHECK', 'CP_RVA_SaveCatalogue_CheckSaveRules'),
-                          ('CP_RET_RELOAD_WORKER_MOVEFIELD', 'CP_RVA_ServerTransformSync_MoveField')):
+    for macro, callee in RETURN_SITES:
         got = call_target(macros[macro] - 5)
         check(f'{macro} follows call to {callee[7:]}', got == macros[callee],
               f'call target {got:#x}' if got is not None else 'no E8 call')
@@ -165,6 +207,8 @@ def run(sig_override=None):
         got, want = off_macros.get(macro), offsets.get(record_name)
         check(f'{macro} = {record_name}', got is not None and got == want,
               f'{got:#x} vs {want:#x}' if got is not None and want is not None else f'missing ({got}, {want})')
+    unmapped = sorted(set(off_macros) - set(OFFSET_MAP))
+    check('every OFF_* macro is mapped to a verified offset', not unmapped, ', '.join(unmapped))
 
 
 run()
