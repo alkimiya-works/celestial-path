@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "status": "hold_for_live_verification",
   "example_field": "RoguelikeField",
   "actors": {
@@ -13,8 +13,6 @@
   },
   "admission": {
     "tiers": ["I", "II", "III", "IV", "V"],
-    "minimum_scale": [50, 100],
-    "preferred_faced": [100, 300],
     "minimum_active_s": 300,
     "live_gates": [
       "identity",
@@ -26,19 +24,23 @@
       "selective_departure",
       "sustained_capacity",
       "fast_and_typical_routes",
-      "safe_return"
+      "safe_return",
+      "replacement_and_generation",
+      "safe_revival",
+      "settlement"
     ],
-    "live_allowlist": []
+    "live_allowlist": [],
+    "contact_ceiling": null
   },
   "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
   "shared": {
     "setup": {
       "layout": "player_relative_ring",
-      "wave_size": 24,
-      "next_wave_at": 2,
+      "wave_size": 40,
+      "next_wave_at": 20,
       "ring": 6,
-      "radius_m": 14,
-      "spread_m": 6,
+      "radius_m": 16,
+      "spread_m": 10,
       "interval_ms": 150,
       "wave_gap_ms": 2000,
       "min_fps": 15,
@@ -73,7 +75,9 @@
         "all_goals_met",
         "every_primary_dead_or_departed",
         "no_pending_requests",
-        "dependents_accounted"
+        "dependents_accounted",
+        "no_queued_replacements",
+        "safe_revival_if_needed"
       ]
     },
     "stops": ["abort", "aid_exhausted", "timeout", "boundary_failure", "interruption"],
@@ -95,11 +99,27 @@
       "boundary_failure": "Run failed | Outside the combat area",
       "interruption": "Attempt interrupted",
       "unresolved": "Encounter unresolved",
-      "time": "Time left {remaining}"
+      "time": "Time left {remaining}",
+      "guard": "Unreachable {count} (respawned {replaced})",
+      "prior": "Still fighting | Pack {pack} | Group {group} | {role}",
+      "queued": "Replacement pending {queued}",
+      "notice": "Survivors may vanish when released."
+    },
+    "guard": {
+      "settle_ms": 5000,
+      "stall_ms": 20000,
+      "height_stall_ms": 8000,
+      "height_gap_over_m": 4,
+      "engage_m": 6,
+      "approach_m": 2,
+      "move_m": 6,
+      "breadcrumb_m": [6, 20],
+      "fallback_radius_m": 5,
+      "max_replacements": 48
     }
   },
   "elite_draw": {
-    "revision": "ink.2",
+    "revision": "ink.3",
     "status": "withheld",
     "groups_per_chapter": [1, 1, 2, 2],
     "members_per_group": 4,
@@ -127,7 +147,8 @@
     },
     "reveal": "before_first_damaging_interaction",
     "elite_reward_requests": 0,
-    "live_allowlist": []
+    "live_allowlist": [],
+    "excluded_packs": [1]
   },
   "rules": {
     "sweep": {
@@ -162,7 +183,6 @@
     "wall": {"rule": "sweep", "members": ["mace", "mace", "axe", "axe"]},
     "cross": {"rule": "sweep", "members": ["bola", "axe", "bola", "mace"]},
     "shear": {"rule": "sweep", "members": ["mace", "bola", "mace", "axe"]},
-    "tail": {"rule": "sweep", "members": ["axe", "mace"]},
     "pair": {"rule": "pursuit", "members": ["dagger", "axe", "bola", "mace"]},
     "relay": {"rule": "pursuit", "members": ["bola", "bola", "bola", "bola"]},
     "net": {"rule": "pursuit", "members": ["dagger", "bola", "axe", "bola"]},
@@ -184,17 +204,21 @@
       "title": "Purge",
       "preview": "Clear every bandit.",
       "schedule": [
-        [["fork", "ring", "cross", "split", "wall", "shear"], ["wall", "split", "fork", "cross", "ring", "cross"]],
-        [["shear", "ring", "shear", "fork", "wall", "split"], ["cross", "cross", "split", "ring", "fork", "wall"]],
         [
-          ["ring", "wall", "shear", "split", "shear", "fork"],
-          ["split", "cross", "wall", "ring", "fork", "ring"],
-          ["wall", "fork", "ring", "split", "wall", "shear"]
+          ["fork", "ring", "cross", "split", "wall", "shear", "fork", "split", "wall", "ring"],
+          ["wall", "split", "fork", "cross", "ring", "shear", "ring", "split", "cross", "fork"]
         ],
         [
-          ["shear", "cross", "cross", "fork", "ring", "split"],
-          ["fork", "split", "shear", "wall", "cross", "ring"],
-          ["wall", "split", "ring", "shear", "cross", "tail"]
+          ["shear", "ring", "shear", "fork", "wall", "split", "ring", "fork", "shear", "split"],
+          ["cross", "cross", "split", "ring", "fork", "wall", "shear", "split", "wall", "fork"]
+        ],
+        [
+          ["ring", "wall", "shear", "split", "shear", "fork", "ring", "split", "fork", "wall"],
+          ["split", "cross", "wall", "ring", "fork", "shear", "cross", "wall", "ring", "shear"]
+        ],
+        [
+          ["wall", "fork", "ring", "split", "wall", "shear", "fork", "ring", "split", "shear"],
+          ["shear", "cross", "cross", "fork", "ring", "split", "wall", "ring", "shear", "fork"]
         ]
       ]
     },
@@ -202,28 +226,23 @@
       "id": "hunt",
       "variant": "normal",
       "title": "Hunt",
-      "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
+      "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts. Survivors may vanish when released.",
       "schedule": [
         [
-          ["pair", "file", "relay", "wing", "net", "trio"],
-          ["wing", "screen", "squad", "squad", "trio", "net"],
-          ["column", "file", "squad", "relay", "trio", "wing"]
+          ["pair", "file", "relay", "wing", "net", "trio", "court", "column", "screen", "trio"],
+          ["wing", "screen", "squad", "pair", "trio", "net", "relay", "file", "court", "column"]
         ],
         [
-          ["squad", "net", "column", "pair", "relay", "file"],
-          ["file", "wing", "trio", "column", "net", "screen"],
-          ["pair", "squad", "net", "relay", "file", "wing"]
+          ["column", "file", "squad", "relay", "trio", "wing", "net", "screen", "pair", "file"],
+          ["squad", "net", "column", "pair", "relay", "file", "court", "wing", "trio", "screen"]
         ],
         [
-          ["column", "pair", "trio", "file", "net", "squad"],
-          ["wing", "relay", "screen", "squad", "file", "net"],
-          ["pair", "column", "file", "relay", "wing", "squad"]
+          ["file", "wing", "trio", "column", "net", "screen", "relay", "court", "squad", "trio"],
+          ["wing", "squad", "net", "relay", "file", "wing", "court", "column", "screen", "trio"]
         ],
         [
-          ["screen", "squad", "column", "pair", "net", "file"],
-          ["net", "wing", "relay", "squad", "file", "trio"],
-          ["file", "relay", "squad", "wing", "net", "column"],
-          ["court", "court", "court"]
+          ["column", "pair", "trio", "file", "net", "squad", "relay", "net", "wing", "screen"],
+          ["court", "trio", "column", "screen", "court", "relay", "screen", "trio", "column", "court"]
         ]
       ]
     },
@@ -231,28 +250,23 @@
       "id": "twisted_chronicle",
       "variant": "normal",
       "title": "Twisted Alliance",
-      "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
+      "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders. Survivors may vanish when released.",
       "schedule": [
         [
-          ["fork", "ring", "split", "wall", "fork", "split"],
-          ["oath", "line", "vow", "fork", "wall", "ring"],
-          ["split", "vow", "oath", "wall", "fork", "ring"]
+          ["fork", "ring", "split", "wall", "fork", "split", "ring", "wall", "split", "fork"],
+          ["oath", "line", "vow", "fork", "wall", "ring", "split", "fork", "wall", "ring"]
         ],
         [
-          ["line", "wall", "vow", "ring", "oath", "split"],
-          ["ring", "line", "split", "oath", "wall", "fork"],
-          ["vow", "fork", "line", "oath", "wall", "ring"]
+          ["split", "vow", "oath", "wall", "fork", "ring", "wall", "split", "fork", "ring"],
+          ["line", "wall", "vow", "ring", "oath", "split", "line", "vow", "fork", "oath"]
         ],
         [
-          ["wall", "oath", "split", "line", "fork", "ring"],
-          ["line", "vow", "fork", "wall", "ring", "oath"],
-          ["oath", "split", "vow", "ring", "wall", "fork"]
+          ["ring", "line", "split", "oath", "wall", "vow", "fork", "line", "split", "oath"],
+          ["vow", "fork", "line", "oath", "wall", "ring", "vow", "oath", "line", "vow"]
         ],
         [
-          ["ring", "line", "vow", "wall", "oath", "split"],
-          ["vow", "ring", "split", "line", "oath", "fork"],
-          ["fork", "oath", "line", "wall", "split", "ring"],
-          ["oath", "line", "vow"]
+          ["wall", "oath", "split", "line", "vow", "ring", "fork", "vow", "oath", "line"],
+          ["oath", "fork", "wall", "split", "line", "ring", "wall", "fork", "split", "vow"]
         ]
       ]
     }
@@ -263,23 +277,23 @@
         "id": "purge",
         "variant": "crossroads",
         "title": "Crossroads",
-        "preview": "Clear every bandit.",
+        "preview": "Clear every bandit. Watch the two flanks for bola carriers.",
         "schedule": [
-          [["fork", "ring", "cross", "split", "wall", "shear"], ["wall", "split", "fork", "cross", "ring", "cross"]],
           [
-            ["shear", "ring", "shear", "fork", "wall", "split"],
-            ["cross", "shear", "split", "shear", "fork", "cross"],
-            ["cross", "cross", "split", "ring", "fork", "wall"]
+            ["fork", "ring", "cross", "split", "wall", "shear", "fork", "split", "wall", "ring"],
+            ["cross", "split", "fork", "shear", "ring", "cross", "ring", "split", "shear", "fork"]
           ],
           [
-            ["ring", "wall", "shear", "split", "shear", "fork"],
-            ["split", "cross", "wall", "ring", "fork", "ring"],
-            ["wall", "fork", "ring", "split", "wall", "shear"]
+            ["shear", "ring", "split", "cross", "wall", "shear", "ring", "fork", "cross", "split"],
+            ["cross", "shear", "split", "shear", "fork", "cross", "wall", "ring", "cross", "fork"]
           ],
           [
-            ["shear", "cross", "cross", "fork", "ring", "split"],
-            ["fork", "split", "shear", "wall", "cross", "ring"],
-            ["cross", "wall", "fork", "ring", "cross"]
+            ["ring", "cross", "wall", "split", "shear", "fork", "cross", "split", "fork", "wall"],
+            ["cross", "split", "shear", "ring", "fork", "cross", "wall", "shear", "cross", "split"]
+          ],
+          [
+            ["wall", "shear", "ring", "cross", "wall", "fork", "shear", "ring", "cross", "fork"],
+            ["cross", "wall", "fork", "ring", "cross", "shear", "split", "fork", "shear", "cross"]
           ]
         ]
       },
@@ -287,28 +301,23 @@
         "id": "hunt",
         "variant": "dispatch",
         "title": "Dispatch",
-        "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
+        "preview": "Defeat leaders and couriers. More couriers travel without escorts. Survivors may vanish when released.",
         "schedule": [
           [
-            ["pair", "file", "relay", "column", "net", "trio"],
-            ["wing", "screen", "column", "column", "trio", "net"],
-            ["column", "file", "trio", "relay", "screen", "wing"]
+            ["pair", "file", "relay", "column", "net", "trio", "wing", "screen", "column", "trio"],
+            ["wing", "screen", "column", "squad", "trio", "net", "relay", "file", "trio", "screen"]
           ],
           [
-            ["squad", "trio", "column", "pair", "relay", "screen"],
-            ["file", "wing", "trio", "column", "screen", "screen"],
-            ["pair", "squad", "net", "relay", "column", "trio"]
+            ["column", "file", "trio", "relay", "screen", "wing", "net", "column", "trio", "screen"],
+            ["squad", "trio", "column", "pair", "net", "screen", "wing", "file", "trio", "column"]
           ],
           [
-            ["column", "trio", "screen", "file", "net", "column"],
-            ["wing", "relay", "screen", "column", "file", "trio"],
-            ["pair", "column", "file", "screen", "trio", "squad"]
+            ["file", "wing", "trio", "column", "screen", "relay", "net", "pair", "screen", "column"],
+            ["pair", "squad", "column", "screen", "trio", "column", "net", "trio", "screen", "column"]
           ],
           [
-            ["screen", "squad", "column", "trio", "column", "screen"],
-            ["net", "wing", "column", "screen", "trio", "trio"],
-            ["file", "trio", "screen", "trio", "column", "column"],
-            ["court", "court", "court"]
+            ["column", "trio", "screen", "file", "net", "column", "wing", "screen", "trio", "squad"],
+            ["court", "screen", "trio", "column", "court", "column", "screen", "trio", "column", "court"]
           ]
         ]
       },
@@ -316,28 +325,23 @@
         "id": "twisted_chronicle",
         "variant": "broken_ranks",
         "title": "Broken Ranks",
-        "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
+        "preview": "Clear axes and maces. Break five pacts by defeating either side in each. Survivors may vanish when released.",
         "schedule": [
           [
-            ["fork", "ring", "split", "wall", "fork", "split"],
-            ["oath", "line", "vow", "fork", "wall", "ring"],
-            ["split", "vow", "oath", "wall", "fork", "ring"]
+            ["fork", "ring", "split", "wall", "fork", "split", "ring", "wall", "split", "fork"],
+            ["oath", "line", "vow", "fork", "wall", "ring", "split", "fork", "wall", "ring"]
           ],
           [
-            ["wall", "fork", "split", "ring", "split", "fork"],
-            ["ring", "wall", "split", "fork", "ring", "wall"],
-            ["vow", "fork", "line", "oath", "wall", "ring"]
+            ["split", "vow", "oath", "wall", "fork", "ring", "wall", "split", "fork", "ring"],
+            ["wall", "fork", "split", "ring", "split", "fork", "wall", "ring", "fork", "split"]
           ],
           [
-            ["wall", "oath", "split", "line", "fork", "ring"],
-            ["line", "vow", "fork", "wall", "ring", "oath"],
-            ["fork", "split", "wall", "ring", "wall", "split"]
+            ["ring", "line", "oath", "split", "vow", "wall", "line", "oath", "fork", "vow"],
+            ["fork", "split", "wall", "ring", "wall", "split", "fork", "ring", "split", "wall"]
           ],
           [
-            ["split", "ring", "fork", "wall", "fork", "ring"],
-            ["vow", "ring", "split", "line", "wall", "fork"],
-            ["fork", "oath", "line", "wall", "split", "ring"],
-            ["oath", "line", "vow"]
+            ["wall", "oath", "split", "line", "vow", "ring", "oath", "fork", "line", "vow"],
+            ["oath", "fork", "wall", "split", "line", "ring", "wall", "fork", "split", "vow"]
           ]
         ]
       }

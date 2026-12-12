@@ -3,37 +3,27 @@ import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import dataclass, field
+from decimal import Decimal, ROUND_HALF_UP
 from itertools import chain, combinations, permutations, product
 import json
 from math import ceil, isclose, isfinite
 from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 
 
 # The documented isolated (-I) invocation excludes the script directory.
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from progression_objectives import check, compare_tiers, objectives, predicates, tier_contract
-
-
-def load(path):
-    def unique(pairs):
-        result = dict(pairs)
-        check(len(result) == len(pairs), f"duplicate key in {path}")
-        return result
-
-    def invalid(value):
-        raise ValueError(f"invalid number {value} in {path}")
-
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+from progression_drafts import accepted, compare_drafts, load
+from progression_objectives import check, digest, predicates
 
 
 DESIGN = HERE.parents[1] / "design"
-DATA = load(DESIGN / "data/progression.json")
-C = DATA["combat"]
-E = DATA["economy"]
-J = DATA["journey"]
+try:
+    DATA = load(DESIGN / "data/progression.json")
+    C, E, J = DATA["combat"], DATA["economy"], DATA["journey"]
+except (KeyError, OSError, TypeError, ValueError) as exc:
+    raise SystemExit(f"Progression check failed: {exc}") from exc
 TABLES = []
 
 # Only the comparison uses quarter-unit precision. A and B retain whole-unit ledgers.
@@ -222,32 +212,35 @@ def useful_choices():
     check((first, elapsed, points(10), stock) == (8.5, 85.0, 6, 56), "option and free respec")
 
 
-def density():
-    """Defaults of the density harness. Eligibility alone cannot predict encounter time."""
-    def gate(earlier, wave, room, gap_ms, fps):
-        alive = sum(earlier)
-        if room < 2 * wave + 16:
-            return "cut"
-        if gap_ms < 2000:
-            return "gap"
-        if alive > 2:
-            return "alive"
-        return "fps" if alive and 0 < fps < 15 else "go"
+def density(data):
+    """Compare configurable offline defaults. An issuance span cannot measure combat."""
+    target = data["atlas"]["pacing_target"]
+    shared = data["tiers"]["shared"]
+    spec = data["objectives"]["shared"]["setup"]
+    check(all(target[k] == spec[k] for k in target.keys() & spec.keys()), "pacing mismatch")
+    wave = spec["wave_size"]
+    reserve = spec["tracks_per_primary"] * wave + spec["track_reserve"]
+    check(reserve == 96 and (wave-1)*spec["interval_ms"] == 5850, "capacity and spacing")
 
-    for volume, sizes in [(238, [24] * 9 + [22]), (260, [24] * 10 + [20]), (300, [24] * 12 + [12])]:
-        packs = [(i % 6, min(24, volume - 24 * i)) for i in range(ceil(volume / 24))]
-        check([n for _, n in packs] == sizes and packs[6] == packs[0], "rotation")
-        check(max(n + 2 for _, n in packs) == 26, "peak primary bound")
-        for _, n in packs:
-            room = 2 * n + 16
-            for earlier, capacity, gap, fps, want in [
-                    ([2, 1], room - 1, 0, 1, "cut"), ([1, 1], room, 1999, 15, "gap"),
-                    ([1, 2], room, 2000, 15, "alive"), ([1, 1], room, 2000, 1, "fps"),
-                    ([1, 1], room, 2000, 0, "go"), ([2], room, 2000, 15, "go"),
-                    ([0], room, 2000, 14, "go")]:
-                check(gate(earlier, n, capacity, gap, fps) == want, want)
+    def gate(earlier, queued, room=96, since_last_ms=2000, fps=15):
+        occupied = sum(earlier) + queued
+        return (room >= reserve and since_last_ms >= spec["wave_gap_ms"]
+                and occupied <= spec["next_wave_at"] and not (occupied and 0 < fps < spec["min_fps"]))
+
+    check(gate([10, 9], 1) and not gate([10, 10], 1) and gate([20], 0)
+          and not gate([21], 0) and not gate([19], 1, room=95)
+          and not gate([19], 1, since_last_ms=1999), "aggregate gate")
+    check(not gate([19], 1, fps=14) and not gate([], 1, fps=14) and gate([], 0, fps=14)
+          and gate([20], 0, fps=0), "fps")
+    for total, n in ((target["total"], 8), (target["stress_total"], shared["stress_packs"])):
+        check(n * wave == total and total in (320, 400), "separate volumes")
+        for p in range(1, n):
+            check(gate([20], 0, room=spec["track_max"] - 2*wave*p)
+                  and wave + spec["next_wave_at"] == 60, "full pack including final")
     check(DATA["targets"] == {"active_s": 300, "engaged": [100, 300]} and
-          DATA["measured_active_s"] is DATA["measured_engaged"] is None, "unmeasured")
+          DATA["measured_active_s"] is DATA["measured_engaged"] is None, "inert v2 reference")
+    print("Active design target", data["objectives"]["admission"]["minimum_active_s"],
+          "s. Contact ceiling", data["atlas"]["route"]["contact_ceiling"])
 
 
 def measure(sample):
@@ -291,6 +284,9 @@ def observation_tests():
     stats = measure(example)["test", "fail"]
     check((stats["engaged"], stats["active"], stats["net"], stats["pickups"]) == (2, 8, 1, 2),
           "import arithmetic")
+    many = row | dict(result="seal", engaged_primary_ids=[str(n) for n in range(320)])
+    fast = measure(example | dict(runs=[many]))["test", "seal"]
+    check(fast["engaged"] == 320 and fast["active"] == 8, "fast win above historical contact range")
     marked = row | dict(marks_per_unit=4, earned=2, fee=16)
     check(measure(example | dict(runs=[marked]))["test", "fail"]["net"] == -3.5, "trial C scale")
     for bad in [dict(source="hud"), dict(runs=[row, row]), dict(runs=[row | dict(seal_bonus=1)]),
@@ -318,7 +314,7 @@ class Run:
     key: tuple = ("ordinary", "sample", 1)
     build: str = "Counter"
     state: str = "preview"
-    aid: int = E["aid"]
+    aid: int = field(default_factory=lambda: E["aid"])
     paid: int = 0
     # Frozen equal-weight objective predicates. A token is (pack, group) within this run.
     units: tuple = tuple(product(range(2), range(4)))
@@ -414,6 +410,41 @@ class Run:
             self.receipt = result
 
 
+def opening_trials(cards):
+    """Exercise the proposed debit on synthetic copies. The actual pool is empty."""
+    for key, card in cards.items():
+        receipt = {key[0]: digest(card)}
+        goals, _ = predicates(card["roster"])
+        run = Run(stock=card["cost"], tier=card["tier"], cost=0, units=tuple(goals))
+        saved = json.loads(json.dumps(card))
+        check(accepted(saved, card, receipt), "load")
+        check(not run.admit(saved, saved, eligible=False) and run.stock == card["cost"], "held preview")
+        check(accepted(saved, card, receipt) and run.admit(digest(saved), digest(card))
+              and run.stock == 0 and not run.admit(saved, saved), "valid test opening")
+        run.fall("first")
+        run.fall("second")
+        check(run.state == "fail" and not run.stock and not run.bonus and not run.requests, "no refund")
+
+    # The Icemoor preview in PROGRESSION.md tests the distinction between pending and spendable.
+    offer = cards["icemoor", "normal", "socket", 0]
+    check(offer["layout"] == [16, 9] and offer["quote"]["family"] == "destruction"
+          and [pct for _, _, pct in offer["quote"]["outcomes"]] == [79, 18, 3], "Icemoor quote")
+    goals, _ = predicates(offer["roster"])
+    trial = Run(units=tuple(goals))
+    check(trial.admit(offer, offer) and trial.balance == 6, "investment")
+    for n, unit in enumerate(trial.units, 1):
+        if n == 60:
+            trial.evidence(trial.key, unit, "pending")
+            check(trial.balance == 7 and trial.pending == {unit}, "unconfirmed threshold")
+        trial.evidence(trial.key, unit, "confirmed")
+        check(trial.balance == 6 + (n >= 40) + (n >= 60), "B receipt")
+        if n == 60:
+            trial.fall("first")
+            check(trial.aid == 0 and trial.balance == 8, "same opening")
+    trial.finish("seal", departed=True)
+    check(trial.balance == 14 and trial.requests == 1, "Icemoor seal")
+
+
 def replay():
     plan = ("revision", "cost", "build", "layout", "seed", "offer", "aid", "gear", "units", "arm")
     run = Run()
@@ -457,7 +488,7 @@ def replay():
                 expected = sum(n for pct, n in increments.items() if count >= ceil(pct * size / 100))
                 check(trial == snapshot and trial.balance == 10*SCALE[arm] + expected and not trial.requests,
                       "boundary, rounding and replay")
-    for proof in ("withdrawal", "missing", "cleanup", "companion", "body"):
+    for proof in ("withdrawal", "missing", "replacement", "cleanup", "companion", "body"):
         run.evidence(run.key, run.units[0], proof)
     run.evidence(("ordinary", "old", 1), run.units[0], "confirmed")
     run.evidence(run.key, (9, 9), "confirmed")
@@ -536,7 +567,7 @@ def replay():
 
 
 class OrdinaryTrial:
-    """Replay bound v4 evidence for a fixed run. Admission timing is tested separately."""
+    """Replay bound v5 evidence for a fixed run. Admission timing is tested separately."""
 
     def __init__(self, packs, arm):
         self.goals, self.roles = predicates(packs)
@@ -544,16 +575,31 @@ class OrdinaryTrial:
         check(self.run.admit(arm, arm), "trial opening")
         self.bound, self.dead, self.gone, self.leaving = set(), set(), set(), set()
         self.recovering = None
+        self.queued = set()
         self.children = self.requests = False
         self.used = set()
 
     def bind_pack(self, p):
         check(self.run.state == "active" and self.recovering is None and
-              len(self.bound - self.dead - self.gone) <= 2, "overlap admission")
+              not self.requests and p == len(self.bound)//40 + 1
+              and len(self.bound - self.dead - self.gone) <= 20, "overlap admission")
         self.bound.update(k for k in self.roles if k[0] == p)
 
+    def replace(self, key):
+        """After verified removal bind a new generation to the same unresolved obligation."""
+        check(key in self.queued and key not in self.dead | self.gone | self.leaving, "replacement")
+        fresh = (*key[:3], key[3]+1)
+        self.queued.remove(key)
+        self.bound.remove(key)
+        self.bound.add(fresh)
+        self.roles[fresh] = self.roles.pop(key)
+        for token, choices in self.goals.items():
+            self.goals[token] = tuple(frozenset(fresh if k == key else k for k in goal) for goal in choices)
+        return fresh
+
     def trigger(self, key):
-        if self.run.state != "active" or self.recovering or key not in self.bound - self.dead - self.gone - self.leaving:
+        if (self.run.state != "active" or self.recovering
+                or key not in self.bound - self.dead - self.gone - self.leaving - self.queued):
             return False
         group = key[:2]
         if group in self.used:
@@ -579,7 +625,7 @@ class OrdinaryTrial:
             self.children = children
         if requests is not None:
             self.requests = requests
-        self.dead.update(self.bound.intersection(deaths) - self.gone)
+        self.dead.update(self.bound.intersection(deaths) - self.gone - self.queued)
         self.gone.update(self.leaving.intersection(departed) - self.dead)
         for token, alternatives in self.goals.items():
             if any(required <= self.dead for required in alternatives):
@@ -589,7 +635,7 @@ class OrdinaryTrial:
         self.leaving = {k for k in live if (self.roles[k] == "escort" and k[:2] in leaders)
                         or (self.roles[k] in ("soldier", "raider") and (k[0], "pact") in run.resolved)}
         if (len(self.bound) == len(self.roles) and not live and not self.recovering
-                and not self.children and not self.requests):
+                and not self.children and not self.requests and not self.queued):
             run.finish("seal", departed=True)
 
     def recover(self, safe):
@@ -603,40 +649,124 @@ class OrdinaryTrial:
         self.frame()
 
 
-def overlap(layouts):
-    # Keep a Rush leader live while its pack's escort and all but one other slot die.
+def overlap(layouts, effects):
     packs = layouts["hunt", "normal"]
-    check(packs[5]["groups"][1]["mark"] == "fleet_script"
-          and packs[5]["groups"][1]["members"][2]["role"] == "escort", "matched Hunt")
+    group = packs[5]["groups"][1]
+    check(group["mark"] == "fleet_script" and
+          [m["role"] for m in group["members"]] == ["leader", "courier", "escort", "courier"], "matched Hunt")
     trial = OrdinaryTrial(packs, "C")
     for p in range(1, 7):
         trial.bind_pack(p)
         carry = {k for k in trial.bound if k[:3] in ((6, 2, 1), (6, 2, 2))}
         trial.frame(trial.bound - carry)
     lead, courier = sorted(carry)
-    check(trial.trigger(lead) and not trial.trigger(courier), "one trigger per original group")
+    limit = effects[group["mark"]]["range_over_m"]
+    check(6 <= limit < 6.1 and trial.trigger(lead) and not trial.trigger(courier), "Rush and one-use effect")
+    trial.queued.add(lead)
+    trial.frame([lead])  # A late callback cannot turn an unreachable subject into an earning.
+    fresh = trial.replace(lead)
+    check(not trial.trigger(fresh) and not trial.trigger(lead), "replacement does not refresh technique")
     trial.bind_pack(7)
-    check(len(trial.bound - trial.dead) == 26, "two earlier primaries")
-    wrong = (*lead[:3], lead[3]+1)
-    trial.frame((trial.bound - carry) | {wrong}, fall=True)
+    check(len(trial.bound - trial.dead) == 42, "two earlier primaries")
+    trial.frame({k for k in trial.bound if k[0] == 7} | {lead}, fall=True)
+    prior = trial.run.resolved.copy()
     trial.recover(True)
-    check(not trial.trigger(lead) and (6, 2) not in trial.run.resolved
-          and (7, 2) in trial.run.resolved and trial.run.aid == 0, "ownership across recovery")
-    trial.frame([lead, lead, courier])
-    check(len(trial.run.resolved) == 42 and trial.run.earned == 2, "out-of-order confirmation")
+    check(len(prior) == 69 and trial.run.resolved == prior and (6, 2) not in prior and (7, 2) in prior
+          and trial.run.aid == 0 and trial.run.earned == 4, "ownership across recovery")
+    trial.frame([fresh, fresh, courier])
+    check(len(trial.run.resolved) == 70 and trial.run.earned == 4 and not trial.run.bonus,
+          "out-of-order confirmation")
+    for stop in ("abort", "aid_exhausted"):
+        stopped = deepcopy(trial)
+        stopped.frame(stops=[stop])
+        check(stopped.run.earned == 4 and not stopped.run.bonus and not stopped.run.requests, "retention")
 
-    packs = layouts["twisted_chronicle", "normal"]
-    check(packs[2]["groups"][1]["mark"] == "chorus", "matched pact")
-    trial = OrdinaryTrial(packs, "C")
-    for p in range(1, 4):
-        trial.bind_pack(p)
-        if p < 3:
-            trial.frame(trial.bound)
-    trial.frame([k for k in trial.bound if k[:2] == (3, 2)])
-    check((3, "pact") not in trial.run.resolved and not trial.leaving, "split sides")
-    trial.frame([k for k in trial.bound if k[:2] == (3, 3)])
-    check((3, "pact") in trial.run.resolved and not trial.leaving
-          and len(trial.bound - trial.dead) == 16, "simultaneous sides")
+    pact = layouts["twisted_chronicle", "normal"]
+    check(pact[2]["groups"][1]["mark"] == "chorus"
+          and 4 <= effects["chorus"]["ally_within_m"] < 4.1, "matched Chorus")
+    for name in DATA["builds"]:
+        hunt = OrdinaryTrial(packs, "C")
+        twisted = OrdinaryTrial(pact, "C")
+        for sim, last in ((hunt, 6), (twisted, 3)):
+            for p in range(1, last+1):
+                sim.bind_pack(p)
+                if p != last:
+                    sim.frame(sim.bound)
+        lead, first, escort, second = sorted(k for k in hunt.bound if k[:2] == (6, 2))
+        def side(role):
+            return sorted(k for k in twisted.bound if k[0] == 3 and twisted.roles[k] == role)
+
+        a, b = side("soldier"), side("raider")
+        check(len(a) == len(b) == 4, "matched sides")
+        together = deepcopy(twisted)
+        before = len(together.run.resolved)
+        together.frame(a+b)
+        check(len(together.run.resolved) == before+1 and not together.leaving, "one pact across both sides")
+        actions, breaks, pending = {
+            "Crowd": ([[lead, first, escort, second]], [a[:2]+b[:2], b[2:]], a[2:]),
+            "Focus": ([[lead], [first], [second]], [[k] for k in b], a),
+            "Guard": ([[first], [lead], [second]], [[k] for k in a], b),
+            "Hybrid": ([[first, second, lead]], [b[:3], b[3:]], a),
+        }[name]
+        for batch in actions:
+            hunt.frame(batch)
+        for batch in breaks:
+            check(not twisted.leaving, "partial pact")
+            twisted.frame(batch)
+        check(hunt.leaving == (set() if name == "Crowd" else {escort}) and twisted.leaving == set(pending),
+              f"matched withdrawals {name}")
+        for sim, remaining in ((hunt, 36), (twisted, 32)):
+            sim.frame(departed=sim.leaving)
+            check(len(sim.bound - sim.dead - sim.gone) == remaining and not sim.run.requests, "local win")
+
+
+def carried_exits(packs, arm, tail):
+    """Admit the last pack with twenty previous departure confirmations still due."""
+    sim = OrdinaryTrial(packs, arm)
+    selected = sorted(k for k, role in sim.roles.items() if role in ("escort", "soldier") and k[0] < 8)
+    earlier = set(selected[:20])
+    check(len(earlier) == 20, "earlier withdrawals")
+    for p in range(1, 9):
+        if p == 8:
+            check(sim.leaving == earlier, "final gate")
+        sim.bind_pack(p)
+        sim.frame([k for k in sim.bound if k[0] == p and sim.roles[k] not in ("escort", "soldier")])
+        if p < 8:
+            sim.frame(departed=sim.leaving-earlier)
+    scale = SCALE[arm]
+    check(sim.leaving == earlier | tail and len(sim.leaving) in (29, 26) and sim.run.earned == 2*scale,
+          "overlap full proof")
+    sim.frame(departed=tail)
+    check(sim.leaving == earlier and not sim.run.bonus and not sim.run.requests, "earlier holds")
+    stopped = deepcopy(sim)
+    stopped.frame(departed=earlier, stops=["abort"])
+    check(stopped.run.balance == 8*scale and not stopped.run.bonus and not stopped.run.requests, "late abort")
+    sim.frame(departed=earlier)
+    sim.frame(departed=earlier)
+    check(sim.run.balance == 14*scale and sim.run.requests == 1, "one settlement")
+
+
+def thresholds(packs, arm):
+    """Follow schedule order. Resolve each pack's single pact at its first pact group."""
+    goals, _ = predicates(packs)
+    run = Run.experiment(arm, goals)
+    check(run.admit(arm, arm), "threshold trial")
+    deaths, totals = 0, []
+    for p, pack in enumerate(packs, 1):
+        for g, group in enumerate(pack["groups"], 1):
+            token = (p, "pact" if group["rule"] == "pact" else g)
+            if token in run.resolved:
+                continue
+            deaths += len(goals[token][0])
+            run.evidence(run.key, token, "confirmed")
+            if len(run.resolved) in [ceil(len(goals)*q/100) for q in AWARDS["C"]]:
+                totals.append(deaths)
+                expected = sum(n for q, n in AWARDS[arm].items() if q <= 25*len(totals))
+                check(run.earned == expected and not run.bonus, "earned before seal")
+        if p == 1:
+            check(len(run.resolved) == 10 and not run.earned, "no first pack income")
+    check(run.earned == 2*SCALE[arm] and len(totals) == 4, "equal ceiling")
+    return " / ".join(map(str, totals))
 
 
 def endings(layouts):
@@ -645,6 +775,7 @@ def endings(layouts):
     titles = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
     for (kind, variant), packs in layouts.items():
         for arm, scale in SCALE.items():
+            deaths = thresholds(packs, arm)
             base = OrdinaryTrial(packs, arm)
             for p in range(1, len(packs)+1):
                 base.bind_pack(p)
@@ -705,6 +836,7 @@ def endings(layouts):
             check(waiting.leaving == survivors and waiting.run.earned == 2*scale
                   and (waiting.run.state == "active") == bool(survivors), "departure gap")
             if survivors:
+                carried_exits(packs, arm, survivors)
                 one = {min(survivors)}
                 waiting.frame(departed=survivors-one)
                 check(waiting.leaving == one and not waiting.run.bonus, "partial leave")
@@ -728,10 +860,11 @@ def endings(layouts):
         n = len(base.goals)
         title = titles[kind] if variant == "normal" else variant.replace("_", " ").title()
         groups = sum(len(pack["groups"]) for pack in packs)
-        thresholds = " / ".join(str((n*pct + 99)//100) for pct in AWARDS["C"])
-        rows[kind].append([title, f"{len(packs)-1} × 24 + {len(last)}", groups, n, thresholds, len(survivors)])
-    table(["v4 route", "Pack sizes", "Role groups", "N", "Confirmations for C",
-           "Survivors pending in final selective trial"], list(chain.from_iterable(rows.values())))
+        counts = " / ".join(str((n*pct + 99)//100) for pct in AWARDS["C"])
+        rows[kind].append([title, f"{len(packs)} × {len(last)}", groups, n, counts, deaths,
+                           len(survivors), len(survivors)+20 if survivors else 0])
+    table(["v5 route", "Pack sizes", "Role groups", "N", "Confirmations for C", "Selective deaths",
+           "Final only", "With carry"], list(chain.from_iterable(rows.values())))
 
 
 
@@ -755,7 +888,7 @@ def restoration():
     check(effect(profile, 120, "run8") == 120, "no reactivation on reinstall")
 
 
-def journey(index):
+def journey(index, cards):
     option = J["options"][index]
     start = J["initial"]
     funds = start["funds"] - E["option_cost"]
@@ -765,38 +898,56 @@ def journey(index):
     loot = Counter()
     pickups = 0
     rows = []
+    marks = funds * SCALE["C"]
     for n, (a, b, result, promote, invested, extra) in enumerate(J["starts"], 1):
         site = (a, b)[index]
         tier, family = J["sites"][site]
+        card = cards[site, "normal", "socket", 0]
+        check((card["tier"], card["quote"]["family"]) == (tier, family)
+              and card["quote"]["risk"] == "standard", "journey selection")
+        goals, _ = predicates(card["roster"])
         cost, enhanced = E["enhanced_fee_bonus"][0]
         if invested not in ("both", option):
             cost = 0
         bonus = enhanced if cost else E["seal_by_tier"][tier - 1]
         run = Run(funds=funds, stock=tickets.get(tier, 0), tier=tier, cost=cost,
-                  seal_value=bonus, key=("ordinary", option, n), build=option)
-        plan = (site, family, option, points(seals), cost)
+                  seal_value=bonus, key=("ordinary", option, n), build=option, units=tuple(goals))
+        plan = (digest(card), option, points(seals), cost)
         check(run.admit(plan, plan), (n, "no stock"))
         if tier > 1:
             tickets[tier] = run.stock
         check(run.balance == funds - cost >= 0, "debit")
         pickups += J["pickup_units_per_start"]
-        confirmed = run.units if result == "seal" else run.units[:len(run.units) // 2]
+        confirmed = run.units if result == "seal" else run.units[:ceil(len(run.units) / 2)]
+        comparison = Run(arm="C", funds=marks, tier=tier, stock=run.stock + card["cost"],
+                         cost=cost*4, seal_value=bonus*4, units=run.units, key=run.key, build=option)
+        check(comparison.admit(plan, plan), "C opening")
         for token in confirmed:
             run.evidence(run.key, token, "confirmed")
+            comparison.evidence(comparison.key, token, "confirmed")
         earned = run.earned
         if extra:
             run.fall("a")
+            comparison.fall("a")
             check(run.balance == funds - cost + earned and run.build == option, "revival")
         if result == "fail":
             run.fall("b")
+            comparison.fall("b")
         else:
             run.finish(result, departed=True)
+            comparison.finish(result, departed=True)
         check(run.state == result and result in ("seal", "fail", "abandon"), n)
+        marks = comparison.balance
+        check(comparison.state == result and comparison.bonus == 4*run.bonus
+              and comparison.stock == run.stock and comparison.earned == (8 if result == "seal" else 2),
+              "C retained income")
         award = "-"
         if result == "seal":
             seals += 1
             run.reconcile(run.key, "exact")
-            loot[family] += 1
+            _, quantity, chance = card["quote"]["outcomes"][0]
+            check(quantity == 1 and chance > 0, "illustrative regular socket draw")
+            loot[family] += quantity
             award = family[0].upper() + str(loot[family])
             if tier > 1:
                 tickets[tier] += 1
@@ -809,16 +960,18 @@ def journey(index):
                   "fail": E["loss_min"], "abandon": E["abandon_min"]}[result]
         minutes += E["setup_min"] + duration + extra
         funds = run.balance
-        rows.append([n, site, result + ("*" if extra else ""), cost, earned, run.bonus,
-                     funds, f"{tickets[2]}/{tickets[3]}", pickups, award, points(seals), minutes])
+        rows.append([n, site, result + ("*" if extra else ""), f"{len(confirmed)}/{len(goals)}",
+                     cost, earned, run.bonus, funds, f"{marks/4:g}", f"{tickets[2]}/{tickets[3]}",
+                     pickups, award, points(seals), minutes])
         if n == J["detour_after"]:
             boss -= 1
             minutes += E["setup_min"] + J["boss_min"]
-            rows.append(["B", "practice", ("clear", "loss")[index], 0, 0, 0, funds,
+            rows.append(["B", "practice", ("clear", "loss")[index], "-", 0, 0, 0, funds, f"{marks/4:g}",
                          f"{tickets[2]}/{tickets[3]}", pickups, "-", points(seals), minutes])
     check(len(rows) == 11 and boss == 0 and seals == 11 and max(loot.values()) >= 2, option)
     check(tickets == {2: 1, 3: 1} and pickups == 10 and sum(loot.values()) == 8, option)
-    table(["Start", "Site", "Result", "Invest", "Earn", "Seal", "Funds", "II/III",
+    check(funds == 54+index and marks == 4*(funds-1), "ten starts under B and C")
+    table(["Start", "Site", "Result", "Proof", "Invest", "Earn", "Seal", "Funds", "C funds", "II/III",
            "Loot", "Stack", "Points", "Min"], rows)
 
 
@@ -1003,8 +1156,11 @@ def early_exits():
                 check(earned == [1, 2, 4, 8] and isclose(rate, 54.5/77)
                       and isclose(limit, 154/54.5 - 0.1) and 2/2.825 > rate > 2/2.827,
                       "C crossover")
+            if name == "Cheap reset":
+                check((2/2.81 > rate) == (arm == "C"), "2.71 minutes plus overhead")
             rates = [full/(scale*(win+setup)), failed/(scale*(loss+setup)), rate, *exits, limit, 1/total]
-            rows.append([name, arm, *[f"{v:.3f}" for v in rates], " / ".join(f"{v:.3f}" for v in loot)])
+            shown = [str(Decimal(str(v)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)) for v in rates]
+            rows.append([name, arm, *shown, " / ".join(f"{v:.3f}" for v in loot)])
             costs = offer_costs(arm, setup, win, loss, failed)
             if arm == "A":
                 control = costs
@@ -1017,133 +1173,22 @@ def early_exits():
     table(["III from I", "Trial", "Recovered", "Basic", "4/12", "4/15", "2/12", "4/15 margin"], offers)
 
 
-def present(path):
-    try:
-        path.lstat()
-    except FileNotFoundError:
-        return False
-    return True
-
-
-def tier_trials(doc, plans, root):
-    evidence = load(HERE / "fixtures/pr46/tiers_v3.json")
-    expected = tier_contract(doc, plans, evidence)
-    tier_path, mod_path = root / "tiers.json", root / "modifiers.json"
-    actual = present(tier_path)
-    check(actual == present(mod_path), "incomplete tier v3 pair")
-    if actual:
-        tiers, pool = load(tier_path), load(mod_path)
-        print("Tiers: checkout tiers.json and modifiers.json")
-    else:
-        tiers, pool = expected, evidence["modifiers"]
-        print("Tiers: FIXTURE pr46/tiers_v3.json with v4 route projections")
-    cards = compare_tiers(tiers, pool, expected, evidence)
-    check(all(t > 3 or risk == "standard" for t, _, risk, _, _ in cards), "synthetic fees must stay separate")
-    print("42 held tier, band, risk and route combinations. No higher layout at I-III.")
-    for path, bad in [
-            ("0.schema_version", 2), ("1.schema_version", 2), ("0.shared.objective_schema_version", 3),
-            ("0.shared.setup.next_wave_at", 3), ("0.shared.terminal.boss_requests", 1),
-            ("0.shared.contacts.actual_active_s", 300), ("0.shared.live_allowlist", ["go"]),
-            ("0.routes.0.variant", "crossroads"), ("0.routes.1.resolved_sha256", "old"),
-            ("0.routes.3.route_sha256", "old"), ("0.routes.2.pack_sizes.12", 24),
-            ("0.tiers.0.entry_tickets", 1), ("1.risk.higher_if_any.radius_at_most_m", 14),
-            ("1.selection.on_stale", "go"), ("1.modifiers.0.values_by_tier.1.0", 13)]:
-        pair = deepcopy([tiers, pool])
-        node = pair
-        *parts, last = [int(k) if k.isdigit() else k for k in path.split(".")]
-        for part in parts:
-            node = node[part]
-        node[last] = bad
-        rejects(lambda value: compare_tiers(*value, expected, evidence), pair)
-
-
-def compare_drafts(old, root):
-    """Read only owned comparison fields. No historical schedule can drive the proposal."""
-    req = "hold_for_live_verification"
-    versions = {"rewards": (4, req), "tilesets": (2, "pending_playtest"), "atlas": (3, "pending_playtest")}
-    files = {key: root / (key + ".json") for key in versions}
-    actual = {key: load(path) for key, path in files.items() if present(path)}
-    for key, doc in actual.items():
-        check(type(doc["schema_version"]) is int and (doc["schema_version"], doc["status"]) == versions[key],
-              f"unsupported {key} draft, review its contract")
-        check(doc.get("live_approvals", []) == doc.get("live_allowlist", []) == [], f"live {key} input")
-    terminal = old["ordinary_terminal"]
-    routes = {(k, variant) for k, variant, _, _ in old["objective_totals"]}
-    if "rewards" in actual:
-        doc = actual["rewards"]
-        check(doc["live_allowlist"] == [] and doc["trigger"] == terminal and doc["scope"] == "ordinary"
-              and doc["settlement_identity"] == ["kind", "run"] and doc["elite_bonus"] is False
-              and doc["withdrawal_penalty"] is False and doc["invalid_offer"] == old["stale_modifier"]
-              and all(type(doc[k]) is int for k in ("boss_requests", "requests_per_run", "requests_per_encounter"))
-              and doc["boss_requests"] == doc["requests_per_encounter"] == 0
-              and doc["requests_per_run"] == 1, "ordinary reward")
-        cards = doc["ordinary_cards"]
-        check(len(cards) == len(old["sites"]) and {c["site"]: [c["tier"], c["objective"],
-              c["material"], c["socket"]] for c in cards} == old["sites"], "cards")
-    if "tilesets" in actual:
-        doc = actual["tilesets"]
-        check(doc["admission"]["live_allowlist"] == [] and
-              sorted(s["id"] for s in doc["sites"]) == sorted(old["sites"]), "site list")
-        for site in doc["sites"]:
-            trial = site["trial"]
-            check([trial["tier"], trial["objective"]] == old["sites"][site["id"]][:2]
-                  and sorted(s["variant"] for s in trial["schedules"]) ==
-                  sorted(v for k, v in routes if k == trial["objective"])
-                  and all(s["site_approval"] == "hold" and s["reward_proof"] == {"material": None, "socket": None}
-                          for s in trial["schedules"]), "site holds")
-    if "atlas" in actual:
-        doc = actual["atlas"]
-        gate, route = doc["admission"], doc["route"]
-        check(doc["live_approvals"] == [] and route["terminal"] == terminal
-              and type(route["final_boss_count"]) is int and route["final_boss_count"] == 0
-              and route["kind"] == "ordinary" and route["settlement_identity"] == ["kind", "run"]
-              and route["objective_schema_version"] == 3 and route["reward_schema_version"] == 4
-              and gate["debit"] == "valid_new_opening_once" and gate["revival"] == "same_run_near_encounter"
-              and gate["investment"] == "separate_optional" and gate["boss_stock"] == "independent"
-              and gate["new_run_cost_by_tier"] == old["access_cost"] and gate["last_ticket_loss"] ==
-              "earn_from_below" and gate["ticket_yield"] is gate["aid_limit"] is None, "admission")
-        nodes = doc["nodes"]
-        check(len(nodes) == len(old["sites"]) and {n["site"]: [n["tier"], n["objective"],
-              n["editions"]["material"], n["editions"]["socket"]] for n in nodes} == old["sites"], "nodes")
-        check(all(sorted(n["variants"]) == sorted(v for k, v in routes if k == n["objective"])
-                  for n in nodes), "variants")
-    for mode, names in (("checkout", actual), ("fixture", versions.keys() - actual.keys())):
-        if names:
-            print(f"Historical comparison only, {mode} mode: {', '.join(sorted(names))}")
-    print("No cross-version card, timing or launch approval.")
-
-
 def historical():
-    old = load(HERE / "fixtures/pr46/historical.json")
-    check(old["schema_version"] == 1 and old["scope"] == "historical_comparison_only"
-          and old["tier_boss_count"] == 1 and old["boss_grant"] == "committed_boss_clear"
-          and old["ordinary_terminal"] == "last_objective_and_confirmed_departures"
-          and old["access_cost"] == [0, 1, 1, 1, 1] and old["stale_modifier"] == "withhold_chronicle",
-          "legacy controls")
-    totals = old["objective_totals"]
-    check(len(totals) == len({(k, v) for k, v, _, _ in totals}) == 6 and
-          sum(r for _, _, r, _ in totals) == 1496 and sum(s for _, _, _, s in totals) == 202,
-          "comparison totals")
-    check(len(old["sites"]) == 7 and all([old["sites"][site][i] for i in (0, 3)] == pair
-          for site, pair in J["sites"].items()), "journey examples")
-    free = old["old_free_i"]
+    history = load(HERE / "fixtures/pr46/historical.json")
+    check(history["schema_version"] == 1 and history["scope"] == "historical_comparison_only", "history")
+    free = history["old_free_i"]
     q = free["success"]
     basic = (free["early_credit"] + q * free["bonus"]) / (q * free["win_min"] + (1-q) * free["loss_min"])
     check(f"{basic:.3f}" == "0.691" and free["early_credit"] / free["exit_min"] == 2, "old free I")
-    units = sum(a * b for a, b in zip(old["fusion"]["weights_pct"], (1, 2, 4), strict=True)) / 100
-    check(isclose(3 * units, 4.77) and isclose(3 * old["fusion"]["seconds"] / 60, 23.805), "three rewards")
-    check(isclose(2 * (0.95 - 0.85) * units, 0.318) and isclose(10 * units - 4, 11.9), "duplicates")
-    compare_drafts(old, DESIGN / "data")
-    # Malformed or incompatible files must never silently switch back to fixture mode.
-    with TemporaryDirectory() as folder:
-        path = Path(folder)
-        for name, contents in [
-                ("atlas", "{"), ("rewards", '{"schema_version":3,"status":"hold_for_live_verification"}'),
-                ("tilesets", '{"schema_version":1,"schema_version":2}'), ("rewards", '{"rate":NaN}')]:
-            file = path / (name + ".json")
-            file.write_text(contents, encoding="utf-8")
-            rejects(lambda root: compare_drafts(old, root), path)
-            file.unlink()
+
+
+def duplicates(cards):
+    quote = cards["abyss_0009", "normal", "socket", 0]["quote"]
+    units = sum(n*weight for n, (_, _, weight) in zip((1, 2, 4), quote["outcomes"], strict=True))/100
+    check(quote["risk"] == "higher" and isclose(3*units, 4.77)
+          and isclose(3*(E["setup_min"] + E["enhanced_min"]), 28.5), "three V receipts")
+    check(isclose(2*(E["success"]-E["enhanced_success"])*units, 0.318)
+          and isclose(10*units-4, 11.9), "unused stock")
 
 
 def main():
@@ -1151,30 +1196,26 @@ def main():
     parser.add_argument("--pins", action="store_true", help="compatibility alias, always check comparison data")
     parser.add_argument("--tables", action="store_true", help="print tables instead of checking the report")
     parser.add_argument("--observations", type=Path, help="local JSON with footage-coded runs")
+    parser.add_argument("--require-checkout", action="store_true", help="require all six upstream drafts")
     args = parser.parse_args()
     check(type(DATA["schema_version"]) is int and DATA["schema_version"] == 2 and DATA["live_allowlist"] == [] and
           not ({"pins", "routes", "active_s"} & DATA.keys())
           and DATA["status"] == "offline_hypotheses_only", "disabled")
-    path = DESIGN / "data/objectives.json"
-    fixture = not present(path)
-    if fixture:
-        path = HERE / "fixtures/pr46/objectives_v4.json"
-    print("Objectives:", "FIXTURE pr46/objectives_v4.json" if fixture else "checkout objectives.json")
-    doc = load(path)
-    layouts, plans = objectives(doc, fixture)
-    tier_trials(doc, plans, DESIGN / "data")
+    drafts, layouts, cards = compare_drafts(DESIGN / "data", DATA, AWARDS, SCALE, args.require_checkout)
     historical()
+    duplicates(cards)
+    opening_trials(cards)
     compare_builds()
     useful_choices()
     hunt()
-    density()
+    density(drafts)
     observation_tests()
     replay()
-    overlap(layouts)
+    overlap(layouts, drafts["objectives"]["elite_draw"]["effect"])
     endings(layouts)
     restoration()
-    journey(0)
-    journey(1)
+    journey(0, cards)
+    journey(1, cards)
     early_exits()
     economics()
     if args.tables:
@@ -1197,5 +1238,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, TypeError, OSError, ValueError, IndexError, OverflowError) as exc:
+    except (KeyError, TypeError, OSError, ValueError, IndexError, ArithmeticError, AttributeError) as exc:
         raise SystemExit(f"Progression check failed: {exc}") from exc

@@ -1,10 +1,10 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+**Last updated 2026-12-13.** See [Starpath progression](#starpath-character-progression--2026-12-13) for the current topic. The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
 
 ## Next steps
 
-The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
+The boss survey is ready for design review and handoff to engine. The order below records the original handoff. The [current comparisons](PROGRESSION_TESTS.md#review-order) use the five open design drafts.
 
 | Order | Design issue | Handoff |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ The boss survey is ready for design review and handoff to engine. The other five
 
 ## Starpath character progression · 2026-12-13
 
-[Plan for #39](PROGRESSION.md) · [Offline trials](PROGRESSION_TESTS.md). Compare a six-point build on the same Hunt. Test native Skills and World Map flows independently while keeping the Atlas overlay fallback. The offline checker accepts [#28 v4](https://github.com/alkimiya-works/celestial-path/pull/28) and [#31 v3](PROGRESSION_TESTS.md#tier-and-risk-boundaries) separately or together. Only IV and V have higher layouts. Keep the Atlas on one star chart. Trial C reduces the early reset incentive but cuts halfway earnings and can still pay in full before a seal. See the [reward handoff](PROGRESSION_TESTS.md#handoff-to-rewards).
+[Player plan for #39](PROGRESSION.md) · [Offline trials](PROGRESSION_TESTS.md). The [current set](PROGRESSION_TESTS.md#review-order) joins v5 objectives, v4 tiers and modifiers, v4 rewards overlap.2, v4 sites and Atlas v5 alpha-5 to unchanged progression v2. All 48 choices remain held. Ordinary trials budget 8 × 40. No measured active duration or contact count for the current builds. Keep the old v2 contact range inert.
 
-No production values or live approvals. Next, measure active time and unique engagements under [#27 density](PROGRESSION_TESTS.md#density-and-measurement), verify the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) and revisit delivery after #19. Measure access to Abort at final proof, failed-run income and opportunity costs. Recheck [version boundaries](PROGRESSION_TESTS.md#review-order) as the other drafts change.
+**Results.** The [two journeys](PROGRESSION_TESTS.md#ten-openings-each) keep character points independent of Atlas unlocks and Star Remnants. C reduces early exit income but also halves honest halfway earnings. Full proof can precede 29 or 26 departure confirmations. Neither free root has a verified landing. No finite recovery time follows when both are held.
+
+**Next.** Run the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) before reconsidering #28. Test four developed builds against the same control. Record action choices, active time, actual exchanges, pending exits and Abort availability. Keep the single star chart and matching Atlas overlay until native World Map and fourth Skills flows pass independently. Decide aid priority and limits, ticket supply, combat effects, prices and the [earnings trial](PROGRESSION_TESTS.md#handoff-to-rewards) only after evidence. Delivery remains open under #19. No live or balance approvals.

@@ -10,7 +10,7 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Starpath progression](PROGRESSION.md) · [offline comparisons](PROGRESSION_TESTS.md) | Compare four builds, v4 objective credit, early exits and the fourth Skills subtab. [Reward handoff](PROGRESSION_TESTS.md#handoff-to-rewards). [Inputs](data/progression.json) · [Checker](../analysis/design/check_progression.py) |
+| [Starpath progression](PROGRESSION.md) · [offline comparisons](PROGRESSION_TESTS.md) | Compare four builds across eight packs of 40, earned and sealed income, ticket recovery and the fourth Skills subtab. [Six-draft checks](PROGRESSION_TESTS.md#review-order). [Reward handoff](PROGRESSION_TESTS.md#handoff-to-rewards). [Inputs](data/progression.json) · [Checker](../analysis/design/check_progression.py) |
 
 The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 

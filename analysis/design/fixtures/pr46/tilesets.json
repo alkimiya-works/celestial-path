@@ -1,0 +1,236 @@
+{
+  "schema_version": 4,
+  "status": "pending_playtest",
+  "game_patch": "2.06.1",
+  "field": "RoguelikeField",
+  "coordinates": {"world": "rootlevel", "axes": "XYZ", "up": "Y", "decimals": 3},
+  "survey": {
+    "layout": "player_relative_ring",
+    "request_drift_m": 4,
+    "pursuit_m": 4,
+    "replacement_max_m": 20,
+    "replacement_error_probe_m": 2,
+    "opening_retreat_m": 4,
+    "floor_clearance": "hold",
+    "safe_return": "hold",
+    "live_entry_approved": false
+  },
+  "admission": {
+    "minimum_active_s": 300,
+    "contact_ceiling": null,
+    "live_allowlist": [],
+    "objective_schema_version": 5,
+    "tier_schema_version": 4,
+    "modifier_schema_version": 4,
+    "reward_schema_version": 4,
+    "reward_revision": "overlap.2",
+    "storage": "external_profile_only",
+    "actual_active_s": null,
+    "actual_faced": null
+  },
+  "sites": [
+    {
+      "id": "stone_altar",
+      "name": "The First Gap",
+      "kind": "field",
+      "region": "Region_Node_Crim_DesolateStoneAltar",
+      "node": "Node_Crim_DesolateStoneAltar",
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_cd_0073",
+        "field": "_position",
+        "connection": "abyss_Lv1_0073_back",
+        "sources": ["base"],
+        "xyz_m": [-4529.298, 660.096, 179.582]
+      },
+      "landing": {"probe_xz_offset_m": [6, 0], "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "purge",
+        "tier": 1,
+        "risk": "standard",
+        "radius_spread_m": [[16, 10]],
+        "playable_radius_estimate_m": 28,
+        "survey_radius_m": 62,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Check an off-gate retreat around the altar without the ogre encounter."
+    },
+    {
+      "id": "stonemire",
+      "name": "Names in the Mire",
+      "kind": "ruins",
+      "region": "Region_Node_Del_StonemireRuins",
+      "node": "Node_Del_StonemireRuins",
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_dem_0075",
+        "field": "_position",
+        "connection": "abyss_Lv1_0075_back",
+        "sources": ["base"],
+        "xyz_m": [-4796.265, 386.867, -4549.359]
+      },
+      "landing": {"probe_xz_offset_m": [0, 6], "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "hunt",
+        "tier": 1,
+        "risk": "standard",
+        "radius_spread_m": [[16, 10]],
+        "playable_radius_estimate_m": 29,
+        "survey_radius_m": 63,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Verify the region and two dry sight lines to every leader and courier."
+    },
+    {
+      "id": "sunrise",
+      "name": "Borrowed Colors",
+      "kind": "field",
+      "region": "Region_Sunrise_Plain",
+      "node": "Node_Her_SunrisePlainBanditCamp_I",
+      "anchor": {
+        "table": "stageinfo",
+        "record": "LevelSequencerSpawn_Faction_m11_m05_12",
+        "field": "_sequencerDesc._spawnPosition",
+        "sources": ["base"],
+        "xyz_m": [-10659.197, 630.059, -4827.026]
+      },
+      "landing": {"probe_xz_offset_m": null, "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "twisted_chronicle",
+        "tier": 2,
+        "risk": "standard",
+        "radius_spread_m": [[15, 10], [18, 10]],
+        "playable_radius_estimate_m": 31,
+        "survey_radius_m": 67,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "A faction spawn gives no player landing. Check the region and ground across camp phases."
+    },
+    {
+      "id": "icemoor",
+      "name": "The Empty Watch",
+      "kind": "ruins",
+      "region": "Region_Node_Her_IcemoorCastleRuins",
+      "node": "Node_Her_IcemoorCastleRuins",
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_her_0099",
+        "field": "_position",
+        "connection": "abyss_Lv1_0099_back",
+        "sources": ["base"],
+        "xyz_m": [-11962.764, 998.534, -3177.135]
+      },
+      "landing": {"probe_xz_offset_m": [-6, 0], "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "purge",
+        "tier": 3,
+        "risk": "standard",
+        "radius_spread_m": [[16, 9], [16, 11]],
+        "playable_radius_estimate_m": 30,
+        "survey_radius_m": 65,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Check the outer apron for a locked crossing or a bandit stranded on a ledge."
+    },
+    {
+      "id": "red_mountain",
+      "name": "The Wrong Standard",
+      "kind": "stronghold",
+      "region": "Region_Node_Crim_RedMountainFort",
+      "node": "Node_Crim_RedMountainFort",
+      "anchor": {
+        "table": "levelinfo",
+        "record": "GameLevel_CastleGrant_Node_Crim_RedMountainFort",
+        "field": "_teleportTransform",
+        "sources": ["base", "dlc_01"],
+        "xyz_m": [-4968.085, 661.967, -1237.539],
+        "rotation_components": [0.0, 0.9404116272926331, 0.0, 0.3400382399559021],
+        "scale_components": [1.0, 1.0, 1.0]
+      },
+      "landing": {"probe_xz_offset_m": null, "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "hunt",
+        "tier": 4,
+        "risk": "higher",
+        "radius_spread_m": [[14, 9]],
+        "playable_radius_estimate_m": 27,
+        "survey_radius_m": 58,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Verify one open yard across fort phases without using a gate or castle grant."
+    },
+    {
+      "id": "abyss_0089",
+      "name": "The Short Way Back",
+      "kind": "abyss",
+      "region": "Region_Node_Abyssone_0089",
+      "node": "Node_Abyssone_0089",
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "abyss_lv2_0089_back",
+        "field": "_position",
+        "connection": "field_kwe_0089",
+        "sources": ["base"],
+        "xyz_m": [-12263.437, 2054.222, -3175.81]
+      },
+      "landing": {"probe_xz_offset_m": [0, -6], "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "twisted_chronicle",
+        "tier": 2,
+        "risk": "standard",
+        "radius_spread_m": [[15, 10], [18, 10]],
+        "playable_radius_estimate_m": 31,
+        "survey_radius_m": 67,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Hold first arrival until fall recovery and a connected floor independent of the bridge are verified."
+    },
+    {
+      "id": "abyss_0009",
+      "name": "The Last Landing",
+      "kind": "abyss",
+      "region": "Region_Node_Abyssone_0009",
+      "node": "Node_Abyssone_0009",
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "abyss_lv2_0009_back",
+        "field": "_position",
+        "connection": "field_her_0009",
+        "sources": ["base"],
+        "xyz_m": [-9363.067, 2000.829, -2940.908]
+      },
+      "landing": {"probe_xz_offset_m": [6, 0], "confirmed_transform": null, "first_arrival": "hold"},
+      "trial": {
+        "objective": "purge",
+        "tier": 5,
+        "risk": "higher",
+        "radius_spread_m": [[13, 9], [18, 12], [19, 11]],
+        "playable_radius_estimate_m": 34,
+        "survey_radius_m": 72,
+        "schedules": [
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
+        ]
+      },
+      "hold": "Hold first arrival until fall recovery and the widest circuit are verified without a story bridge."
+    }
+  ]
+}

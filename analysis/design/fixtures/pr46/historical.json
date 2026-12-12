@@ -1,34 +1,12 @@
 {
   "schema_version": 1,
   "scope": "historical_comparison_only",
-  "sources": {
-    "progression": "40e53b7", "objectives": "318fdf9", "tiers_and_modifiers": "fe5400e",
-    "rewards": "1b24415", "tilesets": "87b6b29", "atlas": "d17b40a",
-    "boss_grant": "12d6755", "fusion": "dc51ee0"
-  },
-  "objective_totals": [
-    ["purge", "normal", 238, 0],
-    ["hunt", "normal", 238, 62],
-    ["twisted_chronicle", "normal", 238, 62],
-    ["purge", "crossroads", 260, 0],
-    ["hunt", "dispatch", 262, 38],
-    ["twisted_chronicle", "broken_ranks", 260, 40]
-  ],
-  "sites": {
-    "stone_altar": [1, "purge", "scale", "destruction"],
-    "stonemire": [1, "hunt", "component", "insight"],
-    "sunrise": [2, "twisted_chronicle", "component", "destruction"],
-    "abyss_0089": [2, "twisted_chronicle", "component", "insight"],
-    "icemoor": [3, "purge", "scale", "destruction"],
-    "red_mountain": [4, "hunt", "component", "insight"],
-    "abyss_0009": [5, "purge", "scale", "destruction"]
-  },
-  "tier_boss_count": 1,
-  "stale_modifier": "withhold_chronicle",
-  "boss_grant": "committed_boss_clear",
-  "ordinary_terminal": "last_objective_and_confirmed_departures",
-  "access_cost": [0, 1, 1, 1, 1],
-  "fusion": {"weights_pct": [57, 35, 8], "seconds": 476.10},
-  "old_free_i": {"early_credit": 2, "exit_min": 1, "win_min": 8.5, "loss_min": 4.5,
-                 "success": 0.9, "bonus": 4}
+  "old_free_i": {
+    "early_credit": 2,
+    "exit_min": 1,
+    "win_min": 8.5,
+    "loss_min": 4.5,
+    "success": 0.9,
+    "bonus": 4
+  }
 }
