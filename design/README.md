@@ -7,6 +7,7 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Overview](OVERVIEW.md) | Play through a Starpath and its return to the Atlas. |
 | [Engine contract](ENGINE_CONTRACT.md) | Check what has worked in game, which candidates qualify for testing and what still needs engine work. |
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
+| [Current pacing](DENSITY.md) · [reference check](../analysis/design/check_density_reference.py) | Plan 320 opponents in eight overlapping packs. Reproduce the 20-survivor gate and the close pair across adjacent packs. Treat 400 as stress only. |
 | [Ordinary objectives](OBJECTIVES.md) · [v4 data](data/objectives.json) | Compare six [overlapping pack routes](OBJECTIVES.md#six-test-routes), [matched builds](OBJECTIVES.md#matched-build-trials) and the [downstream interface](OBJECTIVES.md#handoff-across-iv). All routes are held. |
 | [Objective checker](../analysis/design/check_objectives.py) | Run `python -IB -X utf8 analysis/design/check_objectives.py --trace` offline. See [evidence import](OBJECTIVES.md#import-observations) and [maintainer tests](OBJECTIVES.md#maintainer-playtest). |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |

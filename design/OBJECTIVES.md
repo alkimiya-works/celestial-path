@@ -1,5 +1,7 @@
 # Three objectives in Hernand
 
+**Pacing update · 2026-12-13.** [Eight packs of 40](DENSITY.md) supersede the older counts below. The v4 roster remains a historical comparison during migration. Withhold any mixed-generation preview.
+
 White Crow recognises the soldiers at the gate. They have let the raiders through. In [this rift](OVERVIEW.md), both sides turn on you. Can you seal the Wound and leave every soldier alive?
 
 **Proposal for #13, 2026-12-13. All six routes are withheld.** Choose **Open Starpath** after checking the objective, site, tier, variant, role cues, possible elite effects, entry cost, deadline if any and available aid. Seal once after the last objective and confirmed departures. Ordinary runs request **zero bosses**. [Single-boss missions](https://github.com/alkimiya-works/celestial-path/issues/41) have their own entry and result.
