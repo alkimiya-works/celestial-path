@@ -1,0 +1,316 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="748" viewBox="0 0 1280 748" font-family="Segoe UI, DejaVu Sans, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Sunrise on the World Map and star chart</title>
+<desc id="desc">Location and progression diagrams show the same Tier II hold. Stonemire unlocks Sunrise. Landing evidence is missing so the player keeps the ticket. All states are illustrative.</desc>
+<rect width="1280" height="748" fill="#0a141e"/>
+<g fill="#efd29c" font-size="19" font-weight="600">
+<text x="22" y="36">WORLD MAP   /   CELESTIAL ATLAS</text>
+<text x="650" y="36">STAR CHART   /   PROGRESSION</text>
+</g>
+<g fill="#b1c2cc" font-size="15">
+<text x="22" y="62">Pywel layer   ·   Indicative anchor projection, schematic terrain</text>
+<text x="650" y="62">Same selection   ·   Both layers shown   ·   Illustrative state</text>
+</g>
+<svg x="20" y="80" width="610" height="392" viewBox="0 0 610 392" overflow="hidden">
+<defs>
+<radialGradient id="glowv0">
+<stop stop-color="#d99d4e" stop-opacity=".28"/>
+<stop offset="1" stop-color="#d99d4e" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="610" height="392" fill="#132728" rx="9"/>
+<defs>
+<pattern id="gridv0" width="36" height="36" patternUnits="userSpaceOnUse">
+<path d="M0 36V0H36" stroke="#7db3a5" stroke-opacity=".21" fill="none"/>
+</pattern>
+<path id="coastv0" d="M-95 -14Q-128 -50 -66 -61T-4 -67Q54 -107 62 -47T108 6Q110 45 38 46T-22 71Q-55 99 -60 42T-95 -14Z"/>
+</defs>
+<rect width="610" height="392" fill="url(#gridv0)"/>
+<g transform="translate(90 242) rotate(-22)" opacity=".17">
+<use xlink:href="#coastv0" transform="scale(1.00)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.89)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.78)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.67)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.56)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.45)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.34)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.23)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+</g>
+<g transform="translate(478 66) rotate(35)" opacity=".17">
+<use xlink:href="#coastv0" transform="scale(1.00)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.89)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.78)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.67)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.56)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.45)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.34)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.23)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+</g>
+<g transform="translate(453 314) rotate(9)" opacity=".17">
+<use xlink:href="#coastv0" transform="scale(0.80)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.69)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.58)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.47)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.36)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.25)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.14)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+</g>
+<g transform="translate(300 137) rotate(-28)" opacity=".17">
+<use xlink:href="#coastv0" transform="scale(0.84)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.73)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.62)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.51)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.40)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.29)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.18)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+</g>
+<g transform="translate(228 358) rotate(0)" opacity=".17">
+<use xlink:href="#coastv0" transform="scale(1.00)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.89)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.78)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.67)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.56)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.45)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.34)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+<use xlink:href="#coastv0" transform="scale(0.23)" stroke="#8ab498" stroke-width=".85" fill="#8baf8b" fill-opacity=".045"/>
+</g>
+<text x="24" y="32" text-anchor="start" font-size="15" fill="#c2d9cb" letter-spacing="3">PYWEL</text>
+<path d="M503 362v7h58v-7" fill="none" stroke="#c1cec1"/>
+<text x="532" y="356" text-anchor="middle" font-size="13" fill="#c1cec1" >1 km</text>
+<circle cx="163" cy="341" r="72" fill="url(#glowv0)"/>
+<g opacity="1">
+<path d="M498.8418365701204 67.42097582771089L187.81004729831332 320.78956821204815" fill="none" stroke="#edc77e" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(187.81004729831332 320.78956821204815) rotate(140.83350758473517)" fill="#edc77e"/>
+</g>
+<g opacity="1">
+<path d="M477.02874119988644 326.22217688471125L194.96462621552442 339.49578229574" fill="none" stroke="#83dcce" stroke-width="2" />
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(194.96462621552442 339.49578229574) rotate(177.30571571014391)" fill="#83dcce"/>
+</g>
+<g opacity="1">
+<path d="M146.75792876358497 320.6974109544812L106.99024152174158 270.98780190217695" fill="none" stroke="#edc77e" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(106.99024152174158 270.98780190217695) rotate(-128.6598082540901)" fill="#edc77e"/>
+</g>
+<g transform="translate(519 51)" aria-label="Stone Altar I">
+<title>Stone Altar · I</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#83dcce" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#83dcce" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#83dcce" font-family="Georgia,serif" font-weight="bold">I</text>
+<text x="-36" y="5" text-anchor="end" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#132728" stroke-width="5" font-weight="600">Stone Altar</text>
+</g>
+<g transform="translate(503 325)" aria-label="Stonemire I">
+<title>Stonemire · I</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#83dcce" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#83dcce" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#83dcce" font-family="Georgia,serif" font-weight="bold">I</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#83dcce"/>
+<path d="M-5 0L-1 4L5 -4" stroke="#142630" stroke-width="2" fill="none"/>
+</g>
+<text x="-36" y="6" text-anchor="end" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#132728" stroke-width="5" font-weight="600">Stonemire</text>
+</g>
+<g transform="translate(163 341)" aria-label="Sunrise II">
+<title>Sunrise · II</title>
+<circle r="31" fill="transparent"/>
+<circle r="27" fill="none" stroke="#edc77e" stroke-width="2"/>
+<path d="M-5 -35L0 -29L5 -35Z" fill="#edc77e"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#ffad82" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#ffad82" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#ffad82" font-family="Georgia,serif" font-weight="bold">II</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#ffad82"/>
+<path d="M-3 -4V4M3 -4V4" stroke="#142630" stroke-width="3"/>
+</g>
+<text x="35" y="6" text-anchor="start" font-size="15" fill="#edc77e" paint-order="stroke" stroke="#132728" stroke-width="5" font-weight="600">Sunrise</text>
+</g>
+<g transform="translate(87 246)" aria-label="Icemoor III">
+<title>Icemoor · III</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#839598" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#839598" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#839598" font-family="Georgia,serif" font-weight="bold">III</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#aab7ba"/>
+<rect x="-5" y="-1" width="10" height="7" rx="1" fill="#17262e"/>
+<path d="M-3 -1V-4A3 3 0 0 1 3 -4V-1" stroke="#17262e" stroke-width="2" fill="none"/>
+</g>
+<text x="3" y="-43" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#132728" stroke-width="5" font-weight="600">Icemoor</text>
+</g>
+<g transform="translate(493 133)" aria-label="Red Mountain IV">
+<title>Red Mountain · IV</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#839598" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#839598" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#839598" font-family="Georgia,serif" font-weight="bold">IV</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#aab7ba"/>
+<rect x="-5" y="-1" width="10" height="7" rx="1" fill="#17262e"/>
+<path d="M-3 -1V-4A3 3 0 0 1 3 -4V-1" stroke="#17262e" stroke-width="2" fill="none"/>
+</g>
+<text x="-36" y="5" text-anchor="end" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#132728" stroke-width="5" font-weight="600">Red Mountain</text>
+</g>
+<text x="19" y="379" text-anchor="start" font-size="12" fill="#a8bfba" letter-spacing="1">X–Z STUDY    /    CANDIDATE SITES</text>
+</svg>
+<svg x="650" y="80" width="610" height="392" viewBox="0 0 610 392" overflow="hidden">
+<defs>
+<radialGradient id="glowv2">
+<stop stop-color="#d99d4e" stop-opacity=".28"/>
+<stop offset="1" stop-color="#d99d4e" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="610" height="392" fill="#101c2b" rx="9"/>
+<defs>
+<pattern id="skyv2" width="139" height="71" patternUnits="userSpaceOnUse">
+<path d="M8 31h1M22 55h1M44 9h1M49 32h1M63 39h1M108 14h1M127 50h1M85 3h1" stroke="#b3c6e2" stroke-linecap="round" opacity=".52"/>
+<circle cx="93" cy="62" r="1.2" fill="#eff4ff" opacity=".64"/>
+</pattern>
+</defs>
+<rect width="610" height="392" fill="url(#skyv2)"/>
+<circle cx="318" cy="186" r="60" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="108" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="156" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="204" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="252" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="300" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="318" cy="186" r="348" stroke="#748594" opacity=".18" stroke-dasharray="3 5" fill="none"/>
+<circle cx="204" cy="102" r="72" fill="url(#glowv2)"/>
+<g opacity="1">
+<path d="M96 102L172 102" fill="none" stroke="#edc77e" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(172 102) rotate(0)" fill="#edc77e"/>
+</g>
+<g opacity="1">
+<path d="M86.45080822432107 245.8661750090399L183.7528514162202 126.7800922965663" fill="none" stroke="#83dcce" stroke-width="2" />
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(183.7528514162202 126.7800922965663) rotate(-50.748663417287766)" fill="#83dcce"/>
+</g>
+<g opacity="0.47">
+<path d="M86.45080822432107 122.13382499096012L183.7528514162202 241.2199077034337" fill="none" stroke="#a5b1bc" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(183.7528514162202 241.2199077034337) rotate(50.748663417287766)" fill="#a5b1bc"/>
+</g>
+<g opacity="0.47">
+<path d="M96 266L172 266" fill="none" stroke="#83dcce" stroke-width="1.5" />
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(172 266) rotate(0)" fill="#83dcce"/>
+</g>
+<g opacity="1">
+<path d="M225.21663650864303 117.02845086028881L297.88721660474704 168.50344509502915" fill="none" stroke="#edc77e" stroke-width="2" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(297.88721660474704 168.50344509502915) rotate(35.3112134396332)" fill="#edc77e"/>
+</g>
+<g opacity="0.47">
+<path d="M225.7164697382996 251.70332408895277L297.2720372451697 204.5959088135966" fill="none" stroke="#a5b1bc" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(297.2720372451697 204.5959088135966) rotate(-33.35824239704296)" fill="#a5b1bc"/>
+</g>
+<g opacity="0.47">
+<path d="M350 187L404 187" fill="none" stroke="#a5b1bc" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(404 187) rotate(0)" fill="#a5b1bc"/>
+</g>
+<g opacity="0.47">
+<path d="M462 187L517 187" fill="none" stroke="#a5b1bc" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M0 0L-10 -4L-8 0L-10 4Z" transform="translate(517 187) rotate(0)" fill="#a5b1bc"/>
+</g>
+<g transform="translate(70 102)" aria-label="Stone Altar I">
+<title>Stone Altar · I</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#83dcce" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#83dcce" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#83dcce" font-family="Georgia,serif" font-weight="bold">I</text>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Stone Altar</text>
+</g>
+<g transform="translate(70 266)" aria-label="Stonemire I">
+<title>Stonemire · I</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#83dcce" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#83dcce" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#83dcce" font-family="Georgia,serif" font-weight="bold">I</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#83dcce"/>
+<path d="M-5 0L-1 4L5 -4" stroke="#142630" stroke-width="2" fill="none"/>
+</g>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Stonemire</text>
+</g>
+<g transform="translate(204 102)" aria-label="Sunrise II">
+<title>Sunrise · II</title>
+<circle r="31" fill="transparent"/>
+<circle r="27" fill="none" stroke="#edc77e" stroke-width="2"/>
+<path d="M-5 -35L0 -29L5 -35Z" fill="#edc77e"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#ffad82" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#ffad82" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#ffad82" font-family="Georgia,serif" font-weight="bold">II</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#ffad82"/>
+<path d="M-3 -4V4M3 -4V4" stroke="#142630" stroke-width="3"/>
+</g>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#edc77e" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Sunrise</text>
+</g>
+<g transform="translate(204 266)" aria-label="Abyss 0089 II">
+<title>Abyss 0089 · II</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#83dcce" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#83dcce" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#83dcce" font-family="Georgia,serif" font-weight="bold">II</text>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Abyss 0089</text>
+</g>
+<g transform="translate(324 187)" aria-label="Icemoor III">
+<title>Icemoor · III</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#839598" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#839598" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#839598" font-family="Georgia,serif" font-weight="bold">III</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#aab7ba"/>
+<rect x="-5" y="-1" width="10" height="7" rx="1" fill="#17262e"/>
+<path d="M-3 -1V-4A3 3 0 0 1 3 -4V-1" stroke="#17262e" stroke-width="2" fill="none"/>
+</g>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Icemoor</text>
+</g>
+<g transform="translate(436 187)" aria-label="Red Mountain IV">
+<title>Red Mountain · IV</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#839598" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#839598" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#839598" font-family="Georgia,serif" font-weight="bold">IV</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#aab7ba"/>
+<rect x="-5" y="-1" width="10" height="7" rx="1" fill="#17262e"/>
+<path d="M-3 -1V-4A3 3 0 0 1 3 -4V-1" stroke="#17262e" stroke-width="2" fill="none"/>
+</g>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Red Mountain</text>
+</g>
+<g transform="translate(549 187)" aria-label="Abyss 0009 V">
+<title>Abyss 0009 · V</title>
+<circle r="31" fill="transparent"/>
+<path d="M0 -22L22 0L0 22L-22 0Z" fill="#101b23" stroke="#839598" stroke-width="2"/>
+<circle r="15" fill="#121e27" stroke="#839598" stroke-opacity=".55"/>
+<text x="0" y="5" text-anchor="middle" font-size="16" fill="#839598" font-family="Georgia,serif" font-weight="bold">V</text>
+<g transform="translate(18 -15)">
+<circle r="10" fill="#aab7ba"/>
+<rect x="-5" y="-1" width="10" height="7" rx="1" fill="#17262e"/>
+<path d="M-3 -1V-4A3 3 0 0 1 3 -4V-1" stroke="#17262e" stroke-width="2" fill="none"/>
+</g>
+<text x="0" y="46" text-anchor="middle" font-size="15" fill="#f4ead8" paint-order="stroke" stroke="#101c2b" stroke-width="5" font-weight="600">Abyss 0009</text>
+</g>
+<text x="305" y="361" text-anchor="middle" font-size="13" fill="#acbfce" >ONE PREDECESSOR SEAL OPENS EITHER BRANCH</text>
+</svg>
+<g font-size="16" fill="#c0d3d8">
+<path d="M28 503h46" stroke="#83dcce" stroke-width="3"/>
+<text x="86" y="509">Seal earned</text>
+<path d="M250 503h45" stroke="#edc77e" stroke-dasharray="5 5" stroke-width="2"/>
+<text x="308" y="509">Possible unlock</text>
+<text x="651" y="509">Lock  /  missing seal</text>
+<text x="919" y="509" fill="#ffad82">Pause  /  evidence missing</text>
+</g>
+<rect x="20" y="533" width="1240" height="195" rx="8" fill="#152431" stroke="#374653"/>
+<g fill="#f1d497" font-size="16">
+<text x="44" y="564">STARPATH PREVIEW    /    SUNRISE</text>
+<text x="871" y="564" fill="#ffb58b">ON HOLD    /    KEEP TICKET</text>
+</g>
+<path d="M843 550v158" stroke="#405568"/>
+<g fill="#f3eee3">
+<text x="44" y="605" font-family="Georgia, serif" font-size="30">II   ·   Borrowed Colors</text>
+<text x="44" y="638" font-size="19">Twisted Alliance   /   Break the pact by defeating either side.</text>
+<text x="44" y="673" font-size="17" fill="#b1c7cf">Stonemire sealed   →   Sunrise unlocked   →   Icemoor on seal</text>
+<text x="44" y="702" font-size="16" fill="#b1c7cf">Standard risk   ·   Electrical Component candidate   ·   Delivery under review</text>
+<text x="871" y="600" font-size="18">Player landing unverified</text>
+<text x="871" y="632" font-size="17" fill="#b1c7cf">Tier II stock   1 → 1    ·    Invested   0</text>
+<rect x="871" y="660" width="355" height="46" rx="5" fill="#243340" stroke="#53616a"/>
+<text x="1049" y="689" text-anchor="middle" font-size="16" fill="#bac6cb">Open Starpath unavailable</text>
+</g>
+</svg>
