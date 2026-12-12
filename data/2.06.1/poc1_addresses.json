@@ -619,6 +619,7 @@
       "meaning": "soft (.sxdata): return address 0xBD11F97 marks auto save"
     }
   ],
+  "pointer_gates": [],
   "offsets": [
     {
       "name": "Actor.Key",
@@ -831,6 +832,98 @@
     {
       "name": "PacketRaw.PayloadLen",
       "value": "0x3"
+    }
+  ],
+  "call_checks": [
+    {
+      "name": "FrameLoop.CallSite",
+      "call": "0x73a17c",
+      "target": "0xc6aad0"
+    },
+    {
+      "name": "Reload.QueueRequestCall",
+      "call": "0x787958",
+      "target": "0x8bce30"
+    },
+    {
+      "name": "Reload.BuildCall",
+      "call": "0x7879cb",
+      "target": "0xdc5560"
+    },
+    {
+      "name": "ReturnInst.Comp20Call",
+      "call": "0xe8020d",
+      "target": "0x7562a0"
+    },
+    {
+      "name": "LoadSlot.QueueRequestCall",
+      "call": "0x98ec6d0",
+      "target": "0x8bce30"
+    },
+    {
+      "name": "ManualSave.CheckSaveRules",
+      "call": "0xea45de6",
+      "target": "0x1ab60c0"
+    },
+    {
+      "name": "AutoSave.CheckSaveRules",
+      "call": "0xbd11f92",
+      "target": "0x1ab60c0"
+    },
+    {
+      "name": "ReloadWorker.MoveFieldCall",
+      "call": "0x2c89b55",
+      "target": "0x3019440"
+    },
+    {
+      "name": "MoveFieldConsume.Branch0C",
+      "call": "0x301f95f",
+      "target": "0x301fb70"
+    },
+    {
+      "name": "SyncVisible.SendAppear1",
+      "call": "0x2f3bcd1",
+      "target": "0x2f43ac0"
+    },
+    {
+      "name": "SyncVisible.SendAppear2",
+      "call": "0x2f3bebe",
+      "target": "0x2f43ac0"
+    },
+    {
+      "name": "SendAppear.BuildPackets",
+      "call": "0x2f43c6f",
+      "target": "0x2f4e620"
+    },
+    {
+      "name": "SendAppear.SendBatch",
+      "call": "0x2f43c83",
+      "target": "0x2f4ddd0"
+    },
+    {
+      "name": "RebuildHead.NullOwnerCall",
+      "call": "0x867775",
+      "target": "0x5764a0"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScale1",
+      "call": "0xc69b00",
+      "target": "0x3a7a3d0"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScale2",
+      "call": "0xc69b96",
+      "target": "0x3a7a3d0"
+    },
+    {
+      "name": "UiPhase.RequestMenuClose1",
+      "call": "0x6f901b",
+      "target": "0x769ab0"
+    },
+    {
+      "name": "UiPhase.RequestMenuClose2",
+      "call": "0x8b7cd1",
+      "target": "0x769ab0"
     }
   ],
   "gates_failed": []
