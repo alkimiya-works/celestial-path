@@ -56,7 +56,7 @@ Only R ≤ 13 or R + S ≥ 25 earns the single −8/+5/+3 percentage point adjus
 
 Use the [single Atlas star chart](https://github.com/alkimiya-works/celestial-path/blob/37ddca2803f0629e4510b01b3c33ac0b00f7f63b/design/ATLAS_MAP.md). Previewing or returning spends nothing. Show effect cues and counters before damage. A mark belongs to its group through overlap. Rush and Chorus remain unsupported. No extra reward for fighting them.
 
-The [#44 goal](https://github.com/alkimiya-works/celestial-path/issues/44) is a native **Constellation** page as the fourth Skills subtab after Kliff, Damiane and Oongka. Check it with overlay rendering off. Keep the original graphs and points intact. No third-party technique or extra skill graph. **Contingency only** if native support fails, separately review an Atlas overlay page reading the same external balance and offering the same preview, confirmation and cancellation. It is inactive and cannot satisfy the native milestone.
+The [#44 goal](https://github.com/alkimiya-works/celestial-path/issues/44) is a native **Constellation** page as the fourth Skills subtab after Kliff, Damiane and Oongka. Check it with overlay rendering off. Keep the original graphs and points intact. No third-party technique or extra skill graph. Keep the [working Atlas overlay](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7655797062) available until the native flows pass independently. The proposed Constellation page in the overlay reads the same external balance and offers the same preview, confirmation and cancellation. Switching views must preserve the offer and cannot spend or pay twice.
 
 ## Combat earnings and the sealing bonus
 
