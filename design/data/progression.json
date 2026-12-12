@@ -1,16 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "offline_hypotheses_only",
   "live_allowlist": [],
-  "pins": {
-    "28": "318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717",
-    "31": "fe5400e6f5b850e651f14173b49183e8c4d4cafc",
-    "32": "1b2441585526a710aa921ad63423b5b33da2d953",
-    "34": "87b6b29b44c58b1489ccd02972ca8cac3164c42b",
-    "45": "d17b40a07d68e47f2b485899f2592dd333e4f6b5",
-    "old_grant": "12d675586ef77a3411da4d810b4f6faf2ed0f300",
-    "old_loop": "dc51ee0a8d7317dc93e3747cbfe450f90ace21ef"
-  },
+  "targets": {"active_s": 300, "engaged": [100, 300]},
+  "measured_active_s": null,
+  "measured_engaged": null,
   "skills_tabs": ["Kliff", "Damiane", "Oongka", "Constellation"],
   "points_after_seals": [1, 2, 3, 5, 7, 10],
   "paths": {
@@ -41,18 +35,13 @@
     "guard_saving": 0.08, "window_s": 3, "reply_bonus": 0.40, "outside_loss": 0.15,
     "counter_saving_s": 0.10
   },
-  "routes": {
-    "Purge": ["purge", "normal", 238, 0],
-    "Hunt": ["hunt", "normal", 238, 62],
-    "Twisted Alliance": ["twisted_chronicle", "normal", 238, 62],
-    "Crossroads": ["purge", "crossroads", 260, 0],
-    "Dispatch": ["hunt", "dispatch", 262, 38],
-    "Broken Ranks": ["twisted_chronicle", "broken_ranks", 260, 40]
-  },
   "economy": {
+    "credit_thresholds_pct": [[25, 75], [50, 75]],
+    "enhanced_fee_bonus": [[4, 12], [4, 15], [2, 12]],
+    "guarantee_trial": {"promotion": 0.40, "eligible_success": 4},
     "combat_credit": 2, "seal_by_tier": [4, 5, 6],
-    "option_cost": 4, "investment": 4, "enhanced_bonus": 12,
-    "setup_min": 0.5, "loss_min": 4, "seal_min": 8, "enhanced_min": 9,
+    "option_cost": 4, "failure_credit": 1,
+    "setup_min": 0.5, "loss_min": 4, "abandon_min": 4, "seal_min": 8, "enhanced_min": 9,
     "success": 0.95, "enhanced_success": 0.85, "lower_success": 0.90,
     "promotion": [0.20, 0.40], "aid": 1
   },

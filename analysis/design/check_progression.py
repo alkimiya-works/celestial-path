@@ -1,26 +1,39 @@
-"""Offline design examples for Starpath progression. No game, network or profile access."""
+"""Starpath design trials. Standard library, checkout data and optional local observations only."""
 import argparse
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import dataclass, field
 from itertools import chain, combinations, permutations, product
 import json
-from math import ceil, isclose
+from math import ceil, isclose, isfinite
 from pathlib import Path
-import subprocess
-
-ROOT = Path(__file__).resolve().parents[2]
-DESIGN = ROOT / "design"
-DATA = json.loads((DESIGN / "data/progression.json").read_text(encoding="utf-8"))
-C = DATA["combat"]
-E = DATA["economy"]
-J = DATA["journey"]
-TABLES = []
+from tempfile import TemporaryDirectory
 
 
 def check(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def load(path):
+    def unique(pairs):
+        result = dict(pairs)
+        check(len(result) == len(pairs), f"duplicate key in {path}")
+        return result
+
+    def invalid(value):
+        raise ValueError(f"invalid number {value} in {path}")
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+
+
+HERE = Path(__file__).resolve().parent
+DESIGN = HERE.parents[1] / "design"
+DATA = load(DESIGN / "data/progression.json")
+C = DATA["combat"]
+E = DATA["economy"]
+J = DATA["journey"]
+TABLES = []
 
 
 def table(header, rows):
@@ -95,7 +108,7 @@ def volley(build, targets, hits, *, guarded=False, evade=False, base=None, only=
 
 
 def hunt():
-    """Fight 5, pack 1 of Hunt. Compare two inputs per build up to the same leader's fall."""
+    """Synthetic Hunt group. Compare two inputs per build up to the same leader's fall."""
     rows = []
     for name, build in DATA["builds"].items():
         row = [name]
@@ -111,7 +124,7 @@ def hunt():
         rows.append(row)
     table(["Build", "Leader only", "After guard", "All four", "After guard on four"], rows)
 
-    # Confirmed sources for the same pack. A fall need not have made contact.
+    # Confirmed sources for the same group. A fall need not have made contact.
     def resolve(events):
         dead = dict(events)
         kills = sum(source == "player" for source in dead.values())
@@ -198,18 +211,84 @@ def useful_choices():
     check((first, elapsed, points(10), stock) == (8.5, 85.0, 6, 56), "option and free respec")
 
 
-def pace():
-    rows = []
-    for name, (_, _, need, optional) in DATA["routes"].items():
-        faced = need - 2
-        combined = faced * 1.95 * 0.60
-        stress = combined * 0.95
-        check(100 <= faced <= need + optional <= 300 and stress < 300, name)
-        rows.append([name, need, optional, faced, f"{combined:.2f}", f"{stress:.2f}",
-                     f"{stress / (1 + C['cadence']):.2f}", ceil((300 - stress) / 6 * 100) / 100])
-    table(["Schedule", "Need", "May leave", "Faced", "Stress s", "Growth s",
-           "With cadence s", "Gap per mark s"], rows)
-    check(ceil(300 / (1.95 * 0.60 * 0.95)) + 2 == 272, "count trade-off")
+def density():
+    """Defaults of the density harness. Eligibility alone cannot predict encounter time."""
+    def gate(earlier, wave, room, gap_ms, fps):
+        alive = sum(earlier)
+        if room < 2 * wave + 16:
+            return "cut"
+        if gap_ms < 2000:
+            return "gap"
+        if alive > 2:
+            return "alive"
+        return "fps" if alive and 0 < fps < 15 else "go"
+
+    for volume, sizes in [(238, [24] * 9 + [22]), (300, [24] * 12 + [12])]:
+        packs = [(i % 6, min(24, volume - 24 * i)) for i in range(ceil(volume / 24))]
+        check([n for _, n in packs] == sizes and packs[6] == packs[0], "rotation")
+        check(max(n + 2 for _, n in packs) == 26, "peak primary bound")
+        for _, n in packs:
+            room = 2 * n + 16
+            for earlier, capacity, gap, fps, want in [
+                    ([2, 1], room - 1, 0, 1, "cut"), ([1, 1], room, 1999, 15, "gap"),
+                    ([1, 2], room, 2000, 15, "alive"), ([1, 1], room, 2000, 1, "fps"),
+                    ([1, 1], room, 2000, 0, "go"), ([2], room, 2000, 15, "go"),
+                    ([0], room, 2000, 14, "go")]:
+                check(gate(earlier, n, capacity, gap, fps) == want, want)
+    check(DATA["targets"] == {"active_s": 300, "engaged": [100, 300]} and
+          DATA["measured_active_s"] is DATA["measured_engaged"] is None, "unmeasured")
+
+
+def measure(sample):
+    """Footage-coded non-overlapping active intervals and distinct primary identities."""
+    check(type(sample["schema_version"]) is int and sample["schema_version"] == 1
+          and sample["source"] == "footage" and isinstance(sample["runs"], list), "footage only")
+    runs = set()
+    totals = defaultdict(Counter)
+    for row in sample["runs"]:
+        run = row["run"]
+        check(isinstance(run, str) and run and run not in runs, "duplicate or invalid run")
+        runs.add(run)
+        result, arm = row["result"], row["arm"]
+        check(result in ("seal", "fail", "abandon") and isinstance(arm, str) and arm, run)
+        elapsed = row["elapsed_s"]
+        check(type(elapsed) in (int, float) and isfinite(elapsed) and elapsed > 0, "elapsed")
+        active = end = 0
+        check(isinstance(row["active_intervals_s"], list), "interval list")
+        for start, stop in row["active_intervals_s"]:
+            check(all(type(v) in (int, float) for v in (start, stop))
+                  and end <= start < stop <= elapsed, "overlap or bad time")
+            active += stop - start
+            end = stop
+        ids = row["engaged_primary_ids"]
+        check(isinstance(ids, list) and all(isinstance(i, str) and i for i in ids), "footage IDs")
+        earned, bonus, fee, loot = (row[k] for k in ("earned", "seal_bonus", "fee", "pickups"))
+        check(all(type(v) is int and v >= 0 for v in (earned, bonus, fee, loot))
+              and (result == "seal" or bonus == 0), "receipt")
+        totals[arm, result].update(runs=1, seconds=elapsed, active=active, engaged=len(set(ids)),
+                                   net=earned + bonus - fee, pickups=loot)
+    check(runs, "empty footage sample")
+    return totals
+
+
+def observation_tests():
+    row = dict(run="synthetic", arm="test", result="fail", elapsed_s=60, earned=1, seal_bonus=0,
+               fee=0, pickups=2, engaged_primary_ids=["a", "a", "b"], active_intervals_s=[[0, 5], [6, 9]])
+    example = dict(schema_version=1, source="footage", runs=[row])
+    stats = measure(example)["test", "fail"]
+    check((stats["engaged"], stats["active"], stats["net"], stats["pickups"]) == (2, 8, 1, 2),
+          "import arithmetic")
+    for bad in [dict(source="hud"), dict(runs=[row, row]), dict(runs=[row | dict(seal_bonus=1)]),
+                dict(runs=[row | dict(active_intervals_s=[[0, 5], [4, 6]])])]:
+        rejects(measure, example | bad)
+
+
+def rejects(test, value):
+    try:
+        test(value)
+    except ValueError:
+        return
+    raise ValueError(f"accepted invalid {test.__name__} input")
 
 
 @dataclass
@@ -225,9 +304,12 @@ class Run:
     state: str = "preview"
     aid: int = E["aid"]
     paid: int = 0
-    awards: dict = field(default_factory=lambda: {"group": E["combat_credit"]})
-    credits: dict = field(default_factory=dict)
+    # Frozen equal-weight objective predicates. A token is (pack, group) within this run.
+    units: tuple = tuple(product(range(2), range(4)))
+    thresholds: tuple = (50, 75)
+    resolved: set = field(default_factory=set)
     pending: set = field(default_factory=set)
+    credits: set = field(default_factory=set)
     revived: set = field(default_factory=set)
     bonus: int = 0
     requests: int = 0
@@ -235,28 +317,32 @@ class Run:
 
     @property
     def balance(self):
-        return self.funds - self.paid + sum(self.credits.values()) + self.bonus
+        return self.funds - self.paid + len(self.credits) + self.bonus
 
     def admit(self, preview, current, eligible=True):
         charge = int(self.tier > 1)
         if (self.state != "preview" or not eligible or preview != current or
-                self.funds < self.cost or self.stock < charge):
+                self.funds < self.cost or self.stock < charge or
+                not self.units or len(set(self.units)) != len(self.units) or
+                list(self.thresholds) not in E["credit_thresholds_pct"]):
             return False
         self.stock -= charge
         self.paid = self.cost
         self.state = "active"
         return True
 
-    def earn(self, key, source, confirmed):
-        if self.key != key or source not in self.awards or source in self.credits:
+    def evidence(self, key, token, proof):
+        if self.key != key or token not in self.units or token in self.resolved:
             return
-        if self.state != "active" and source not in self.pending:
+        if self.state != "active" and token not in self.pending:
             return
-        if confirmed:
-            self.pending.discard(source)
-            self.credits[source] = self.awards[source]
-        else:
-            self.pending.add(source)
+        if proof == "pending":
+            self.pending.add(token)
+        elif proof == "confirmed":
+            self.pending.discard(token)
+            self.resolved.add(token)
+            self.credits.update(pct for pct in self.thresholds
+                                if 100 * len(self.resolved) >= pct * len(self.units))
 
     def fall(self, identity, safe=True):
         if self.state != "active" or identity in self.revived:
@@ -269,8 +355,10 @@ class Run:
             self.aid -= 1
             self.revived.add(identity)
 
-    def finish(self, result, resolved=True):
-        if self.state != "active" or (result == "seal" and not resolved):
+    def finish(self, result, departed=False):
+        if self.state != "active":
+            return
+        if result == "seal" and (len(self.resolved) != len(self.units) or not departed):
             return
         self.state = result
         if result == "seal":
@@ -278,60 +366,106 @@ class Run:
             self.requests += 1
             self.receipt = "pending"
 
+    def simultaneous(self, events, policy, departed, safe=True):
+        """Arbitrate one complete update before dispatch, independent of callback order."""
+        check(policy in ("aid_first", "seal_first"), policy)
+        if self.state != "active":
+            return
+        if departed is None:
+            self.state = "technical_hold"
+            return
+        for kind, token in events:
+            if kind == "proof":
+                self.evidence(self.key, token, "confirmed")
+        fall = next((token for kind, token in events if kind == "fall"), None)
+        if fall is not None and self.aid and policy == "seal_first":
+            self.finish("seal", departed)
+        if fall is not None:
+            self.fall(fall, safe)
+        self.finish("seal", departed)
+
     def reconcile(self, key, result):
         if key == self.key and self.receipt == "pending" and result in {"exact", "refused"}:
             self.receipt = result
 
 
 def replay():
-    plan = ("revision", "cost", "build", "layout", "seed", "offer", "aid", "gear")
-    split = Run(awards={"opening": 1, "pressure": 1})
-    check(split.admit(plan, plan), "split credit arm")
-    split.earn(split.key, "opening", True)
-    split.earn(split.key, "pressure", False)
-    split.fall("a")
-    split.earn(split.key, "opening", True)
-    check(split.balance == 7 and split.pending == {"pressure"}, "one of two confirmed")
-    split.earn(split.key, "pressure", True)
-    check(split.balance == 8 and not split.pending, "two different sources")
+    plan = ("revision", "cost", "build", "layout", "seed", "offer", "aid", "gear", "units", "arm")
     run = Run()
     for k in range(len(plan)):
         changed = plan[:k] + ("stale",) + plan[k + 1:]
         check(not run.admit(plan, changed) and run == Run(), plan[k])
-    for blocked in [Run(stock=0), Run(funds=3)]:
-        check(not blocked.admit(plan, plan) and blocked.paid == 0, "overdraw")
+    for blocked in [Run(stock=0), Run(funds=3), Run(units=()), Run(units=(1, 1)), Run(thresholds=(0, 0))]:
+        check(not blocked.admit(plan, plan) and blocked.paid == 0, "invalid opening")
     check(not run.admit(plan, plan, False) and run == Run(), "held")
     check(run.admit(plan, plan) and not run.admit(plan, plan), "one opening")
     check((run.balance, run.stock, run.paid) == (6, 0, 4), "cost")
-    for source in ("withdrawal", "missing", "cleanup"):
-        run.earn(run.key, source, True)
-    run.earn(("ordinary", "old", 1), "group", True)
-    run.earn(run.key, "group", False)
-    check(run.pending == {"group"} and run.balance == 6, "pending")
-    late = deepcopy(run)
-    late.finish("abandon")
-    late.earn(late.key, "group", True)
-    check(late.balance == 8 and not late.requests, "delayed evidence")
-    run.earn(run.key, "group", True)
-    run.finish("seal", resolved=False)
-    check(run.balance == 8 and not run.pending and run.state == "active", "unresolved departure")
-    blocked = deepcopy(run)
-    blocked.fall("a", safe=False)
-    check(blocked.state == "technical_hold" and blocked.aid == 1 and blocked.balance == 8, "unsafe")
-    # Two policy candidates for the same update. Neither is selected.
-    for order in permutations(["fall", "seal"]):
-        trial = deepcopy(run)
-        for event in order:
-            if event == "fall":
-                trial.fall("a")
-            else:
-                trial.finish(event)
-        check(trial.aid == int(order[0] == "seal") and trial.requests == 1
-              and trial.balance == 14, "same update")
+    for arm in E["credit_thresholds_pct"]:
+        for size in (1, 7, 8):
+            for count in range(size + 1):
+                trial = Run(tier=1, cost=0, stock=0, units=run.units[:size], thresholds=tuple(arm))
+                check(trial.admit(plan, plan), "free I")
+                # Complete later groups while an earlier pack still has an unresolved group.
+                order = trial.units[1::2] + trial.units[::2]
+                for token in order[:count]:
+                    trial.evidence(trial.key, token, "confirmed")
+                trial.finish("abandon")
+                snapshot = deepcopy(trial)
+                for token in order:
+                    trial.evidence(trial.key, token, "confirmed")
+                expected = sum(count >= ceil(pct * size / 100) for pct in arm)
+                check(trial == snapshot and trial.balance == 10 + expected and not trial.requests,
+                      "boundary, rounding and replay")
+    for proof in ("withdrawal", "missing", "cleanup", "companion", "body"):
+        run.evidence(run.key, run.units[0], proof)
+    run.evidence(("ordinary", "old", 1), run.units[0], "confirmed")
+    run.evidence(run.key, (9, 9), "confirmed")
+    check(not run.resolved, "foreign evidence")
+    for token in run.units[:5]:
+        run.evidence(run.key, token, "confirmed")
+    pending = run.units[5]
+    run.evidence(run.key, pending, "pending")
+    check(run.balance == 7 and run.pending == {pending}, "one confirmed")
+    for stop in ("fail", "abandon"):
+        late = deepcopy(run)
+        late.finish(stop)
+        late.evidence(late.key, pending, "confirmed")
+        late.evidence(late.key, pending, "confirmed")
+        late.evidence(late.key, run.units[-1], "confirmed")
+        check(late.balance == 8 and len(late.resolved) == 6 and not late.requests, "delayed proof")
+    for token in run.units[5:-1]:
+        run.evidence(run.key, token, "confirmed")
+    check(run.balance == 8 and not run.pending, "two credits")
+
+    for policy, departed, complete in product(("aid_first", "seal_first"), [False, True], [False, True]):
+        final = run.units[-1] if complete else run.units[0]
+        for order in permutations([("proof", final), ("fall", "a")]):
+            trial = deepcopy(run)
+            trial.simultaneous(order, policy, departed)
+            snapshot = deepcopy(trial)
+            trial.simultaneous(order, policy, departed)
+            win = complete and departed
+            check(trial == snapshot and trial.aid == int(win and policy == "seal_first")
+                  and trial.requests == int(win) and trial.state == ("seal" if win else "active")
+                  and trial.balance == (14 if win else 8), "same update")
+            for earlier in ("fail", "abandon", "technical_hold"):
+                stopped = deepcopy(run)
+                stopped.finish(earlier)
+                stopped.simultaneous(order, policy, departed)
+                check(stopped.state == earlier and stopped.aid == 1 and not stopped.requests, "stop")
+            unknown = deepcopy(run)
+            unknown.simultaneous(order, policy, None)
+            check(unknown.state == "technical_hold" and unknown.aid == 1 and unknown.balance == 8
+                  and not unknown.requests, "unknown departure evidence")
+            if not win:
+                held = deepcopy(run)
+                held.simultaneous(order, policy, departed, safe=False)
+                check(held.state == "technical_hold" and held.aid == 1 and held.balance == 8, "unsafe")
+
     before = deepcopy(run)
     run.fall("a")
     run.fall("a")
-    run.earn(run.key, "group", True)
+    run.evidence(run.key, pending, "confirmed")
     before.aid -= 1
     before.revived.add("a")
     check(before == run and run.balance == 8, "same run")
@@ -340,11 +474,12 @@ def replay():
         if result == "fail":
             trial.fall("b")
         else:
-            trial.finish(result)
+            trial.evidence(trial.key, trial.units[-1], "confirmed")
+            trial.finish(result, departed=True)
         restored = deepcopy(trial)
-        restored.finish("seal")
+        restored.finish("seal", departed=True)
         restored.fall("c")
-        restored.earn(restored.key, "group", True)
+        restored.evidence(restored.key, pending, "confirmed")
         win = result == "seal"
         check(restored == trial and trial.state == result and trial.stock == 0 and
               trial.balance == (14 if win else 8) and trial.requests == int(win), result)
@@ -392,8 +527,10 @@ def journey(index):
     for n, (a, b, result, promote, invested, extra) in enumerate(J["starts"], 1):
         site = (a, b)[index]
         tier, family = J["sites"][site]
-        cost = E["investment"] if invested in ("both", option) else 0
-        bonus = E["enhanced_bonus"] if cost else E["seal_by_tier"][tier - 1]
+        cost, enhanced = E["enhanced_fee_bonus"][0]
+        if invested not in ("both", option):
+            cost = 0
+        bonus = enhanced if cost else E["seal_by_tier"][tier - 1]
         run = Run(funds=funds, stock=tickets.get(tier, 0), tier=tier, cost=cost,
                   seal_value=bonus, key=("ordinary", option, n), build=option)
         plan = (site, family, option, points(seals), cost)
@@ -402,15 +539,17 @@ def journey(index):
             tickets[tier] = run.stock
         check(run.balance == funds - cost >= 0, "debit")
         pickups += J["pickup_units_per_start"]
-        run.earn(run.key, "group", True)
-        earned = sum(run.credits.values())
+        confirmed = run.units if result == "seal" else run.units[:len(run.units) // 2]
+        for token in confirmed:
+            run.evidence(run.key, token, "confirmed")
+        earned = len(run.credits)
         if extra:
             run.fall("a")
             check(run.balance == funds - cost + earned and run.build == option, "revival")
         if result == "fail":
             run.fall("b")
         else:
-            run.finish(result)
+            run.finish(result, departed=True)
         check(run.state == result and result in ("seal", "fail", "abandon"), n)
         award = "-"
         if result == "seal":
@@ -425,9 +564,9 @@ def journey(index):
         check(not promote or (tier < 3 and result == "seal"), "promotion")
         check(run.balance == funds - cost + earned + (bonus if result == "seal" else 0)
               and run.requests == int(result == "seal"), n)
-        active = {"seal": E["enhanced_min"] if cost else E["seal_min"],
-                  "fail": E["loss_min"], "abandon": 0.5}[result]
-        minutes += E["setup_min"] + active + extra
+        duration = {"seal": E["enhanced_min"] if cost else E["seal_min"],
+                  "fail": E["loss_min"], "abandon": E["abandon_min"]}[result]
+        minutes += E["setup_min"] + duration + extra
         funds = run.balance
         rows.append([n, site, result + ("*" if extra else ""), cost, earned, run.bonus,
                      funds, f"{tickets[2]}/{tickets[3]}", pickups, award, points(seals), minutes])
@@ -442,186 +581,302 @@ def journey(index):
            "Loot", "Stack", "Points", "Min"], rows)
 
 
-def recovery(promotion, start):
-    """Last III lost. Propagate transient mass in half-minute ticks as in the Atlas comparison."""
+def promotion_steps(tier, misses, chance, fourth):
+    """One eligible lower start. A failed II spends its last ticket, both counters survive."""
     p = E["lower_success"]
-    loss = E["setup_min"] + E["loss_min"]
     win = E["setup_min"] + E["seal_min"]
-    check(0 < promotion <= 1 and 0 < p <= 1, "recovery needs an eligible path")
-    check(all(2 * t == int(2 * t) for t in (loss, win)), "half-minute steps")
-    pending = {(start, 0): 1.0}
+    loss = E["setup_min"] + E["loss_min"]
+    yield 1 - p, 1, misses, loss, E["failure_credit"]
+    index = tier - 1
+    payout = E["combat_credit"] + E["seal_by_tier"][index]
+    up = 1 if fourth and misses[index] == 3 else chance
+    for promoted, prob in ((True, up), (False, 1 - up)):
+        if prob:
+            after = list(misses)
+            after[index] = 0 if promoted or not fourth else misses[index] + 1
+            yield p * prob, tier + int(promoted), tuple(after), win, payout
+
+
+def recovery(chance, start, fourth=False):
+    """One replacement cycle. Track elapsed half-minutes, source-tier counters and probability."""
+    pending = {(start, (0, 0), 0): 1.0}
     finished = defaultdict(float)
-    minutes = currency = miss = 0
-    attempt = 0
-    while sum(pending.values()) > 1e-13:
+    minutes = income = 0
+    for attempt in range(1, 2001):
         following = defaultdict(float)
-        attempt += 1
-        for (tier, tick), mass in pending.items():
-            minutes += mass * ((1 - p) * loss + p * win)
-            currency += mass * (E["combat_credit"] + p * E["seal_by_tier"][tier - 1])
-            following[1, tick + int(2 * loss)] += mass * (1 - p)
-            end = tick + int(2 * win)
-            following[tier, end] += mass * p * (1 - promotion)
-            if tier == 1:
-                following[2, end] += mass * p * promotion
-            else:
-                finished[end] += mass * p * promotion
+        for (tier, misses, tick), mass in pending.items():
+            for p, dest, after, cost, gain in promotion_steps(tier, misses, chance, fourth):
+                check(2 * cost == int(2 * cost), "half-minute steps")
+                prob = mass * p
+                end = tick + int(2 * cost)
+                minutes += prob * cost
+                income += prob * gain
+                if dest == 3:
+                    finished[end] += prob
+                else:
+                    following[dest, after, end] += prob
         pending = following
+        residual = sum(pending.values())
         if attempt == 10:
-            miss = sum(pending.values())
-    check(isclose(sum(finished.values()), 1) and
-          isclose(sum(t / 2 * m for t, m in finished.items()), minutes), "recovery")
+            miss = residual
+        if attempt >= 10 and residual < 1e-13:
+            break
+    check(residual < 1e-13 and isclose(sum(finished.values()), 1)
+          and isclose(sum(t / 2 * m for t, m in finished.items()), minutes), "recovery")
     cdf = 0
     for tick, mass in sorted(finished.items()):
         cdf += mass
         if cdf >= 0.9:
-            return minutes, currency, tick / 2, miss
+            return minutes, income, tick / 2, miss
     raise ValueError("no replacement")
 
 
+def cycle(delay, income, fee=0, bonus=6, q=None, win=None):
+    enhanced = fee > 0
+    if q is None:
+        q = E["enhanced_success" if enhanced else "success"]
+    if win is None:
+        win = E["enhanced_min" if enhanced else "seal_min"]
+    minutes = E["setup_min"] + q * win + (1 - q) * (E["loss_min"] + delay)
+    net = q * (E["combat_credit"] + bonus) + (1 - q) * (E["failure_credit"] + income) - fee
+    return net / minutes, minutes, net
+
+
 def economics():
-    rows = []
-    for promotion in E["promotion"]:
+    check(E["enhanced_fee_bonus"] == [[4, 12], [4, 15], [2, 12]] and
+          E["guarantee_trial"] == {"promotion": 0.4, "eligible_success": 4}, "economy arms")
+    check(E["promotion"] == [0.2, 0.4] and E["failure_credit"] == 1 and
+          E["combat_credit"] == 2 and E["seal_by_tier"] == [4, 5, 6], "payout controls")
+    check(isclose(cycle(0, 0, 4, 15, 2 / 3)[0], cycle(0, 0, 2, 12, 2 / 3)[0]),
+          "fee versus upside crossover")
+    # A loss, a non-promoting I win and a promoting I win all preserve the three II misses.
+    for source in (1, 2):
+        loss, win = promotion_steps(source, (3, 3), 0.4, True)
+        check(loss[1:3] == (1, (3, 3)) and win[1] == source + 1 and
+              win[2] == ((0, 3) if source == 1 else (3, 0)), "fourth success")
+    check(list(promotion_steps(1, (1, 3), 0.4, True))[-1][2] == (2, 3), "separate misses")
+
+    rows, quits = [], []
+    arms = [(p, False) for p in E["promotion"]] + [(E["guarantee_trial"]["promotion"], True)]
+    for chance, fourth in arms:
         for start in (1, 2):
-            delay, income, tail, miss = recovery(promotion, start)
-            rates, times = [], []
-            for enhanced in (False, True):
-                q = E["enhanced_success" if enhanced else "success"]
-                duration = E["enhanced_min" if enhanced else "seal_min"]
-                bonus = E["enhanced_bonus"] if enhanced else E["seal_by_tier"][2]
-                fee = E["investment"] if enhanced else 0
-                cost = E["setup_min"] + q * duration + (1 - q) * (E["loss_min"] + delay)
-                net = E["combat_credit"] - fee + q * bonus + (1 - q) * income
-                rates.append(net / cost)
-                times.append(cost / q)
-            quit_rate = (E["combat_credit"] + income) / (0.5 + E["setup_min"] + delay)
-            threshold = E["enhanced_bonus"] + (rates[0] - rates[1]) * cost / E["enhanced_success"]
-            rows.append([f"{promotion:.0%}", "I" * start, f"{delay:.2f}", tail, f"{miss:.2%}",
-                         f"{income:.2f}", *[f"{x:.3f}" for x in (*rates, quit_rate)],
-                         f"{threshold:.2f}"])
-            check(rates[1] < rates[0] and threshold > bonus, "bad investment")
-            if start == 2:
-                # On a promotion the successful II replacement persists for the next failure.
-                check(times[1] > times[0], "slower success")
-                print(f"{promotion:.0%} first/tenth III success from II reserve (minutes)",
-                      [(round(t, 2), round(10 * t, 2)) for t in times])
-    table(["Promote", "From", "Mean min", "P90", "Miss 10", "Earned", "Basic", "Enhanced",
-           "Quit", "Tie bonus"], rows)
-    check([r[2:4] for r in rows] == [["115.00", 230.5], ["70.00", 171.0],
-                                      ["51.25", 94.0], ["28.75", 64.0]], "Atlas baseline")
-    q = E["lower_success"]
-    basic = (E["combat_credit"] + q * E["seal_by_tier"][0]) / (
-        E["setup_min"] + q * E["seal_min"] + (1 - q) * E["loss_min"])
-    check(2 / (0.5 + E["setup_min"]) > basic > 1 / (1.5 + E["setup_min"]), "early exit")
-    print(f"Free I per minute {basic:.3f}, first pack 2.000, later first credit 0.500")
-    # Historical opportunity cost and an intentionally favourable two-use comparison.
-    units = 0.57 + 2 * 0.35 + 4 * 0.08
-    check(isclose(3 * units, 4.77) and isclose(3 * 476.10 / 60, 23.805), "three rewards")
-    gain = 2 * (0.95 - 0.85) * units
-    check(isclose(gain, 0.318) and gain < 3 * units, "two boosted starts")
-    check(isclose(10 * units - 4, 11.9), "inactive surplus")
+            delay, income, tail, miss = recovery(chance, start, fourth)
+            basic = cycle(delay, income)
+            exit_rates = [(income + units) / (delay + E["setup_min"] + elapsed)
+                          for elapsed, units in ((2, 1), (4, 1), (6, 2))]
+            check(max(exit_rates) < basic[0], "deliberate III exits")
+            quits.append([f"{chance:.0%}" + (" fourth" if fourth else ""), "I" * start,
+                          *[f"{v:.3f}" for v in exit_rates]])
+            offers = [cycle(delay, income, *pair) for pair in E["enhanced_fee_bonus"]]
+            rates = [r for r, _, _ in [basic, *offers]]
+            _, cost, net = offers[1]
+            # Equivalent foregone value per attempt and extra minutes per successful attempt.
+            margin = net - rates[0] * cost
+            limit = E["enhanced_min"] + margin / (rates[0] * E["enhanced_success"])
+            check(isclose(cycle(delay, income, 4, 15, win=limit)[0], rates[0]), "break-even")
+            check(rates[1] < rates[0] < rates[3] < rates[2], "offer ranking")
+            rows.append([f"{chance:.0%}" + (" fourth" if fourth else ""), "I" * start,
+                         f"{delay:.2f}", tail, f"{miss:.2%}", f"{income:.2f}",
+                         *[f"{r:.3f}" for r in rates], f"{margin:.2f}", f"{limit:.2f}"])
+            if chance == 0.4 and not fourth and start == 1:
+                check(rows[-1][6:10] == ["0.876", "0.830", "0.985", "0.952"], "III rates")
+                for q, win in [(0.70, 9), (0.85, 12)]:
+                    rate = cycle(delay, income, 4, 15, q, win)[0]
+                    check(rate < rates[0], "adverse III")
+                    print(f"4/15 from I, {q:.0%} wins at {win} minutes: {rate:.3f}/min")
+            if start == 2 and not fourth:
+                print(f"{chance:.0%} first and tenth III success from II reserve (minutes)",
+                      [(round(t / q, 2), round(10 * t / q, 2)) for (_, t, _), q in
+                       zip([basic, offers[0]], (E["success"], E["enhanced_success"]))])
+    table(["Promote", "From", "Mean min", "P90", "Miss 10", "Earned", "Basic", "4/12",
+           "4/15", "2/12", "Margin", "Win limit"], rows)
+    check([r[2:4] for r in rows[:5]] == [["115.00", 230.5], ["70.00", 171.0], ["51.25", 94.0],
+                                        ["28.75", 64.0], ["43.90", 72.5]], "recovery comparison")
+
+    table(["III basic exit", "From", "25%", "50%", "75%"], quits)
+    attempts = []
+    for fee, bonus in [[0, E["seal_by_tier"][2]], *E["enhanced_fee_bonus"]]:
+        win = E["setup_min"] + (E["enhanced_min"] if fee else E["seal_min"])
+        loss = E["setup_min"] + E["loss_min"]
+        values = [(E["combat_credit"] + bonus - fee) / win, (E["failure_credit"] - fee) / loss,
+                  1 / win, 1 / loss]
+        attempts.append([f"{fee}/{bonus}", *[f"{v:.3f}" for v in values]])
+    table(["III fee/bonus", "Win net/min", "Loss net/min", "Win pickups/min", "Loss pickups/min"],
+          attempts)
 
 
-def git_text(pin, path):
-    obj = DATA["pins"][pin] + ":design/" + path
-    return subprocess.check_output(["git", "show", obj], cwd=ROOT).decode("utf-8")
+def early_exits():
+    check(E["credit_thresholds_pct"] == [[25, 75], [50, 75]], "arms")
+    rows = []
+    # Wall budgets are independent scenarios. Never infer action speed from resolution percent.
+    for name, setup, win, loss, t25, t50, t75 in [
+            ("Control", 0.5, 8, 4, 2, 4, 6), ("Fast", 0.5, 4, 2, 1, 2, 3),
+            ("Cheap reset", 0.1, 8, 4, 0.4, 1, 2.5), ("Slow return", 2, 8, 4, 2, 4, 6)]:
+        q = E["lower_success"]
+        full = E["combat_credit"] + E["seal_by_tier"][0]
+        failed = E["failure_credit"]
+        total = setup + q * win + (1 - q) * loss
+        rate = (q * full + (1 - q) * failed) / total
+        loot = [1 / (t + setup) for t in (t25, t50, t75)]
+        exits = [loot[0], loot[1], 2 * loot[2]]
+        check((max(exits) > rate) == (name == "Cheap reset"), "reset incentive")
+        rows.append([name, *[f"{v:.3f}" for v in (full / (win + setup), failed / (loss + setup),
+                                                 rate, *exits, 1 / total)],
+                     " / ".join(f"{v:.3f}" for v in loot)])
+    table(["Free I", "Seal", "Fail", "Play", "25%", "50%", "75%", "Play loot", "Exit loot"], rows)
 
 
-def pinned_inputs():
-    def read(pin, name):
-        return json.loads(git_text(pin, "data/" + name + ".json"))
+def compare_drafts(old, root):
+    """Read only owned comparison fields. No historical schedule can drive the proposal."""
+    req = "hold_for_live_verification"
+    versions = {"objectives": (3, req), "tiers": (2, req), "modifiers": (2, req),
+                "rewards": (4, req), "tilesets": (2, "pending_playtest"), "atlas": (3, "pending_playtest")}
+    files = {key: root / (key + ".json") for key in versions}
+    actual = {key: load(path) for key, path in files.items() if path.exists() or path.is_symlink()}
+    check(("tiers" in actual) == ("modifiers" in actual), "incomplete tier draft")
+    for key, doc in actual.items():
+        check(type(doc["schema_version"]) is int and (doc["schema_version"], doc["status"]) == versions[key],
+              f"unsupported {key} draft, review its contract")
+    terminal = old["ordinary_terminal"]
+    routes = {(k, variant) for k, variant, _, _ in old["objective_totals"]}
+    if "objectives" in actual:
+        doc = actual["objectives"]
+        stop = doc["shared"]["terminal"]
+        check(doc["elite_draw"]["live_allowlist"] == [] and stop["clear"] == terminal
+              and stop["boss_count"] == stop["boss_requests"] == 0 and stop["settlements_per_clear"] == 1,
+              "objective terminal")
+        encounters = doc["encounters"] | doc["alternates"]["encounters"]
+        totals = []
+        for route in doc["objectives"] + doc["alternates"]["routes"]:
+            required = optional = 0
+            for fight in chain(*route["schedule"]):
+                group = encounters[fight]
+                rule = doc["rules"][group["rule"]]
+                members = list(chain(*group["packs"]))
+                roles = Counter(role for actor in members for role, actors in rule["roles"].items()
+                                if actor in actors)
+                check(sum(roles.values()) == len(members) and rule["match"] in ("any", "all"), "roles")
+                counts = [roles[role] for role in rule["targets"]]
+                need = min(counts) if rule["match"] == "any" else sum(counts)
+                required += need
+                optional += len(members) - need
+            totals.append([route["id"], route["variant"], required, optional])
+        check(sorted(totals) == sorted(old["objective_totals"]), "historical objective totals")
+    if "tiers" in actual:
+        doc = actual["tiers"]
+        check(doc["shared"]["boss_count"] == old["tier_boss_count"] and
+              sorted((r["id"], r["variant"]) for r in doc["routes"]) == sorted(routes), "old tiers")
+        check(actual["modifiers"]["selection"]["on_stale"] == old["stale_modifier"], "modifiers")
+    if "rewards" in actual:
+        doc = actual["rewards"]
+        check(doc["live_allowlist"] == [] and doc["trigger"] == terminal and
+              doc["boss_requests"] == 0 and doc["requests_per_run"] == 1, "ordinary reward")
+        cards = doc["ordinary_cards"]
+        check(len(cards) == len(old["sites"]) and {c["site"]: [c["tier"], c["objective"],
+              c["material"], c["socket"]] for c in cards} == old["sites"], "cards")
+    if "tilesets" in actual:
+        doc = actual["tilesets"]
+        check(doc["admission"]["live_allowlist"] == [] and
+              sorted(s["id"] for s in doc["sites"]) == sorted(old["sites"]), "site list")
+        for site in doc["sites"]:
+            trial = site["trial"]
+            check([trial["tier"], trial["objective"]] == old["sites"][site["id"]][:2]
+                  and sorted(s["variant"] for s in trial["schedules"]) ==
+                  sorted(v for k, v in routes if k == trial["objective"])
+                  and all(s["site_approval"] == "hold" for s in trial["schedules"]), "site holds")
+    if "atlas" in actual:
+        doc = actual["atlas"]
+        gate, route = doc["admission"], doc["route"]
+        check(doc["live_approvals"] == [] and route["terminal"] == terminal and route["final_boss_count"] == 0
+              and route["objective_schema_version"] == 3 and route["reward_schema_version"] == 4
+              and gate["debit"] == "valid_new_opening_once" and gate["revival"] == "same_run_near_encounter"
+              and gate["investment"] == "separate_optional" and gate["boss_stock"] == "independent"
+              and gate["new_run_cost_by_tier"] == old["access_cost"] and gate["last_ticket_loss"] ==
+              "earn_from_below" and gate["ticket_yield"] is gate["aid_limit"] is None, "admission")
+        nodes = doc["nodes"]
+        check(len(nodes) == len(old["sites"]) and {n["site"]: [n["tier"], n["objective"],
+              n["editions"]["material"], n["editions"]["socket"]] for n in nodes} == old["sites"], "nodes")
+        check(all(sorted(n["variants"]) == sorted(v for k, v in routes if k == n["objective"])
+                  for n in nodes), "variants")
+    for mode, names in (("checkout", actual), ("fixture", versions.keys() - actual.keys())):
+        if names:
+            print(f"Historical comparison only, {mode} mode: {', '.join(sorted(names))}")
 
-    objectives = read("28", "objectives")
-    tiers, mods = read("31", "tiers"), read("31", "modifiers")
-    rewards, sites, atlas = read("32", "rewards"), read("34", "tilesets"), read("45", "atlas")
-    check([d["schema_version"] for d in (objectives, tiers, mods, rewards, sites, atlas)]
-          == [3, 2, 2, 4, 2, 3], "input version")
-    check(not any([objectives["elite_draw"]["live_allowlist"], rewards["live_allowlist"],
-                   sites["admission"]["live_allowlist"], atlas["live_approvals"]]), "hold")
-    terminal = objectives["shared"]["terminal"]
-    check(atlas["route"]["terminal"] == rewards["trigger"] == terminal["clear"]
-          == "last_objective_and_confirmed_departures" and terminal["boss_count"] ==
-          atlas["route"]["final_boss_count"] == rewards["boss_requests"] == 0 and
-          terminal["settlements_per_clear"] == rewards["requests_per_run"] == 1, "terminal")
-    check(tiers["shared"]["boss_count"] == 1 and
-          read("old_grant", "rewards")["trigger"] == "committed_boss_clear" and
-          "three V items" in git_text("old_loop", "REWARD_LOOP.md"), "historical controls")
-    check(atlas["admission"]["new_run_cost_by_tier"] == [0, 1, 1, 1, 1] and
-          atlas["admission"]["last_ticket_loss"] == "earn_from_below" and
-          atlas["admission"]["ticket_yield"] is atlas["admission"]["aid_limit"] is None, "access")
-    routes = objectives["objectives"] + objectives["alternates"]["routes"]
-    encounters = objectives["encounters"] | objectives["alternates"]["encounters"]
-    hunt_route = next(r for r in routes if r["title"] == "Hunt")
-    check(hunt_route["schedule"][0][4] == "file" and
-          hunt_route["plan"]["fixture_draw"][0] == [5, 1, "fleet_script"] and
-          encounters["file"]["packs"][0] == ["dagger", "bola", "bola", "axe"], "Hunt slice")
-    check(len(routes) == len(DATA["routes"]) == 6, "schedules")
-    for route in routes:
-        name = route["title"]
-        req = spare = 0
-        for fight in chain(*route["schedule"]):
-            encounter = encounters[fight]
-            rule = objectives["rules"][encounter["rule"]]
-            roles = Counter(role for actor in chain(*encounter["packs"])
-                            for role, actors in rule["roles"].items() if actor in actors)
-            targets = [roles[r] for r in rule["targets"]]
-            need = min(targets) if rule["match"] == "any" else sum(targets)
-            req += need
-            spare += sum(roles.values()) - need
-        check(DATA["routes"][name] == [route["id"], route["variant"], req, spare], name)
-        old = next(row for row in tiers["routes"] if row["id"] == route["id"]
-                   and row["variant"] == route["variant"])
-        plan = route["plan"]
-        check(isclose(old["active_s"]["fast"] - plan["fast_active_s"], 8, abs_tol=0.011)
-              and len(plan["fixture_draw"]) == 6 and
-              abs(plan["growth_stress_s"] - (req - 2) * 1.95 * 0.60 * 0.95) < 0.006, name)
-    check(mods["selection"]["on_stale"] == "withhold_chronicle", "stale")
-    check(len(sites["sites"]) == len(atlas["nodes"]) == len(rewards["ordinary_cards"]) == 7, "sites")
-    for node in atlas["nodes"]:
-        site = node["site"]
-        card = next(row for row in rewards["ordinary_cards"] if row["site"] == site)
-        trial = next(row["trial"] for row in sites["sites"] if row["id"] == site)
-        check(all(node[k] == trial[k] == card[k] for k in ("tier", "objective")) and
-              all(card[k] == v for k, v in node["editions"].items()), site)
-        check(node["variants"] == [s["variant"] for s in trial["schedules"]]
-              and all(s["site_approval"] == "hold" for s in trial["schedules"]), site)
-        radius, spread = trial["radius_m"], trial["spread_m"]
-        higher = radius == 9 or radius - spread == 6 or radius + spread == 20
-        check(higher == (trial["risk"] == "higher"), site)
-        for axis, value, default in [("radius_m", radius, 12), ("spread_m", spread, 2.5)]:
-            check(value == default or any(value in m["values_by_tier"][node["tier"] - 1]
-                  for m in mods["modifiers"] if m["set"] == axis), site)
-        if site in J["sites"]:
-            check(J["sites"][site] == [node["tier"], card["socket"]], site)
-    print("Staged schedules, layouts, sites, offers, access and historical controls checked")
+
+def historical():
+    old = load(HERE / "fixtures/pr46/historical.json")
+    check(old["schema_version"] == 1 and old["scope"] == "historical_comparison_only"
+          and old["tier_boss_count"] == 1 and old["boss_grant"] == "committed_boss_clear"
+          and old["ordinary_terminal"] == "last_objective_and_confirmed_departures"
+          and old["access_cost"] == [0, 1, 1, 1, 1] and old["stale_modifier"] == "withhold_chronicle",
+          "legacy controls")
+    totals = old["objective_totals"]
+    check(len(totals) == len({(k, v) for k, v, _, _ in totals}) == 6 and
+          sum(r for _, _, r, _ in totals) == 1496 and sum(s for _, _, _, s in totals) == 202,
+          "comparison totals")
+    check(len(old["sites"]) == 7 and all([old["sites"][site][i] for i in (0, 3)] == pair
+          for site, pair in J["sites"].items()), "journey examples")
+    free = old["old_free_i"]
+    q = free["success"]
+    basic = (free["early_credit"] + q * free["bonus"]) / (q * free["win_min"] + (1-q) * free["loss_min"])
+    check(f"{basic:.3f}" == "0.691" and free["early_credit"] / free["exit_min"] == 2, "old free I")
+    units = sum(a * b for a, b in zip(old["fusion"]["weights_pct"], (1, 2, 4), strict=True)) / 100
+    check(isclose(3 * units, 4.77) and isclose(3 * old["fusion"]["seconds"] / 60, 23.805), "three rewards")
+    check(isclose(2 * (0.95 - 0.85) * units, 0.318) and isclose(10 * units - 4, 11.9), "duplicates")
+    compare_drafts(old, DESIGN / "data")
+    # Malformed or incompatible files must never silently switch back to fixture mode.
+    with TemporaryDirectory() as folder:
+        path = Path(folder)
+        for name, contents in [
+                ("atlas", "{"), ("rewards", '{"schema_version":3,"status":"hold_for_live_verification"}'),
+                ("objectives", '{"schema_version":3,"status":"live"}'),
+                ("tiers", '{}'), ("tilesets", '{"schema_version":1,"schema_version":2}'),
+                ("modifiers", '{"rate":NaN}')]:
+            file = path / (name + ".json")
+            file.write_text(contents, encoding="utf-8")
+            rejects(lambda root: compare_drafts(old, root), path)
+            file.unlink()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pins", action="store_true", help="also read staged objects from local Git")
+    parser.add_argument("--pins", action="store_true", help="compatibility alias, always check comparison data")
     parser.add_argument("--tables", action="store_true", help="print tables instead of checking the report")
+    parser.add_argument("--observations", type=Path, help="local JSON with footage-coded runs")
     args = parser.parse_args()
-    check(DATA["schema_version"] == 1 and DATA["live_allowlist"] == []
+    check(DATA["schema_version"] == 2 and DATA["live_allowlist"] == [] and
+          not ({"pins", "routes", "active_s"} & DATA.keys())
           and DATA["status"] == "offline_hypotheses_only", "disabled")
+    historical()
     compare_builds()
     useful_choices()
     hunt()
-    pace()
+    density()
+    observation_tests()
     replay()
     restoration()
     journey(0)
     journey(1)
+    early_exits()
     economics()
-    if args.pins:
-        pinned_inputs()
     if args.tables:
         print("\n\n".join(TABLES))
     else:
         report = (DESIGN / "PROGRESSION_TESTS.md").read_text(encoding="utf-8")
         for block in TABLES:
             check(block in report, "outdated table " + block.splitlines()[0])
+    if args.observations:
+        for label, s in measure(load(args.observations)).items():
+            print(label, "n", s["runs"], "mean active seconds", s["active"] / s["runs"],
+                  "mean engaged", s["engaged"] / s["runs"], "net/min", s["net"] * 60 / s["seconds"],
+                  "pickups/min", s["pickups"] * 60 / s["seconds"])
+    else:
+        print("Measured active time, contacts and rates unknown.")
     print("Offline examples passed. No live approvals.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        raise SystemExit(f"Progression check failed: {exc}") from exc

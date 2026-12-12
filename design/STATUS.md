@@ -1,14 +1,8 @@
 # Design status
 
-**Last updated 2026-12-13.** [Independent progression for #39](PROGRESSION.md) is ready for design review. The [offline comparison](PROGRESSION_TESTS.md) covers four builds, two journeys and ticket recovery. All effects and offers remain disabled. The [staged PRs](PROGRESSION_TESTS.md#review-order) are separate inputs to this branch.
+**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
 
-Review the progression plan before fixing #28 pacing. All six schedules miss five minutes in the growth stress case. CHII still needs to weigh recovery tails, investment value, first-pack incentives and a recoverable fall at final resolution. Test the [fourth native Skills subtab](https://github.com/alkimiya-works/celestial-path/issues/44) separately from [reversible player effects](https://github.com/alkimiya-works/celestial-path/issues/43). Follow the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) before enabling anything.
-
-## Earlier handoff · 2026-12-12
-
-The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
-
-### Original queue
+## Next steps
 
 The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
 
@@ -21,7 +15,7 @@ The boss survey is ready for design review and handoff to engine. The other five
 | 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Propose 5–8 sites with entry sources and a route for checking gates, pack movement and return at each site. |
 | 6 | [#16 Atlas progression](https://github.com/alkimiya-works/celestial-path/issues/16) | Define unlocks, chronicle rolls and a minimal versioned profile for persistence. |
 
-### Original open questions
+## Open questions
 
 | Question | Owner and evidence needed |
 | --- | --- |
@@ -32,3 +26,9 @@ The boss survey is ready for design review and handoff to engine. The other five
 | What does a clear unlock, and what survives a restart? | Design owes an example progression and roll in #16. Engine tests round-trip persistence and recovery against that schema in [#20](https://github.com/alkimiya-works/celestial-path/issues/20). Unlock costs and reward economics remain open. |
 
 **Separate follow-up risk.** A required target might never spawn, disappear without a death event or remain alive beyond a gate while the player stays in bounds. PoC 2 observed a self-death and zero spawn failures. Design owns a scenario matrix including a reachable control for the maintainer to test. Recovery, credit, attempts and payout in those cases remain open. [#24 Missing or unreachable targets](https://github.com/alkimiya-works/celestial-path/issues/24) · [PoC 2 observations](../reports/poc2-live-verification-2026-12-12.md)
+
+## Starpath character progression · 2026-12-13
+
+[Plan for #39](PROGRESSION.md) · [Offline trials](PROGRESSION_TESTS.md). Compare a six-point build on the same Hunt. Test the native fourth Skills subtab and the proposed Atlas contingency independently with one external balance. Review 50% / 75% earnings against earlier credit, III investment costs, a fourth-success promotion trial and aid at simultaneous resolution. Cheap resets still beat full play in one scenario.
+
+No production values or live approvals. Next, measure active time and unique engagements under [#27 density](PROGRESSION_TESTS.md#density-and-measurement), verify the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) and revisit delivery after #19. The coordinator will integrate the parallel drafts after they land.

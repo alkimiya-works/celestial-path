@@ -1,18 +1,16 @@
 # Testing a developed build
 
-**Offline study, 2026-12-13.** Read the [player proposal and implementation sequence](PROGRESSION.md) first. The [inputs](data/progression.json) are illustrative. All effects, stack receipts, ticket outcomes and combat times below are synthetic. The [checker](../analysis/design/check_progression.py) compares the six tables with its own output. Run from the repository root.
+**Offline study · 2026-12-13.** Read the [player proposal](PROGRESSION.md) first. Every price, chance, receipt and wall-time budget in this study is hypothetical. There is no measured active time, contact count or earning rate for these builds. Start with the **50% / 75%** credit trial and compare **4/15** against **2/12**. The cheap-reset case still favours quitting and the costlier offer can lose its edge. Neither is a production recommendation.
+
+Run the [checker](../analysis/design/check_progression.py) from a clean checkout with standard-library Python 3.14. The default checks the [proposal data](data/progression.json), negative cases, eight result tables and historical comparisons. `--pins` is a compatible spelling for the same offline checks. `--tables` prints the computations for review instead of comparing Markdown.
 
 ```sh
 python -I analysis/design/check_progression.py
+python -I analysis/design/check_progression.py --pins
 python -I analysis/design/check_progression.py --tables
 ```
 
-The optional cross-check reads local Git objects without switching branches. Fetch missing review objects first. If a head has moved, use the exact hashes in the fixture and record the drift. Never treat a moving head as the recorded experiment.
-
-```sh
-git fetch --no-write-fetch-head --no-tags origin refs/pull/28/head refs/pull/31/head refs/pull/32/head refs/pull/34/head refs/pull/45/head
-python -I analysis/design/check_progression.py --pins
-```
+No Git objects, network, game, private paths or profile needed. See [review order](#review-order) for the distinction between historical fixtures and supplied checkout drafts.
 
 ## Same actions, different choices
 
@@ -33,7 +31,7 @@ For Hybrid on three targets, each expected hit including its echo is `100 × (0.
 
 ### Hunt at Stonemire
 
-Hold [the marked file](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/data/objectives.json) fixed at fight 5, group 1, Rush. The leader has 400 assumed HP, the axe escort 430 and each courier 700. Use expected damage as a deterministic threshold proxy. Compare hitting the leader alone and all four together. Each cell gives **actions / seconds until leader falls / escort outcome**. The model grants zero time for the mark and excludes approach, obtaining a perfect guard and finishing both couriers.
+Compare one illustrative marked **group inside a pack**, independent of the number of packs, its position and the route. The leader has 400 assumed HP, the axe escort 430 and each courier 700. Use expected damage as a deterministic threshold proxy. Compare hitting the leader alone and all four together. Each cell gives **actions / seconds until leader falls / escort outcome**. This isolates action time. Mark effects, approach, acquiring a perfect guard, other groups and finishing both couriers are outside the comparison.
 
 | Build | Leader only | After guard | All four | After guard on four |
 | --- | --- | --- | --- | --- |
@@ -44,24 +42,21 @@ Hold [the marked file](https://github.com/alkimiya-works/celestial-path/blob/318
 
 Crowd saves one second by sweeping at the cost of the escort. Guard can isolate after a perfect guard in 1.56 s and still allow withdrawal. Waiting more than 0.52 s wipes out Guard's leader-only speed gain. Focus can let the escort leave even after unguarded overlap. Hybrid benefits from the overlap while retaining its four-hit leader option. Repeat on **Twisted Alliance** with a four-per-side pact. Concentrating on one side can leave four alive. Hitting two per side leaves the pact open. Clearing both in the same update resolves one pact. Test whether Crowd and Hybrid still choose to spare one side.
 
-A confirmed leader fall plus two player courier kills means three objective deaths, two personal kills and one possible departure. Resolve matching deaths in the batch before retiring the escort. A simultaneous player kill of the escort adds one personal kill and removes that departure. Duplicate identities add nothing. A missing leader keeps the encounter open. Count a distinct bound primary at first live exchange only. Keep contact, death, personal source and departure evidence separate.
+A confirmed leader fall plus two player courier kills means three objective deaths, two personal kills and one possible departure. Resolve matching deaths in the batch before retiring the escort. A simultaneous player kill of the escort adds one personal kill and removes that departure. Duplicate identities add nothing. A missing leader keeps the encounter open. Count a distinct bound primary from footage at first live exchange only. Keep contact, death, personal source and departure evidence separate.
 
-## Does growth leave five minutes?
+## Density and measurement
 
-Use the [pacing test](https://github.com/alkimiya-works/celestial-path/issues/39#issuecomment-7654852938). Two designated deaths before contact count for the objective. Assume every remaining required enemy engages and every optional survivor leaves unseen. Stress seconds equal faced × 1.95 × 0.60. Growth multiplies by 0.95. As a separate sensitivity test for Crowd and Hybrid, divide growth by 1.04 if the entire exchange scales with cadence. Do not infer whole-map speed from single-hit damage. Guard and Focus also need measured times.
+**Current baseline.** [#27 settings](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/CelestialPath.ini), [gate and sequence](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/combat_loop.c) and [offline report](https://github.com/alkimiya-works/celestial-path/blob/9d82509b8932661ecb21b0e7bc0f00114bb7b51a/reports/density-test-build-2026-12-13.md) agree on these configurable defaults. The later test roster changes leave density unchanged.
 
-| Schedule | Need | May leave | Faced | Stress s | Growth s | With cadence s | Gap per mark s |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Purge | 238 | 0 | 236 | 276.12 | 262.31 | 252.22 | 6.29 |
-| Hunt | 238 | 62 | 236 | 276.12 | 262.31 | 252.22 | 6.29 |
-| Twisted Alliance | 238 | 62 | 236 | 276.12 | 262.31 | 252.22 | 6.29 |
-| Crossroads | 260 | 0 | 258 | 301.86 | 286.77 | 275.74 | 2.21 |
-| Dispatch | 262 | 38 | 260 | 304.20 | 288.99 | 277.87 | 1.84 |
-| Broken Ranks | 260 | 40 | 258 | 301.86 | 286.77 | 275.74 | 2.21 |
+- A **pack** brings up to 24 primaries from **one** direction, rotating through six around the player. The nominal centre is 14 m out. Members occupy a 6 m circle around it. Attempts are sequenced at the configured 150 ms interval. A **group** is a role unit within a pack. The test volumes are 238 = 9 × 24 + 22 and 300 = 12 × 24 + 12. Neither sets the number of objectives.
+- Before the next pack, require room for twice its size plus 16 tracker entries. Insufficient space cuts the harness plan. Hold the original offer for review. Wait at least two seconds from the previous pack's last spawn attempt, require at most two live earlier primaries **combined**, then hold only for a positive FPS sample below 15 with live primaries. Zero means no sample. Up to 26 primaries can coexist. Count companions and bodies separately. A gate opening supplies no proof of resolution, departure or engagement.
+- Select **[Density] Boss=0** for ordinary trials. The harness defaults to Boss=1. The default density limit is 1,800 s, distinct from [Combat] at 900 s. Neither measures active play. Verify zero boss requests and final departures separately under [#40](https://github.com/alkimiya-works/celestial-path/issues/40).
 
-The final column divides the **growth** shortfall by six marked groups and rounds upward. Credit zero unmeasured time for marks or movement. Measure combat and purposeful travel once. Exclude setup, idle time, menus, recovery, departures and loading. Aim for **100–300 actually engaged** and **300 active seconds** on fast builds. The test projects enough contacts and misses time on every route. Preserve legitimate fast seals, grants and ticket outcomes.
+**Maintainer measurement.** Aim for **300 active seconds and 100–300 actually engaged** on ordinary clears, including fast builds. The [objective direction](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7651095768) and [density follow-up](https://github.com/alkimiya-works/celestial-path/issues/37#issuecomment-7653644241) provide no measured rate for this model. Preserve fast wins, credits, bonuses and ticket outcomes. Investigate future layouts and choices if targets are missed. Never impose time gates, extra kills, idle waits or health padding.
 
-Count alone would require 272 designated deaths including the two falls. Within 300 bodies that leaves 28 optional. Hunt's opening and court already use twelve escorts, leaving sixteen other one-escort fights at most. Four opponents per side elsewhere and six per side in the first and last pact leave at most six pacts. Compare readable flank changes and different approach decisions against the control before sacrificing withdrawals. Rework future offers if shortcuts persist. No waits, forced kills, health padding, extra waves or clock gate.
+1. Record build, settings, card, seed, character, gear, allocation and outcome. Pair comparable runs. Preserve the density summary and pack-start records for load, peak counts, failures and holds. Do not derive elapsed combat or contacts from a HUD, actor count, kill count or configured gap.
+2. From **footage only**, record each bound primary's first live exchange. Repeated contacts count once. Unseen deaths and withdrawals establish none. Merge overlapping bouts of combat and purposeful travel. Exclude loading, setup, idle gaps, menus, revival downtime, cleanup, departures and separate bosses. Keep total elapsed time from preparation through return for economic comparisons. Leave incomplete evidence unknown.
+3. For complete observations run `python -I analysis/design/check_progression.py --observations runs.json`. Supply a local JSON object with `"schema_version": 1`, `"source": "footage"` and a nonempty `runs` array. Each row needs unique string `run`, matched cohort label `arm` (include site, build, tier, price and exit threshold), `result` (seal, fail or abandon), positive `elapsed_s`, sorted disjoint `active_intervals_s` as start/end pairs and `engaged_primary_ids` as strings. Also enter confirmed nonnegative integers `earned`, `seal_bonus`, `fee` and ordinary `pickups`. Exclude unresolved receipts. Use the same pickup unit throughout. The importer reports sample size, mean active seconds, mean distinct contacts and separate aggregate net and pickup rates per arm and outcome. It cannot validate footage or authorise grants.
 
 ## Ten openings each
 
@@ -71,87 +66,138 @@ Read **Funds** after debiting Invest, retaining Earn and adding Seal once. **II/
 
 **Loot** counts assumed ordinary pickups to date, one per ordinary start including losses. **Stack** is the separate single eligible completion request, assuming exact proof in this example. I2 means the second rank I Insight receipt, D3 the third rank I Destruction receipt. Every draw here uses the regular outcome in the selected socket edition. No stack on B or loss. Socket eligibility and delivery remain unverified. No pickup is exchanged or duplicated.
 
-**Minutes** include 0.5 per opening for preparation and return, 8 per basic success, 9 per enhanced success, 4 per loss, 0.5 of play on abandon and the indicated revival costs. No extra crafting time assumed. **Points** are cumulative entitlements independent of funds.
+**Minutes** include 0.5 per opening for preparation and return, 8 per basic success, 9 per enhanced success, 4 per loss or abandonment after one earned unit in the 50/75 trial and the indicated revival costs. No extra crafting time assumed. **Points** are cumulative entitlements independent of funds.
 
 ### Capped campaign character · Counter
 
 | Start | Site | Result | Invest | Earn | Seal | Funds | II/III | Loot | Stack | Points | Min |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | stonemire | seal | 0 | 2 | 4 | 6 | 0/1 | 1 | I1 | 3 | 8.5 |
-| 2 | icemoor | fail* | 4 | 2 | 0 | 4 | 0/0 | 2 | - | 3 | 13.5 |
-| 3 | stone_altar | abandon | 0 | 2 | 0 | 6 | 0/0 | 3 | - | 3 | 14.5 |
-| 4 | stone_altar | seal | 0 | 2 | 4 | 12 | 0/0 | 4 | D1 | 4 | 23.0 |
-| 5 | stone_altar | seal | 0 | 2 | 4 | 18 | 1/0 | 5 | D2 | 4 | 31.5 |
-| B | practice | clear | 0 | 0 | 0 | 18 | 1/0 | 5 | - | 4 | 35.0 |
-| 6 | sunrise | seal | 0 | 2 | 5 | 25 | 1/1 | 6 | D3 | 5 | 43.5 |
-| 7 | icemoor | seal* | 0 | 2 | 6 | 33 | 1/1 | 7 | D4 | 5 | 52.5 |
-| 8 | icemoor | seal | 4 | 2 | 12 | 43 | 1/1 | 8 | D5 | 5 | 62.0 |
-| 9 | sunrise | seal | 0 | 2 | 5 | 50 | 1/1 | 9 | D6 | 6 | 70.5 |
-| 10 | stonemire | seal | 0 | 2 | 4 | 56 | 1/1 | 10 | I2 | 6 | 79.0 |
+| 2 | icemoor | fail* | 4 | 1 | 0 | 3 | 0/0 | 2 | - | 3 | 13.5 |
+| 3 | stone_altar | abandon | 0 | 1 | 0 | 4 | 0/0 | 3 | - | 3 | 18.0 |
+| 4 | stone_altar | seal | 0 | 2 | 4 | 10 | 0/0 | 4 | D1 | 4 | 26.5 |
+| 5 | stone_altar | seal | 0 | 2 | 4 | 16 | 1/0 | 5 | D2 | 4 | 35.0 |
+| B | practice | clear | 0 | 0 | 0 | 16 | 1/0 | 5 | - | 4 | 38.5 |
+| 6 | sunrise | seal | 0 | 2 | 5 | 23 | 1/1 | 6 | D3 | 5 | 47.0 |
+| 7 | icemoor | seal* | 0 | 2 | 6 | 31 | 1/1 | 7 | D4 | 5 | 56.0 |
+| 8 | icemoor | seal | 4 | 2 | 12 | 41 | 1/1 | 8 | D5 | 5 | 65.5 |
+| 9 | sunrise | seal | 0 | 2 | 5 | 48 | 1/1 | 9 | D6 | 6 | 74.0 |
+| 10 | stonemire | seal | 0 | 2 | 4 | 54 | 1/1 | 10 | I2 | 6 | 82.5 |
 
-Start 1 tests the evade stack. After losing the investment on 2, use Stone Altar to recover safely and practise isolating one target. The second Destruction on 5 adds no present power. At four points try Certainty on the rematch. On 6 commit to one side of the wider pact. Rehearse survival on 7 before investing again on 8. Use 9 to test overlap, then compare all six points on 10. Net increase from initial funds **52 in 79 minutes**, including the technique, recovery and practice.
+Start 1 tests the evade stack. After losing the investment on 2, use Stone Altar to recover safely and practise isolating one target. The second Destruction on 5 adds no present power. At four points try Certainty on the rematch. On 6 commit to one side of a pact. Rehearse survival on 7 before investing again on 8. Use 9 to test overlap, then compare all six points on 10. Net increase from initial funds **50 in 82.5 minutes**, including the technique, recovery and practice.
 
 ### Building a second set · Wake
 
 | Start | Site | Result | Invest | Earn | Seal | Funds | II/III | Loot | Stack | Points | Min |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | stonemire | seal | 0 | 2 | 4 | 6 | 0/1 | 1 | I1 | 3 | 8.5 |
-| 2 | icemoor | fail* | 4 | 2 | 0 | 4 | 0/0 | 2 | - | 3 | 13.5 |
-| 3 | stonemire | abandon | 0 | 2 | 0 | 6 | 0/0 | 3 | - | 3 | 14.5 |
-| 4 | stonemire | seal | 0 | 2 | 4 | 12 | 0/0 | 4 | I2 | 4 | 23.0 |
-| 5 | stonemire | seal | 0 | 2 | 4 | 18 | 1/0 | 5 | I3 | 4 | 31.5 |
-| B | practice | loss | 0 | 0 | 0 | 18 | 1/0 | 5 | - | 4 | 35.0 |
-| 6 | abyss_0089 | seal | 0 | 2 | 5 | 25 | 1/1 | 6 | I4 | 5 | 43.5 |
-| 7 | icemoor | seal* | 0 | 2 | 6 | 33 | 1/1 | 7 | D1 | 5 | 52.5 |
-| 8 | icemoor | seal | 0 | 2 | 6 | 41 | 1/1 | 8 | D2 | 5 | 61.0 |
-| 9 | abyss_0089 | seal | 4 | 2 | 12 | 51 | 1/1 | 9 | I5 | 6 | 70.5 |
-| 10 | stonemire | seal | 0 | 2 | 4 | 57 | 1/1 | 10 | I6 | 6 | 79.0 |
+| 2 | icemoor | fail* | 4 | 1 | 0 | 3 | 0/0 | 2 | - | 3 | 13.5 |
+| 3 | stonemire | abandon | 0 | 1 | 0 | 4 | 0/0 | 3 | - | 3 | 18.0 |
+| 4 | stonemire | seal | 0 | 2 | 4 | 10 | 0/0 | 4 | I2 | 4 | 26.5 |
+| 5 | stonemire | seal | 0 | 2 | 4 | 16 | 1/0 | 5 | I3 | 4 | 35.0 |
+| B | practice | loss | 0 | 0 | 0 | 16 | 1/0 | 5 | - | 4 | 38.5 |
+| 6 | abyss_0089 | seal | 0 | 2 | 5 | 23 | 1/1 | 6 | I4 | 5 | 47.0 |
+| 7 | icemoor | seal* | 0 | 2 | 6 | 31 | 1/1 | 7 | D1 | 5 | 56.0 |
+| 8 | icemoor | seal | 0 | 2 | 6 | 39 | 1/1 | 8 | D2 | 5 | 64.5 |
+| 9 | abyss_0089 | seal | 4 | 2 | 12 | 49 | 1/1 | 9 | I5 | 6 | 74.0 |
+| 10 | stonemire | seal | 0 | 2 | 4 | 55 | 1/1 | 10 | I6 | 6 | 82.5 |
 
-Start 1 uses groups to reach the couriers. Return to Stonemire on 3–5 for Insight. The second copy at 23 minutes could make a matching pair. At 43.5 minutes four copies could supply one rank III through three successful pair operations given eligible services, fees and inputs. The clock excludes those operations. The boss loss shows Wake's isolation problem. Try a tighter pact on 6, play III unenhanced on 8 and invest on the familiar II formation on 9. Retest Pair versus Resonance on 10. Net **53 in 79 minutes**. The one-unit difference comes from enhancing II instead of III. This example cannot establish superior play.
+Start 1 uses groups to reach the couriers. Return to Stonemire on 3–5 for Insight. The second copy at 26.5 minutes could make a matching pair. At 47 minutes four copies could supply one rank III through three successful pair operations given eligible services, fees and inputs. The clock excludes those operations. Use the scripted boss loss to test Wake against a lone opponent. Try a different pact on 6, play III unenhanced on 8 and invest on the familiar II formation on 9. Retest Pair versus Resonance on 10. Net **51 in 82.5 minutes**. The one-unit difference comes from enhancing II instead of III. This example cannot establish superior play.
 
 ### First and tenth useful choices
 
 - **Fresh profile control.** Ten basic I seals at 8.5 minutes each, no losses. The first point and enough funds for either four-unit option arrive at 8.5 minutes. After buying one, the tenth seal leaves 56 funds and six points at 85 minutes. The checker previews ten distinct legal responses in order, from Cadence to Resonance. Preview ten is a different allocation, never a tenth permanent point. Count a choice as useful only if it changes the action, outcome or subsequent destination in the paired test.
-- **Saturation.** With every native slot filled, the first and tenth duplicate each give zero immediate improvement. At the proposed V higher distribution 57/35/8, ten receipts average 15.9 rank I equivalents. At most four help a single missing III, leaving 11.9 unused toward it. Once both techniques are learned, further copies also add no power. A different loadout can use a pair, or retain the spare and spend external earnings on a harder encounter.
-- **Supply sensitivity.** With III stock and a reserve II, count each further III seal as a useful opportunity only while the player has a distinct target. At 20% promotion the first / tenth expected III successes take **12.42 / 124.21 min** basic and **22.65 / 226.47 min** enhanced. At 40% these become **10.25 / 102.50** and **15.37 / 153.68**. Divide each cycle's expected minutes below by its final success probability. A successful recovery restores the II reserve in this arm. An exhausted build has no finite tenth permanent upgrade here.
+- **Saturation.** With every native slot filled, the first and tenth duplicate each give zero immediate improvement. In the historical V higher distribution 57/35/8, ten receipts average 15.9 rank I equivalents. At most four help a single missing III, leaving 11.9 unused toward it. Once both techniques are learned, further copies also add no power. A different loadout can use a pair, or retain the spare and spend external earnings on a harder encounter.
+- **Supply sensitivity for the raw 4/12 trial.** With III stock and a reserve II, count each further III seal as a useful opportunity only while the player has a distinct target. At 20% promotion the first / tenth expected III successes take **12.42 / 124.21 min** basic and **22.65 / 226.47 min** enhanced. At 40% these become **10.25 / 102.50** and **15.37 / 153.68**. Divide each cycle's expected minutes below by its final success probability. A successful recovery restores the II reserve in this arm. An exhausted build has no finite tenth permanent upgrade here.
+
+## When does quitting pay?
+
+In the [historical control](../analysis/design/fixtures/pr46/historical.json), quitting free I with two units in one minute pays **2.000/min**. Playing through with a 90% chance of earning four more pays **0.691/min**. That first earning trigger invites resets.
+
+**Trial A** pays +1 at 25% and +1 at 75%. **Trial B** pays +1 at 50% and +1 at 75%. Freeze N valid group predicates on entry and require `ceil(N × percentage / 100)` distinct confirmations. The [ledger](PROGRESSION.md#from-preview-to-return) survives overlap, partial evidence, revival and replay. The checker stops at every boundary on one-, seven- and eight-group examples. For eight groups, exiting at 0/2/4/6/8 resolutions before a seal leaves 0/1/1/2/2 in A or 0/0/1/2/2 in B. Resolve two in the same batch if both thresholds are crossed. Each threshold pays once. No withdrawal credit, elapsed requirement, loss penalty or clawback.
+
+Compare separate **wall-minute budgets**, independent of pack timing. Control assumes 0.5 overhead, 8 to win, 4 to lose and exits at 2/4/6. Fast halves all except overhead. Cheap reset assumes 0.1 overhead, 8/4 and exits at 0.4/1/2.5. Slow return uses control with overhead 2. In every arm the failure follows one confirmed credit, before the second. Hold failure progression fixed at 50% even if a batch takes longer. These scenarios do not estimate encounter latency.
+
+| Free I | Seal | Fail | Play | 25% | 50% | 75% | Play loot | Exit loot |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Control | 0.706 | 0.222 | 0.679 | 0.400 | 0.222 | 0.308 | 0.123 | 0.400 / 0.222 / 0.154 |
+| Fast | 1.333 | 0.400 | 1.279 | 0.667 | 0.400 | 0.571 | 0.233 | 0.667 / 0.400 / 0.286 |
+| Cheap reset | 0.741 | 0.244 | 0.714 | 2.000 | 0.909 | 0.769 | 0.130 | 2.000 / 0.909 / 0.385 |
+| Slow return | 0.600 | 0.167 | 0.573 | 0.250 | 0.167 | 0.250 | 0.104 | 0.250 / 0.167 / 0.125 |
+
+All rates are per total minute. **Seal** pays six. **Fail** keeps one. **Play** divides expected earnings at 90% success by expected minutes. **25%** applies to A, **50%** to B and **75%** to both. Quitting at 25% in B pays zero. The last two columns price ordinary pickups separately, assuming one each start even on exit, in 25/50/75 order. Zero collected means zero pickup rate. No conversion to Star Remnants.
+
+**Test B alongside A.** Under control, earning one earlier than 1.47 total minutes or two earlier than 2.95 beats playing through. Cheap resets breach both limits even in B. B also leaves a player who fails at 40% with nothing earned. Record that frequency, pickup value, time to the first useful purchase and quits around each threshold before choosing. If either loop dominates, revisit the distribution of objective effort and future offers. Keep legitimate fast play intact.
 
 ## What recovery costs
 
-Reproduce the [Atlas recovery arms](https://github.com/alkimiya-works/celestial-path/blob/d17b40a07d68e47f2b485899f2592dd333e4f6b5/design/ATLAS_SUPPLY.md) for a lost last III. Start with a reserve II or no stock at I. Assume eligible connected cards and independent 90% final success below III. Failure returns to I. A II seal replaces II in this control. A separate promotion on each lower seal moves up one tier. No spare or pity rule. Propagate probability in half-minute increments until residual mass falls below 10⁻¹³. An unavailable intermediate card has no finite recovery while held.
+**Conditional comparison with [#45](https://github.com/alkimiya-works/celestial-path/pull/45).** A basic III success gives two combat units and six bonus. Test enhancement fee/bonus pairs 4/12, 4/15 and 2/12. Assume eligible connected routes, sufficient funds and independent final success after aid of 95% basic, 85% enhanced and 90% below III. Spend 0.5 minutes per opening plus 8 per basic win, 9 per enhanced win or 4 per loss, including any revival time. All failures keep one earned unit. First compare **completed and failed attempts separately**, before buying back access. Ordinary pickup rates use the same one-per-start stress case.
 
-**Mean, P90, Miss 10 and Earned** cover lower starts until III is usable, excluding the failed III itself. Miss 10 is the probability still missing III after ten lower starts. Earned includes lower bonuses. **Basic, Enhanced and Quit** are net Star Remnants per total minute for one III attempt plus any required recovery. The tie bonus is the enhanced sealing award needed to equal basic. The row from I describes a single cycle without an initial reserve.
+| III fee/bonus | Win net/min | Loss net/min | Win pickups/min | Loss pickups/min |
+| --- | --- | --- | --- | --- |
+| 0/6 | 0.941 | 0.222 | 0.118 | 0.222 |
+| 4/12 | 1.053 | -0.667 | 0.105 | 0.222 |
+| 4/15 | 1.368 | -0.667 | 0.105 | 0.222 |
+| 2/12 | 1.263 | -0.222 | 0.105 | 0.222 |
 
-| Promote | From | Mean min | P90 | Miss 10 | Earned | Basic | Enhanced | Quit | Tie bonus |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 20% | I | 115.00 | 230.5 | 52.27% | 84.51 | 0.849 | 0.803 | 0.746 | 13.40 |
-| 20% | II | 70.00 | 171.0 | 27.51% | 53.40 | 0.879 | 0.842 | 0.780 | 12.83 |
-| 40% | I | 51.25 | 94.0 | 13.94% | 37.93 | 0.883 | 0.845 | 0.764 | 12.74 |
-| 40% | II | 28.75 | 64.0 | 5.67% | 22.38 | 0.906 | 0.885 | 0.819 | 12.32 |
+**Recovering a spent last III.** Start from free I or a reserve II. A lower loss returns to I. A II seal replaces II. Each eligible lower seal may also promote once to the next tier. Use bonuses 4 and 5 at I and II. Test raw 20% and 40%. Separately try **40% fourth** with one external miss counter per source tier, initially zero. Increment once per eligible non-promoting seal, carry both through losses and exits and promote on the fourth eligible seal after three misses in that tier. Reset only the promoting source. Deduplicate by seal receipt. A held card, boss or ineligible seal cannot advance the counter. No ticket refund. This trial cannot guarantee a return time or bypass a blocked route.
 
-For final success q, compare `(2 − investment + q × bonus + (1 − q) × recovery earnings) / (0.5 + q × win minutes + (1 − q) × (4 + recovery minutes))`. Use 95% at 8 minutes and bonus 6 against 85% at 9 minutes with 4 invested and bonus 12. Final rates include death risk after aid. These elapsed budgets absorb any revival time. Assume a successful III replaces itself and enough funds for the selected arm. Loss here follows a profitable first group. Lower-tier bonuses are 4 and 5. No price assigned to ordinary loot. A III quit takes one minute including setup and always needs recovery.
+Propagate probability over source tier, two counters and elapsed half-minutes until residual mass falls below 10⁻¹³. **Mean, P90, Miss 10 and Earned** describe replacement from the stated reserve until III is usable, excluding the triggering loss. Miss 10 measures the remaining probability after ten lower attempts. A missing intermediate route may mean no finite recovery.
 
-**Adverse case.** Despite twice the bonus, enhancement loses on net rate in all four rows. With no reserve, 20% promotion leaves over half still recovering at ten starts. Test a stronger completion offer around the measured tie, or a cheaper investment, before choosing a price. Ask CHII how long recovery should remain attractive. No same-tier rescue or guaranteed award follows.
+| Promote | From | Mean min | P90 | Miss 10 | Earned | Basic | 4/12 | 4/15 | 2/12 | Margin | Win limit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20% | I | 115.00 | 230.5 | 52.27% | 83.09 | 0.840 | 0.789 | 0.887 | 0.866 | 1.22 | 10.71 |
+| 20% | II | 70.00 | 171.0 | 27.51% | 52.53 | 0.871 | 0.828 | 0.960 | 0.931 | 1.71 | 11.32 |
+| 40% | I | 51.25 | 94.0 | 13.94% | 37.30 | 0.876 | 0.830 | 0.985 | 0.952 | 1.80 | 11.41 |
+| 40% | II | 28.75 | 64.0 | 5.67% | 22.02 | 0.899 | 0.869 | 1.064 | 1.022 | 2.16 | 11.83 |
+| 40% fourth | I | 43.90 | 72.5 | 6.00% | 31.99 | 0.881 | 0.838 | 1.004 | 0.968 | 1.88 | 11.51 |
+| 40% fourth | II | 24.32 | 47.0 | 1.80% | 18.69 | 0.902 | 0.875 | 1.081 | 1.037 | 2.22 | 11.89 |
 
-**Free I changes the answer.** A two-unit first group followed by immediate abandonment in one minute earns **2.000/min** against **0.691/min** sealing at 90% success. Test a prospective first credit of one at a resolved chapter, a second later and the same completion award. At 1.5 minutes to the first credit plus 0.5 overhead the exit rate is **0.500/min**. Below about 0.95 active minutes it overtakes the basic control again. Reprice if fast paths or ordinary pickups still dominate. No minimum timer, fee for basic I or clawback of any confirmed amount.
+**Basic and fee/bonus columns** are net Star Remnants per minute for **one III attempt plus replacement after a loss**. For success probability q, fee F, seal award B, win minutes W and recovery income R over D minutes, divide `q × (2 + B) + (1 − q) × (1 + R) − F` by `0.5 + q × W + (1 − q) × (4 + D)`. These are conditional cycle comparisons. A first recovery from I can leave a II reserve, so repeating the I row would misstate long-run play. Estimating a stationary rate requires a policy for retained stock, budgets, counters and route choice.
 
-**Three rewards for two attempts.** The [earlier comparison](https://github.com/alkimiya-works/celestial-path/blob/dc51ee0a8d7317dc93e3747cbfe450f90ace21ef/design/REWARD_LOOP.md) values three V receipts at 23.805 active minutes at 476.10 s each and 4.77 expected rank I equivalents. Consider two temporary guard uses consumed on start, even on failure. Raising final success from 85% to 95% adds only `2 × 0.10 × 1.59 = 0.318` expected equivalents. Reject the exchange for needed gear. For inactive duplicates, compare 0.20 expected avoided losses across the two starts with keeping a spare for another build. At ten wins the three-then-two cycle sacrifices six receipts for four uses. No actual inventory consumption, conversion service or V recovery estimate is assumed.
+**Opportunity cost.** Compare 4/15 first against cheaper 2/12 and the 4/12 control. The extra two upfront buy three more on success, so 4/15 beats 2/12 at identical duration and risk only above two-thirds success. It also ties up the entire price of Counter or Wake. **Margin** is the additional value per attempt over playing basic for the same expected minutes. **Win limit** is the 4/15 win duration in minutes at parity with basic, excluding setup. At raw 40% from I, spending four defers a permanent option. If that option is worth over 1.80 per attempt, enhancement loses its margin. At 70% success the offer falls to 0.830/min. At 85% with 12-minute wins it falls to 0.853/min. Both trail 0.876. In the same reserve state, testing the fourth-success rule cuts P90 from 94 to 72.5 minutes but increases ticket supply. Measure repeated purchases and counter recovery after restarts before considering either change.
+
+**Deliberate basic III exits** keep 1/1/2 at 2/4/6 minutes in the respective arms, pay setup and require replacement every time. Divide retained units plus R by elapsed plus setup plus D. A fee further reduces the rate under identical conditions. All six cases trail playing through in this control.
+
+| III basic exit | From | 25% | 50% | 75% |
+| --- | --- | --- | --- | --- |
+| 20% | I | 0.716 | 0.704 | 0.700 |
+| 20% | II | 0.738 | 0.719 | 0.713 |
+| 40% | I | 0.713 | 0.687 | 0.681 |
+| 40% | II | 0.737 | 0.692 | 0.681 |
+| 40% fourth | I | 0.711 | 0.682 | 0.674 |
+| 40% fourth | II | 0.734 | 0.683 | 0.671 |
+
+**Historical three-for-two trade.** The [earlier comparison](https://github.com/alkimiya-works/celestial-path/blob/dc51ee0a8d7317dc93e3747cbfe450f90ace21ef/design/REWARD_LOOP.md) priced three V receipts at 23.805 minutes and 4.77 expected rank I equivalents. Two temporary guard uses consumed on start, even on failure, raising success from 85% to 95% add only `2 × 0.10 × 1.59 = 0.318` equivalents. Keep needed gear. For inactive duplicates, compare 0.20 expected avoided losses with a spare for another build. No inventory consumption or current timing follows.
 
 ## Replay and restoration
 
-The checker rejects stale price, revision, host, seed, build, layout, aid and offer, and refuses missing stock, funds or evidence. Starting from 10, debit 4 once, leave 2 pending, confirm to 8. Replay across revival, final loss or abandonment leaves 8. An alternative seal adds 6 once to reach 14 even with refused inventory. A late authorised earning can resolve its own pending record. Duplicate and foreign events cannot dispatch. Compare both orders of a recoverable fall and final proof. One uses aid, one does not. Each settles once. Unsafe revival stays on hold.
+The checker rejects stale price, revision, host, seed, build, layout, aid, frozen objectives, threshold arm and offer. No stock, evidence or funds means no admission. In the [independent receipt case](PROGRESSION.md#from-preview-to-return), start at 10, debit 4 once, confirm one credit to 7 and hold another pending. The second confirmation takes the balance to 8 even if delayed past abandonment. Repeated proof, foreign identities and new post-stop work add nothing. Final loss at 8 keeps 8. A separate seal adds 6 once for 14 even with refused delivery.
+
+**Recoverable fall on the final update.** Compare both policies on a complete batch before making any irreversible decision. Test proof then fall, fall then proof, replay and a prior stop. Verify the final objective, every required departure, ownership and no outstanding work. Unknown ordering or contradictory evidence needs a hold.
+
+| Same update | Spend aid first | Seal first if conclusive |
+| --- | --- | --- |
+| All final requirements and departures proven, no earlier stop | Consume one aid and recover safely, then seal once | Seal once with aid intact |
+| Requirement missing or departure outstanding | Use one aid to continue the same fight, no seal | Same |
+| Earlier failure, abandonment or technical hold | Respect stop, no revival or seal | Same |
+| Departure status unknown | Technical hold, preserve balance and aid | Same |
+| Unsafe recovery where aid is needed | Technical hold, no debit or seal | Same |
+
+Test the conclusive seal first to avoid a needless revival, then compare recovery safety and feedback. Neither policy is approved. Exhausted aid and uncertain event ordering must not inherit the recoverable exception. Refer terminal conflicts to [#22](https://github.com/alkimiya-works/celestial-path/issues/22).
 
 The restoration model recomputes a 4% contribution from the **current** baseline. A swap from 100 to 120 gives 104 then 124.8. Reapplying after revival stays at 124.8. Removal, changed character, invalid witness, unsupported effect or MainField gives 120. Restoring the external allocation never reactivates the previous run. In-memory copies model replay only. They cannot prove durable writes, a live effect or safe recovery after every backup rolls back. Require independent revision proof before spending again.
 
 ## Review order
 
-Checked against dev `fef72d5` on 2026-12-13. These are staged comparison inputs. Each PR was open with no submitted reviews or checks reported at inspection. Historical controls remain useful for detecting accidental reuse.
+The [small historical fixture](../analysis/design/fixtures/pr46/historical.json) isolates the original 40e53b7 comparison and its earlier inputs. The old 1.95 seconds per death, six schedule totals and boss-bound controls have no role in current timing or payouts. When a draft exists in `design/data/`, all commands read it and check the historical fields below. Otherwise they explicitly report fixture mode. Malformed, incompatible and stale inputs fail the check. These checks cover only the stated comparison fields. They do not certify entire upstream schemas.
 
-| Input | Comparison and remaining gate |
+| Historical input | Checked scope and next review |
 | --- | --- |
-| [#28 · 318fdf9](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/OBJECTIVES.md) | Review the matched builds and six recomputed schedules first. Keep ordinary objective resolution, six draws and stable `twisted_chronicle` for **Twisted Alliance**. Its older death stop covers terminal loss only. #22 owns the simultaneous recovery question. |
-| [#31 · fe5400e](https://github.com/alkimiya-works/celestial-path/blob/fe5400e6f5b850e651f14173b49183e8c4d4cafc/design/TIERS.md) | Recheck layout and price against those timings. v2 still carries a historical boss and eight extra fast seconds. Use v3 ordinary times. Do not apply the higher layout premium twice. |
-| [#32 · 1b24415](https://github.com/alkimiya-works/celestial-path/blob/1b2441585526a710aa921ad63423b5b33da2d953/design/REWARDS.md) | Check the seven v4 site families against the ordinary finish. Keep [v3 boss-bound delivery](https://github.com/alkimiya-works/celestial-path/blob/12d675586ef77a3411da4d810b4f6faf2ed0f300/design/data/rewards.json) and the earlier fusion study as controls. No specialisation credit in a vanilla request. |
-| [#34 · 87b6b29](https://github.com/alkimiya-works/celestial-path/blob/87b6b29b44c58b1489ccd02972ca8cac3164c42b/design/TILESETS.md) | Rewalk each site for movement, threat readability, selective departures and safe revival. Historical boss footprints supply no timing or ordinary exit requirement. |
-| [#16 via #45 · d17b40a](https://github.com/alkimiya-works/celestial-path/blob/d17b40a07d68e47f2b485899f2592dd333e4f6b5/design/ATLAS.md) | Reprice connected routes, stock recovery and preview invalidation. Keep admission, graph and profile ownership with #16. Test character revision binding independently. |
+| [#28](https://github.com/alkimiya-works/celestial-path/pull/28) · 318fdf9 | Recompute six required and optional totals and check the ordinary terminal. Revisit group identities, overlap and final departures when the replacement lands. |
+| [#31](https://github.com/alkimiya-works/celestial-path/pull/31) · fe5400e | Require the tier and modifier pair together. Check variants, historical boss distinction and stale-offer hold. Reprice actual risk. |
+| [#32](https://github.com/alkimiya-works/celestial-path/pull/32) · 1b24415 | Compare seven ordinary cards, holds, terminal and single request. The older boss trigger and fusion trade are separate controls. Keep delivery open. |
+| [#34](https://github.com/alkimiya-works/celestial-path/pull/34) · 87b6b29 | Check site, tier, objective, variants and holds. Rewalk the new footprint and recovery points. |
+| [#45](https://github.com/alkimiya-works/celestial-path/pull/45) · d17b40a | Check conditional admission, pending rates, terminal, variants and site editions. Revisit stock policy and revision binding. |
 
-Keep [the separate boss mission](https://github.com/alkimiya-works/celestial-path/issues/41) independent. Refer the recovery tail, enhancement trade-off, first earning trigger, simultaneous fall order and any expansion beyond reversible run effects to CHII. [Maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) stay closed.
+The coordinator owns integration after these parallel drafts land. A changed schema requires a new comparison or adapter before use. The board, sample group and credit trials do not consume route counts or historical active-time fields. Keep [boss access](https://github.com/alkimiya-works/celestial-path/issues/41) independent and [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) closed.
