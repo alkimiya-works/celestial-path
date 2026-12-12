@@ -164,4 +164,17 @@ python -IB -X utf8 analysis/design/check_rewards.py
 python -IB -X utf8 analysis/design/check_reward_loop.py
 ```
 
-With `--stdin` the first checker accepts six compact JSON lines in objectives v2, tilesets, tiers, modifiers, legacy rewards, objectives v3 order. Both paths compare the sorted JSON digests with the pinned inputs. The second checker reads local weights independently. Offline checks cover the six historical schedules projected without a boss, all 28 held combinations, 21 distributions, invalid plans, replays and study arithmetic. Keep the 2026-12-13 baselines pinned. Compare later display changes separately, including the unchanged seed, ordered groups and six route fingerprints. CHII must re-pin #28, #31 and #34 together with this v4 table and recheck the ordinary terminal, timing, layouts and site evidence before integration. Never pass a later snapshot off as an original input. No archive rescan or live result is claimed for this revision.
+With `--stdin` the first checker accepts six compact JSON lines in objectives v2, tilesets, tiers, modifiers, legacy rewards, objectives v3 order. Both paths compare the sorted JSON digests with the pinned inputs. The second checker reads local weights independently. Offline checks cover six historical schedules projected without a boss, all 28 held combinations, 21 distributions, invalid plans, replays and study arithmetic.
+
+### Display comparison on 2026-12-13
+
+Keep the six inputs above intact. Compare the [nine objective strings](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/data/objectives.json), [five historical boss labels](https://github.com/alkimiya-works/celestial-path/blob/fe5400e6f5b850e651f14173b49183e8c4d4cafc/design/data/tiers.json), [eight modifier strings](https://github.com/alkimiya-works/celestial-path/blob/fe5400e6f5b850e651f14173b49183e8c4d4cafc/design/data/modifiers.json) and [seven site hold reasons](https://github.com/alkimiya-works/celestial-path/blob/87b6b29b44c58b1489ccd02972ca8cac3164c42b/design/data/tilesets.json) separately.
+
+```powershell
+git fetch origin 318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717 fe5400e6f5b850e651f14173b49183e8c4d4cafc 87b6b29b44c58b1489ccd02972ca8cac3164c42b
+python -IB -X utf8 analysis/design/check_rewards.py --check-displays
+```
+
+The checker verifies the full revised digests first. In comparison copies only, it restores the listed fields and requires an exact match to the historical digests. Four HUD strings and three group cues enter the original [route hash](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/OBJECTIVES.md#handoff-across-iv). Title and preview do not. All six route fingerprints and 36 seed 17 selections must match. The older labels are never player copy.
+
+CHII must re-pin the reviewed #28, #31 and #34 revisions with this v4 table before integration. Recheck the ordinary terminal, timing, layouts and site evidence, then revalidate saved previews under #36. Display equivalence grants no approval. No archive rescan or live result is claimed here.

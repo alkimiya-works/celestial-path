@@ -30,6 +30,19 @@ DIGESTS = {
     "legacy": "f303b9d0056caf6329cc4a87741a158d7731ff5954ed8cecc3d4c3d2ef1f543e",
     "ordinary": "2cd90701e967e289f1fe98baad1fb407d964498567de164f15a1a55fc2531aa0",
 }
+# Separate 2026-12-13 comparison. Never substitute these revisions for the six controls.
+DISPLAY_REFS = {
+    "ordinary": "318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717",
+    "tiers": "fe5400e6f5b850e651f14173b49183e8c4d4cafc",
+    "modifiers": "fe5400e6f5b850e651f14173b49183e8c4d4cafc",
+    "tilesets": "87b6b29b44c58b1489ccd02972ca8cac3164c42b",
+}
+DISPLAY_DIGESTS = {
+    "ordinary": "fa2e858f125af7803cbd7b947edeb68e132b9bad6ea0647de4fbd245955f9dad",
+    "tiers": "f09dfd68580699bde781b5b627c75d1cf84c3d58d6b83649715c699c75d85ee9",
+    "modifiers": "0b94450bdd172f641b9b01539511aa5fd6eeb0184f282cdbc3ff1fcb46ade5b1",
+    "tilesets": "8be15d515c5be3aa4d31c4d76618c6c7e0e039d979cd09d56bdc277968a809ae",
+}
 GOALS = ("purge", "hunt", "twisted_chronicle")
 # Draft IDs stay fixed across the naming pass. Use labels in tables and output.
 LABELS = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
@@ -41,6 +54,10 @@ def unique(pairs):
     obj = dict(pairs)
     assert len(obj) == len(pairs), "Duplicate JSON field"
     return obj
+
+
+def digest(data):
+    return sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
 def draft(name):
@@ -56,11 +73,41 @@ def draft(name):
         print(f"Using {ref}")
     data = json.loads(raw, object_pairs_hook=unique)
     if name in DIGESTS:
-        assert sha256(json.dumps(data, sort_keys=True).encode()).hexdigest() == DIGESTS[name], name
+        assert digest(data) == DIGESTS[name], name
     version = {"rewards": 4, "legacy": 3, "ordinary": 3, "bosses": 1}.get(name, 2)
     assert type(data["schema_version"]) is int and data["schema_version"] == version
     assert data["status"] == ("hold_for_live_verification" if name not in ("bosses", "tilesets") else "pending_playtest")
     return data
+
+
+def check_display_inputs(ordinary, tiers, pool, sites):
+    """Prove that only the reviewed display fields differ from the pinned controls."""
+    def compare(name, baseline, paths):
+        filename = "objectives" if name == "ordinary" else name
+        ref = DISPLAY_REFS[name] + f":design/data/{filename}.json"
+        current = json.loads(subprocess.check_output(["git", "show", ref], cwd=ROOT), object_pairs_hook=unique)
+        assert digest(current) == DISPLAY_DIGESTS[name], ref
+        # Replace only the expected text in this comparison copy. The original
+        # digest includes all route hashes, draws, timing, IDs and hold flags.
+        for *parents, field in paths:
+            old, new = baseline, current
+            for key in parents:
+                old, new = old[key], new[key]
+            assert isinstance(new[field], str) and new[field].strip() and new[field] != old[field], (ref, field)
+            new[field] = old[field]
+        assert digest(current) == DIGESTS[name], ref
+        print(f"Matched {ref} with {len(paths)} display changes.")
+
+    compare("ordinary", ordinary, [
+        *(("shared", "hud", field) for field in ("setup", "abort", "player_death", "run_failed")),
+        ("elite_draw", "formation", "turnleaf", "tell"),
+        ("elite_draw", "effect", "fleet_script", "tell"),
+        ("elite_draw", "effect", "chorus", "tell"),
+        ("objectives", 2, "title"), ("objectives", 2, "preview"),
+    ])
+    compare("tiers", tiers, [("tiers", i, "boss_band") for i in range(5)])
+    compare("modifiers", pool, [("modifiers", i, key) for i in range(4) for key in ("name", "preview")])
+    compare("tilesets", sites, [("sites", i, "hold") for i in range(7)])
 
 
 def layouts(tier, baseline, pool):
@@ -639,12 +686,14 @@ def check_docs():
 
 
 if __name__ == "__main__":
-    if not __debug__ or sys.argv[1:] not in ([], ["--stdin"]):
-        sys.exit("Run check_rewards.py [--stdin] without -O.")
+    if not __debug__ or sys.argv[1:] not in ([], ["--stdin"], ["--check-displays"]):
+        sys.exit("Run check_rewards.py [--stdin | --check-displays] without -O.")
     objectives, sites, tiers, pool, legacy, ordinary = map(draft, PENDING)
     data = draft("rewards")
     times = pacing(objectives, tiers)
     routes = check_ordinary(objectives, ordinary, data, times)
+    if sys.argv[1:] == ["--check-displays"]:
+        check_display_inputs(ordinary, tiers, pool, sites)
     legacy_control(objectives, tiers, pool, sites, legacy)
     fixtures(legacy)
     cases = ordinary_sites(ordinary, tiers, pool, sites)
