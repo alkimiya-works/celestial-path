@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 # The documented isolated (-I) invocation excludes the script directory.
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from progression_objectives import check, objectives, predicates
+from progression_objectives import check, compare_tiers, objectives, predicates, tier_contract
 
 
 def load(path):
@@ -1017,27 +1017,58 @@ def early_exits():
     table(["III from I", "Trial", "Recovered", "Basic", "4/12", "4/15", "2/12", "4/15 margin"], offers)
 
 
+def present(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def tier_trials(doc, plans, root):
+    evidence = load(HERE / "fixtures/pr46/tiers_v3.json")
+    expected = tier_contract(doc, plans, evidence)
+    tier_path, mod_path = root / "tiers.json", root / "modifiers.json"
+    actual = present(tier_path)
+    check(actual == present(mod_path), "incomplete tier v3 pair")
+    if actual:
+        tiers, pool = load(tier_path), load(mod_path)
+        print("Tiers: checkout tiers.json and modifiers.json")
+    else:
+        tiers, pool = expected, evidence["modifiers"]
+        print("Tiers: FIXTURE pr46/tiers_v3.json with v4 route projections")
+    cards = compare_tiers(tiers, pool, expected, evidence)
+    check(all(t > 3 or risk == "standard" for t, _, risk, _, _ in cards), "synthetic fees must stay separate")
+    print("42 held tier, band, risk and route combinations. No higher layout at I-III.")
+    for path, bad in [
+            ("0.schema_version", 2), ("1.schema_version", 2), ("0.shared.objective_schema_version", 3),
+            ("0.shared.setup.next_wave_at", 3), ("0.shared.terminal.boss_requests", 1),
+            ("0.shared.contacts.actual_active_s", 300), ("0.shared.live_allowlist", ["go"]),
+            ("0.routes.0.variant", "crossroads"), ("0.routes.1.resolved_sha256", "old"),
+            ("0.routes.3.route_sha256", "old"), ("0.routes.2.pack_sizes.12", 24),
+            ("0.tiers.0.entry_tickets", 1), ("1.risk.higher_if_any.radius_at_most_m", 14),
+            ("1.selection.on_stale", "go"), ("1.modifiers.0.values_by_tier.1.0", 13)]:
+        pair = deepcopy([tiers, pool])
+        node = pair
+        *parts, last = [int(k) if k.isdigit() else k for k in path.split(".")]
+        for part in parts:
+            node = node[part]
+        node[last] = bad
+        rejects(lambda value: compare_tiers(*value, expected, evidence), pair)
+
+
 def compare_drafts(old, root):
     """Read only owned comparison fields. No historical schedule can drive the proposal."""
     req = "hold_for_live_verification"
-    versions = {"tiers": (2, req), "modifiers": (2, req),
-                "rewards": (4, req), "tilesets": (2, "pending_playtest"), "atlas": (3, "pending_playtest")}
+    versions = {"rewards": (4, req), "tilesets": (2, "pending_playtest"), "atlas": (3, "pending_playtest")}
     files = {key: root / (key + ".json") for key in versions}
-    actual = {key: load(path) for key, path in files.items() if path.exists() or path.is_symlink()}
-    check(("tiers" in actual) == ("modifiers" in actual), "incomplete tier draft")
+    actual = {key: load(path) for key, path in files.items() if present(path)}
     for key, doc in actual.items():
         check(type(doc["schema_version"]) is int and (doc["schema_version"], doc["status"]) == versions[key],
               f"unsupported {key} draft, review its contract")
         check(doc.get("live_approvals", []) == doc.get("live_allowlist", []) == [], f"live {key} input")
     terminal = old["ordinary_terminal"]
     routes = {(k, variant) for k, variant, _, _ in old["objective_totals"]}
-    if "tiers" in actual:
-        doc = actual["tiers"]
-        check(doc["shared"]["objective_schema_version"] == 2 and
-              type(doc["shared"]["boss_count"]) is int and doc["shared"]["boss_count"] == old["tier_boss_count"] and
-              sorted((r["id"], r["variant"]) for r in doc["routes"]) == sorted(routes), "old tiers")
-        selection = actual["modifiers"]["selection"]
-        check(selection["on_stale"] == selection["on_empty"] == old["stale_modifier"], "modifiers")
     if "rewards" in actual:
         doc = actual["rewards"]
         check(doc["live_allowlist"] == [] and doc["trigger"] == terminal and doc["scope"] == "ordinary"
@@ -1108,8 +1139,7 @@ def historical():
         path = Path(folder)
         for name, contents in [
                 ("atlas", "{"), ("rewards", '{"schema_version":3,"status":"hold_for_live_verification"}'),
-                ("tiers", '{}'), ("tilesets", '{"schema_version":1,"schema_version":2}'),
-                ("modifiers", '{"rate":NaN}')]:
+                ("tilesets", '{"schema_version":1,"schema_version":2}'), ("rewards", '{"rate":NaN}')]:
             file = path / (name + ".json")
             file.write_text(contents, encoding="utf-8")
             rejects(lambda root: compare_drafts(old, root), path)
@@ -1126,11 +1156,13 @@ def main():
           not ({"pins", "routes", "active_s"} & DATA.keys())
           and DATA["status"] == "offline_hypotheses_only", "disabled")
     path = DESIGN / "data/objectives.json"
-    fixture = not (path.exists() or path.is_symlink())
+    fixture = not present(path)
     if fixture:
         path = HERE / "fixtures/pr46/objectives_v4.json"
     print("Objectives:", "FIXTURE pr46/objectives_v4.json" if fixture else "checkout objectives.json")
-    layouts = objectives(load(path), fixture)
+    doc = load(path)
+    layouts, plans = objectives(doc, fixture)
+    tier_trials(doc, plans, DESIGN / "data")
     historical()
     compare_builds()
     useful_choices()
@@ -1155,7 +1187,8 @@ def main():
         for label, s in measure(load(args.observations)).items():
             print(label, "n", s["runs"], "mean active seconds", s["active"] / s["runs"],
                   "mean engaged", s["engaged"] / s["runs"], "net/min", s["net"] * 60 / s["seconds"],
-                  "pickups/min", s["pickups"] * 60 / s["seconds"])
+                  "pickups/min", s["pickups"] * 60 / s["seconds"],
+                  "net/active hour", s["net"] * 3600 / s["active"] if s["active"] else "unknown")
     else:
         print("Measured active time, contacts and rates unknown.")
     print("Offline examples passed. No live approvals.")

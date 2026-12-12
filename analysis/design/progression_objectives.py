@@ -2,8 +2,9 @@
 from collections import Counter, defaultdict
 from copy import deepcopy
 from hashlib import sha256
-from itertools import chain
+from itertools import chain, product
 import json
+from math import pi, sin
 
 
 def check(condition, message):
@@ -181,4 +182,67 @@ def objectives(doc, fixture):
     for key, plan in zip(layouts, plans, strict=True):
         print(*key, "packs", plan["pack_sizes"], "predicates", ROUTES[key][1],
               "route", plan["route_sha256"], "resolved", plan["resolved_sha256"])
-    return layouts
+    return layouts, plans
+
+
+def tier_contract(doc, plans, evidence):
+    """Derive the v3 tier handoff from v4. Omit the upstream-only role counts and draw."""
+    shared = {k: doc["shared"][k] for k in ("setup", "contacts", "terminal")}
+    shared.update(field=doc["example_field"], objective_schema_version=doc["schema_version"],
+                  minimum_active_s=doc["admission"]["minimum_active_s"],
+                  preferred_faced=doc["admission"]["preferred_faced"], storage="external_profile_only",
+                  test_clock="elapsed_since_run_start", live_allowlist=[],
+                  all_actors=dict(hp_stat="Hp", max_hp_add=0, refill_current=False,
+                                  multipliers=dict(hp=1, damage=1, defence=1, speed=1)))
+    routes = []
+    for (kind, variant), plan in zip(ROUTES, plans, strict=True):
+        row = {k: v for k, v in plan.items() if k not in ("role_counts", "fixture_draw")}
+        routes.append(dict(id=kind, variant=variant, **row))
+    return dict(schema_version=3, status=doc["status"], shared=shared, routes=routes, tiers=evidence["tiers"])
+
+
+def compare_tiers(tiers, pool, expected, evidence):
+    check(digest(tiers) == digest(expected), "stale tier v3 routes, metadata or admission")
+    check(digest(pool) == digest(evidence["modifiers"]), "stale modifier v3 policy")
+    check(pool["status"] == tiers["status"] and pool["schema_version"] == 3
+          and pool["selection"]["on_stale"] == pool["selection"]["on_empty"] == "withhold_chronicle",
+          "modifier holds")
+    # Reproduce the stationary eligibility screen. Placement in game remains unknown.
+    layouts = [[(14, 6)], [(13.5, 6), (16, 6)], [(14, 5.5), (14, 6.25)],
+               [(13, 5.5), (16, 6.5), (16, 7)], [(12.5, 5.5), (17, 7.5), (18, 7.5), (18, 8)]]
+    rule = pool["risk"]["higher_if_any"]
+    limits = pool["limits"]
+    setup = tiers["shared"]["setup"]
+    cards = set()
+    for i, (tier, pairs) in enumerate(zip(tiers["tiers"], layouts, strict=True)):
+        check(tier["tier"] == i+1 and tier["entry_tickets"] == int(i > 0)
+              and tier["reward_band"] == "I II III IV V".split()[i], "band or ticket")
+        axes = []
+        for slot, field in (("prefix", "radius_m"), ("suffix", "spread_m")):
+            values = {}
+            for mod in pool["modifiers"]:
+                if mod["slot"] == slot:
+                    for value in mod["values_by_tier"][i]:
+                        check(mod["set"] == field and value not in values
+                              and limits[field][0] <= value <= limits[field][1], "tier modifier axis")
+                        values[value] = mod["id"]
+            check(int(bool(values)) == tier[slot+"es"], "affix count")
+            axes.append(values or {setup[field]: None})
+        legal = []
+        for r, s in product(*axes):
+            if [axes[0][r], axes[1][s]] in pool["selection"]["excluded_pairs"]:
+                continue
+            if (r-s >= limits["min_radius_minus_spread_m"] and r+s <= limits["max_radius_plus_spread_m"]
+                    and 2*s*sin(pi/setup["wave_size"]) >= limits["min_member_chord_m"]
+                    and 2*r*sin(pi/setup["ring"])-2*s+1e-10 >= limits["min_adjacent_circle_gap_m"]):
+                legal.append((r, s))
+        check(sorted(legal) == pairs, "layout drift")
+        higher = {(r, s) for r, s in legal if r <= rule["radius_at_most_m"] or r+s >= rule["outer_reach_at_least_m"]}
+        check(higher == [set(), set(), set(), {(13, 5.5)}, {(12.5, 5.5), (18, 7.5), (18, 8)}][i]
+              and pool["risk"]["default"] == "standard", "tier risk")
+        for row in tiers["routes"]:
+            for pair in legal:
+                risk = "higher" if pair in higher else "standard"
+                cards.add((tier["tier"], tier["reward_band"], risk, row["id"], row["variant"]))
+    check(len(cards) == 42 and not tiers["shared"]["live_allowlist"], "held tier joins")
+    return cards

@@ -35,7 +35,7 @@ You have everything you want from the campaign. You clear packs comfortably. In 
 
 ### Atlas contingency while native support is unproven
 
-The [updated owner direction](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7655797062) keeps the Atlas overlay as the working fallback. Test **World Map → Atlas** and **Skills → Constellation** independently with overlay rendering disabled. Keep each fallback until its own native flow works in game. The existing overlay is available, while the matching **Atlas → Constellation** page and both native flows remain proposals. Use the same content, actions and external balance. No third-party method or additional skill graph.
+The [updated owner direction](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7655797062) keeps the Atlas overlay as the working fallback. Test **World Map → Atlas** and **Skills → Constellation** independently with overlay rendering disabled. Both Atlas surfaces show the same [single star chart](https://github.com/alkimiya-works/celestial-path/blob/37ddca2803f0629e4510b01b3c33ac0b00f7f63b/design/ATLAS_MAP.md). Show unlock links and star previews at an eligible hub. Keep campaign terrain free of Starpath icons and routes. Keep each fallback until its own native flow works in game. The existing overlay is available, while the matching **Atlas → Constellation** page and both native flows remain proposals. Use the same content, actions and external balance. No third-party method or additional skill graph.
 
 Use the same interaction table on both paths. Highlight the current node and named links with shape and text as well as colour. Offer a readable linear list in graph order, labelled locks, scalable text and visible keyboard, pointer and controller hints. Preview changes and cascading refunds together. Show free respec, remaining points, technique price, available Remnants, new balance and disabled effects before confirmation. Cancel restores the draft. Back from a dirty draft asks before discarding, then returns focus to the invoking Atlas control or Skills row. Close discards uncommitted changes. Restore the last valid selection on reopen. Verify focus, contrast, language fit and all actions on each path independently.
 
@@ -57,7 +57,7 @@ Try one point after ordinary seals 1, 2, 3, 5, 7 and 10, including repeat seals.
 
 ## From preview to return
 
-**Illustrative independent receipt test.** These prices and the six-unit bonus isolate [#42](https://github.com/alkimiya-works/celestial-path/issues/42). The [investment comparison](PROGRESSION_TESTS.md#what-recovery-costs) varies the bonus separately.
+**Illustrative independent receipt test.** These prices and the six-unit bonus isolate [#42](https://github.com/alkimiya-works/celestial-path/issues/42). The [investment comparison](PROGRESSION_TESTS.md#what-recovery-costs) varies the bonus separately. This fictional III offer tests accounting only. [Tier v3](PROGRESSION_TESTS.md#tier-and-risk-boundaries) has higher layouts only at IV and V.
 
 > **Open Starpath · The Empty Watch · III · Purge**<br>
 > Last III ticket · 1 → 0 on entry. Star Remnants 10. Optional enhancement 4 → balance 6. Seal bonus 6. Destruction offer pending validation.<br>
