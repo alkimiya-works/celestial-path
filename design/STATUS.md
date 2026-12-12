@@ -1,10 +1,10 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+**Last updated 2026-12-13.** See [Starpath progression](#starpath-character-progression--2026-12-13) for the current topic. The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
 
 ## Next steps
 
-The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
+The boss survey is ready for design review and handoff to engine. The order below records the original handoff. The [current comparisons](PROGRESSION_TESTS.md#review-order) use the five open design drafts.
 
 | Order | Design issue | Handoff |
 | --- | --- | --- |
@@ -26,3 +26,11 @@ The boss survey is ready for design review and handoff to engine. The other five
 | What does a clear unlock, and what survives a restart? | Design owes an example progression and roll in #16. Engine tests round-trip persistence and recovery against that schema in [#20](https://github.com/alkimiya-works/celestial-path/issues/20). Unlock costs and reward economics remain open. |
 
 **Separate follow-up risk.** A required target might never spawn, disappear without a death event or remain alive beyond a gate while the player stays in bounds. PoC 2 observed a self-death and zero spawn failures. Design owns a scenario matrix including a reachable control for the maintainer to test. Recovery, credit, attempts and payout in those cases remain open. [#24 Missing or unreachable targets](https://github.com/alkimiya-works/celestial-path/issues/24) · [PoC 2 observations](../reports/poc2-live-verification-2026-12-12.md)
+
+## Starpath character progression · 2026-12-13
+
+[Player plan for #39](PROGRESSION.md) · [Offline trials](PROGRESSION_TESTS.md). The [current set](PROGRESSION_TESTS.md#review-order) joins v5 objectives, v4 tiers and modifiers, v4 rewards overlap.2, v4 sites and Atlas v5 alpha-5 to unchanged progression v2. All 48 choices remain held. Ordinary trials budget 8 × 40. No measured active duration or contact count for the current builds. Keep the old v2 contact range inert.
+
+**Results.** The [two journeys](PROGRESSION_TESTS.md#ten-openings-each) keep character points independent of Atlas unlocks and Star Remnants. C reduces early exit income but also halves honest halfway earnings. Full proof can precede 29 or 26 departure confirmations. Neither free root has a verified landing. No finite recovery time follows when both are held.
+
+**Next.** Run the [maintainer gates](PROGRESSION.md#implementation-sequence-and-maintainer-tests) before reconsidering #28. Test four developed builds against the same control. Record action choices, active time, actual exchanges, pending exits and Abort availability. Keep the single star chart and matching Atlas overlay until native World Map and fourth Skills flows pass independently. Decide aid priority and limits, ticket supply, combat effects, prices and the [earnings trial](PROGRESSION_TESTS.md#handoff-to-rewards) only after evidence. Delivery remains open under #19. No live or balance approvals.

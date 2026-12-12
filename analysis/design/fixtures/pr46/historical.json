@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "scope": "historical_comparison_only",
+  "old_free_i": {
+    "early_credit": 2,
+    "exit_min": 1,
+    "win_min": 8.5,
+    "loss_min": 4.5,
+    "success": 0.9,
+    "bonus": 4
+  }
+}
