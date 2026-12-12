@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "status": "pending_playtest",
+  "example_field": "RoguelikeField",
+  "actors": {
+    "axe": "NIM_Bandit_OneHandAxe_50025",
+    "mace": "NIM_Bandit_OneHandMace_50028",
+    "bola": "NIM_Bandit_OneHandBola_50027",
+    "dagger": "NGM_Bandit_Leader_OneHandDagger_50011",
+    "sword": "NHM_Hernand_Soldiers_OneHandSword_53201",
+    "spear": "NHM_Hernand_Soldiers_TwoHandSpear_53202",
+    "shield": "NHM_Hernand_Soldiers_SwordShield_53228"
+  },
+  "shared": {
+    "setup": {
+      "layout": "player_relative_ring",
+      "spawn_interval_ms": [150, 250],
+      "pack_count": 3,
+      "pack_size": 4,
+      "time_limit_source": "run_definition",
+      "clock_start": "first_pack_request"
+    },
+    "credit": {
+      "identity": ["run", "attempt", "slot", "spawn_instance"],
+      "progress": "first_confirmed_death_of_active_target",
+      "killer_required": false,
+      "player_kills": "confirmed_player_source_only",
+      "rationale": "A dead target cannot be killed again. Require a confirmed death so a missing actor never grants progress.",
+      "examples": [
+        "Purge with eleven player kills and one self-death reaches 12/12 with eleven player kills.",
+        "A confirmed fatal fall of the last Hunt leader reaches 3/3 without a player kill.",
+        "A confirmed fatal fall of the active boss clears once without a player kill.",
+        "A disappearance without death adds nothing. A duplicate or cleanup event adds nothing."
+      ]
+    },
+    "boss": {
+      "source": "validated_run_boss",
+      "role": "boss",
+      "count": 1,
+      "requires": ["all_pack_slots_bound", "objective_met", "every_pack_member_confirmed_dead_or_withdrawn"],
+      "clear": "first_confirmed_death_of_active_boss",
+      "reward_requests_per_cleared_run": 1,
+      "reward_requests_otherwise": 0
+    },
+    "stop_before_progress": ["abort", "player_death", "timeout", "boundary_failure"],
+    "hud": {
+      "setup": "Entering the chronicle",
+      "time": "Time left {remaining}",
+      "boss_pending": "Boss approaching",
+      "boss_active": "Defeat the map boss",
+      "clear": "Rift sealed",
+      "player_kills": "Your kills {kills}",
+      "abort": "Chronicle abandoned",
+      "player_death": "Attempt ended • You fell",
+      "timeout": "Attempt ended • Time expired",
+      "boundary_warning": "Return to the combat area",
+      "boundary_failure": "Attempt ended • Outside the combat area",
+      "run_failed": "Chronicle failed",
+      "unresolved": "Target unconfirmed"
+    }
+  },
+  "objectives": [
+    {
+      "id": "purge",
+      "title": "Purge",
+      "preview": "Clear all three bandit packs.",
+      "hostility": "standard",
+      "packs": [
+        { "bandit": ["axe", "mace", "bola", "axe"] },
+        { "bandit": ["mace", "bola", "axe", "mace"] },
+        { "bandit": ["bola", "axe", "mace", "bola"] }
+      ],
+      "goals": { "bandit": 12 },
+      "match": "all",
+      "hud": {
+        "progress": "Bandits {bandit}/12 • Packs cleared {packs}/3",
+        "last": "One bandit left"
+      }
+    },
+    {
+      "id": "hunt",
+      "title": "Hunt",
+      "preview": "Find the dagger leader in each pack. Defeat the leader to scatter the escorts.",
+      "hostility": "standard",
+      "packs": [
+        { "leader": ["dagger"], "escort": ["axe", "axe", "mace"] },
+        { "leader": ["dagger"], "escort": ["mace", "mace", "bola"] },
+        { "leader": ["dagger"], "escort": ["bola", "bola", "axe"] }
+      ],
+      "goals": { "leader": 3 },
+      "match": "all",
+      "on_leader_death": "withdraw_living_escorts_of_same_pack",
+      "hud": {
+        "progress": "Dagger leaders {leader}/3",
+        "last": "One dagger leader left",
+        "withdrawal": "Escorts leaving"
+      }
+    },
+    {
+      "id": "twisted_chronicle",
+      "title": "Twisted Chronicle",
+      "preview": "Hernand soldiers fight alongside the bandits. Defeat all six of either side.",
+      "hostility": "twisted",
+      "packs": [
+        { "soldier": ["spear", "sword"], "bandit": ["axe", "mace"] },
+        { "soldier": ["shield", "spear"], "bandit": ["mace", "bola"] },
+        { "soldier": ["sword", "shield"], "bandit": ["bola", "axe"] }
+      ],
+      "goals": { "soldier": 6, "bandit": 6 },
+      "match": "any",
+      "on_goal_met": "withdraw_living_remainder",
+      "hud": {
+        "progress": "Break the pact • Hernand {soldier}/6 or bandits {bandit}/6",
+        "withdrawal": "Pact broken • Survivors leaving"
+      }
+    }
+  ]
+}
