@@ -31,20 +31,20 @@ These are dated examples of player decisions. Named systems in this section belo
 
 An illustrative **second build** needs Destruction III, components for the boots and then Insight III. Assume all native prerequisites, fees, compatible sockets and other ingredients are available. These are held, conditional offers. The player already has access to IV and V, two V entries, one IV entry and a separate practice admission. Spend one on an acknowledged new start. For this experiment a normal success replaces the same tier. A separate roll below 20 out of 100 offers promotion when eligible. No promotion at V. No extra stack. No spare drops or retries in this ledger. A paid preparation is abstract and consumed on start. It never changes an existing preview.
 
-Use [the proposed distributions](REWARDS.md#choose-before-entry). V means The Last Landing, higher Purge. IV means The Wrong Standard, higher Hunt. Each row has 30 seconds of setup plus estimated active time. Exclude unmeasured crafting, return and resupply. A delivery here means hypothetical exact proof. D and I in the inventory column mean Destruction and Insight. Ranks are Roman numerals.
+Use [the proposed distributions](REWARDS.md#choose-before-entry). V means The Last Landing, higher Purge. IV means The Wrong Standard, higher Hunt. Each row has 30 seconds of setup plus estimated active time. Exclude unmeasured crafting, return and resupply. A delivery here means hypothetical exact proof. Ranks are Roman numerals.
 
 | Start | Page, decision and danger | Draw and change | Stock after (V, IV) | Minutes to date | Next test |
 | ---: | --- | --- | --- | ---: | --- |
-| 1 | V, circle the marked group | 41 → D I | 2, 1 | 8.44 | Keep it and seek a pair. |
-| 2 | V, commit scarce preparation and rush the open flank | Fail at 240 s, no draw | 1, 1 | 12.94 | Preparation lost. D I stays. Change approach. |
-| 3 | V, draw the near group clear | 50 → D I, fuse both into D II | 1, 1 | 21.37 | One more II would finish. |
-| 4 | V, avoid the crossfire | 74 → D II, fuse both into D III | 1, 1 | 29.81 | Fit it. Stop pursuing damage copies. |
+| 1 | V, circle the marked group | 41 → Destruction I | 2, 1 | 8.44 | Keep it and seek a pair. |
+| 2 | V, commit scarce preparation and rush the open flank | Fail at 240 s, no draw | 1, 1 | 12.94 | Preparation lost. Destruction I stays. Change approach. |
+| 3 | V, draw the near group clear | 50 → Destruction I, fuse both into Destruction II | 1, 1 | 21.37 | One more II would finish. |
+| 4 | V, avoid the crossfire | 74 → Destruction II, fuse both into Destruction III | 1, 1 | 29.81 | Fit it. Stop pursuing damage copies. |
 | 5 | IV, focus leaders, let escorts leave | 59 → two components, promotion 65 misses | 1, 1 | 39.25 | Bank for boots. Test the new socket first. |
 | 6 | Separate single-boss practice, measure one opening | 180 s, practice admission spent, no ordinary draw | 1, 1 | 42.75 | Assume damage suffices but closing distance still costs a hit. |
 | 7 | IV, repeat the courier line | 08 → one component, promotion 12 succeeds | 2, 1 | 52.19 | With the other inputs, craft boots. Compare approach and recovery. |
-| 8 | IV, switch to the Insight page before entry | 70 → I II, promotion 55 misses | 2, 1 | 61.63 | Keep the first II. Compare the same opening. |
-| 9 | IV, test the opposite flank | 88 → I II, promotion 80 misses | 2, 1 | 71.08 | Fuse to I III for the second set. Test consistency. |
-| 10 | V, retest the original approach | 22 → spare D I | 2, 1 | 79.51 | No immediate upgrade. Keep only for a new set or change pursuit. |
+| 8 | IV, switch to the Insight page before entry | 70 → Insight II, promotion 55 misses | 2, 1 | 61.63 | Keep the first II. Compare the same opening. |
+| 9 | IV, test the opposite flank | 88 → Insight II, promotion 80 misses | 2, 1 | 71.08 | Fuse to Insight III for the second set. Test consistency. |
+| 10 | V, retest the original approach | 22 → spare Destruction I | 2, 1 | 79.51 | No immediate upgrade. Keep only for a new set or change pursuit. |
 
 This is eight ordinary successes, one failed investment and one boss detour. The two pairs never mix families. A missing blueprint, charge mismatch or failed use ends the experiment before another offer. Do not infer a native boot speed bonus, a fusion failure probability, an unlocked recipe or a second payout. The boss can be skipped or lost without changing ordinary stock. Count its own confirmed fall only within its mission. A disappearance holds that mission. First success could expose a choice of the next practice pattern, repeats a different pattern to rehearse. Compare that choice with unrestricted practice in #41. Neither is required for ordinary entry.
 
@@ -73,6 +73,19 @@ For success probability p, elapsed minutes per success are win time + (setup + (
 **Does boss access distort the route?** Over ten fresh attempts with enough stock, use the same standard assumptions as a cheap I control versus the higher V case. One hypothetical practice chance per success gives 9.5 chances in 83 minutes versus 8.5 in 87.5. A flat earn rule favours I. Test a higher-tier choice of two eligible practice patterns for one start against a single pattern and against free practice. Preserve earned access after a failed trial. No access award from retries and no extra ordinary reward for a boss.
 
 ## When upgrades run out
+
+Here the player needs only one more matching III. Count I-equivalent inputs toward that goal, capped at four, and keep overshoot as unused stock. One delivered item can represent several units of progress. With no remaining socket need, the entire gross column is surplus. More risk widens the gap in unused stock after the fourth receipt.
+
+| V Purge | Verified clears | Expected gross | Useful toward one III | Surplus |
+| --- | ---: | ---: | ---: | ---: |
+| standard | 1 | 1.45 | 1.45 | 0.00 |
+| higher | 1 | 1.59 | 1.59 | 0.00 |
+| standard | 4 | 5.80 | 4.00 | 1.80 |
+| higher | 4 | 6.36 | 4.00 | 2.36 |
+| standard | 10 | 14.50 | 4.00 | 10.50 |
+| higher | 10 | 15.90 | 4.00 | 11.90 |
+
+**Vanilla comparison.** Four available Cells, four appropriate gems, four eligible group inputs and seven station operations could already cover one III. Time the actual trip, services and any missing inputs. Against the 22.45 active minutes projected for V higher Purge, seven one-minute operations with stocked inputs would leave only 15.45 minutes for acquiring missing supplies before reaching that baseline. Add travel, failures and any residual fusion operations to the corresponding side. If a native circuit covers a missing component faster than one IV Hunt or extraction supplies the scale immediately, compare a different goal. Do not price the card as seven saved operations on every delivery.
 
 | Experiment, all unapproved | First gain and repeat reason | Failure, removal and cost |
 | --- | --- | --- |

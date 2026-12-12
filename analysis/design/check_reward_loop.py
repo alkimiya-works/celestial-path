@@ -120,11 +120,26 @@ def ledger(odds, doc):
         assert f"| {stock[5]}, {stock[4]} | {rounded(elapsed / 60)} |" in row
     assert stock == {5: 2, 4: 1, None: 0} and grants == 8
     assert +pieces == {("D", 3): 1, ("I", 3): 1, ("D", 1): 1}
-    # One desired socket versus an already complete set. Ignore speculative resale.
-    for need, expected in ((1, 1), (0, 0)):
-        usable = [min(need, n) for n in range(11)]
-        assert usable[1] == usable[10] == expected
     print("Ten starts, eight ordinary receipts, two completed sockets, one craft and one spare.")
+
+
+def saturation(weights, doc):
+    """Cap useful input at one matching III. Surplus has no presumed resale or recycling value."""
+    for risk in ("standard", "higher"):
+        distribution = Counter({0: F(1)})
+        for clear in range(1, 11):
+            after = Counter()
+            for total, mass in distribution.items():
+                for gain, weight in zip((1, 2, 4), weights[5, risk]["purge"], strict=True):
+                    after[total + gain] += mass * F(weight, 100)
+            distribution = after
+            assert after.total() == 1
+            if clear in (1, 4, 10):
+                gross = sum(n * p for n, p in after.items())
+                useful = sum(min(n, 4) * p for n, p in after.items())
+                assert useful == (gross if clear == 1 else 4)
+                assert f"| {risk} | {clear} | {rounded(gross)} | {rounded(useful)} | {rounded(gross-useful)} |" in doc
+    print("One remaining socket saturates by four deliveries. Checked surplus at 1, 4 and 10.")
 
 
 if __name__ == "__main__":
@@ -135,3 +150,4 @@ if __name__ == "__main__":
     weights = {(r["tier"], r["risk"]): r for r in data["weights_pct"]}
     compare(weights, study)
     ledger(weights, study)
+    saturation(weights, study)
