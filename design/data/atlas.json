@@ -1,0 +1,87 @@
+{
+  "schema_version": 2,
+  "graph_revision": "alpha-2",
+  "status": "pending_playtest",
+  "field": "RoguelikeField",
+  "access": {
+    "gate": "post_umbra",
+    "quest": "Quest_Caliburn_Boss_MyurdinUmbra",
+    "knowledge": ["Knowledge_Unique_MyurdinUmbra", "Knowledge_Umbra_Boss"],
+    "primary_hub": "Region_Node_Abyssone_0002",
+    "dlc_01_hub": "Region_Node_Abyssone_GardenofTrials",
+    "trigger": "Celestial Astrolabe",
+    "sandbox_override": "story_gate_only"
+  },
+  "route": {
+    "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
+    "minimum_active_s": 300,
+    "preferred_faced": [100, 300],
+    "final_boss_count": 1
+  },
+  "nodes": [
+    {
+      "site": "stone_altar",
+      "region": "Region_Node_Crim_DesolateStoneAltar",
+      "tier": 1,
+      "after_any": [],
+      "objective": "purge",
+      "variants": ["normal", "crossroads"],
+      "editions": { "material": "scale", "socket": "destruction" }
+    },
+    {
+      "site": "stonemire",
+      "region": "Region_Node_Del_StonemireRuins",
+      "tier": 1,
+      "after_any": [],
+      "objective": "hunt",
+      "variants": ["normal", "dispatch"],
+      "editions": { "material": "component", "socket": "insight" }
+    },
+    {
+      "site": "sunrise",
+      "region": "Region_Sunrise_Plain",
+      "tier": 2,
+      "after_any": ["stone_altar", "stonemire"],
+      "objective": "twisted_chronicle",
+      "variants": ["normal", "broken_ranks"],
+      "editions": { "material": "component", "socket": "destruction" }
+    },
+    {
+      "site": "abyss_0089",
+      "region": "Region_Node_Abyssone_0089",
+      "tier": 2,
+      "after_any": ["stone_altar", "stonemire"],
+      "objective": "twisted_chronicle",
+      "variants": ["normal", "broken_ranks"],
+      "editions": { "material": "component", "socket": "insight" }
+    },
+    {
+      "site": "icemoor",
+      "region": "Region_Node_Her_IcemoorCastleRuins",
+      "tier": 3,
+      "after_any": ["sunrise", "abyss_0089"],
+      "objective": "purge",
+      "variants": ["normal", "crossroads"],
+      "editions": { "material": "scale", "socket": "destruction" }
+    },
+    {
+      "site": "red_mountain",
+      "region": "Region_Node_Crim_RedMountainFort",
+      "tier": 4,
+      "after_any": ["icemoor"],
+      "objective": "hunt",
+      "variants": ["normal", "dispatch"],
+      "editions": { "material": "component", "socket": "insight" }
+    },
+    {
+      "site": "abyss_0009",
+      "region": "Region_Node_Abyssone_0009",
+      "tier": 5,
+      "after_any": ["red_mountain"],
+      "objective": "purge",
+      "variants": ["normal", "crossroads"],
+      "editions": { "material": "scale", "socket": "destruction" }
+    }
+  ],
+  "live_approvals": []
+}
