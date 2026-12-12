@@ -11,7 +11,7 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
 | [Atlas progression](ATLAS.md) · [chart v3](data/atlas.json) | Open Starpath, inspect links and holds, follow seven sites through five tiers and compare [pinned inputs](ATLAS.md#review-inputs). All 28 cards remain held in both content configurations. |
-| [World Map study](ATLAS_MAP.md) · [paired sketch](atlas-map.svg) | Compare one selection on the native map proposal and fallback chart, including blocked openings and links between layers. |
+| [Atlas star chart](ATLAS_MAP.md) · [preview sketch](atlas-map.svg) | Choose a Starpath, read its prerequisites and see why an unlocked choice can still be on hold. |
 | [External profile v3](profile-schema.md) · [replay](../analysis/design/check_atlas_profile.py) | Trace an admission, in-place revival, retained earnings, settlement, receipts and interrupted writes in memory. |
 | [Ticket supply](ATLAS_SUPPLY.md) · [recovery estimates](../analysis/design/check_recovery.py) | Lose the last III ticket, work back from below and compare time and variance. Earlier protection and free paid tiers are [counterfactuals](ATLAS_SUPPLY.md#historical-counterfactuals). |
 

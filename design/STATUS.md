@@ -4,7 +4,7 @@
 
 ## Next steps
 
-**2026-12-13 · Atlas presentation.** Compare [the World Map and star chart](ATLAS_MAP.md) on one held site. Native tab behavior and coordinate projection await #44. Keep the overlay available. Existing serial schedules and prices remain comparison inputs pending the overlapping density review.
+**2026-12-13 · Owner decision.** Use the [star chart alone](ATLAS_MAP.md) for the Atlas. Geographic markers suggest travelling to an entrance. Show the setting in the preview and leave the campaign map untouched. Test native navigation under #44. The overlay fallback uses the same chart. Existing serial schedules and prices remain comparison inputs pending the overlapping density review.
 
 **2026-12-13 · Atlas progression for review.** The [owner's decision](https://github.com/alkimiya-works/celestial-path/issues/16#issuecomment-7654562482) fixes free basic I, one ticket per valid new higher-tier opening and recovery from below. [Atlas v3](ATLAS.md) and the [external profile](profile-schema.md) reconcile the [four open design inputs](ATLAS.md#review-inputs). Ordinary maps seal on objective resolution and confirmed departures. Keep [boss missions](https://github.com/alkimiya-works/celestial-path/issues/41) independent. The [supply comparison](ATLAS_SUPPLY.md) preserves earlier simulations as controls. The [build study](https://github.com/alkimiya-works/celestial-path/issues/39#issuecomment-7655057267) should precede objective review and final pacing decisions. No live approvals, production yields or runtime changes.
 
