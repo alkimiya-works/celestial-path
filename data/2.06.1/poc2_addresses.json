@@ -1,0 +1,1841 @@
+{
+  "patch": "2.06.1",
+  "file_version": "1.0.0.3850",
+  "sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
+  "sites": [
+    {
+      "name": "FrameLoop.Update",
+      "rva": "0xc6aad0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 2688,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 20 48 89 4c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 e0 48 81 ec 20 01 00",
+      "meaning": "CDAL 217: client main frame loop tick (void(void* this_ptr))"
+    },
+    {
+      "name": "LoadingManager.QueueRequest",
+      "rva": "0x8bce30",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1725,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 ec 70 4c 8b ea 4c",
+      "meaning": "CDAL 39: loading transition queue (void(void* mgr, const uint8_t* req))"
+    },
+    {
+      "name": "SaveCatalogue.CheckSaveRules",
+      "rva": "0x1ab60c0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1455,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 48 89 7c 24 20 48 89 4c 24 08 55 41 54 41 55 41 56 41 57 48 8b ec",
+      "meaning": "CDAL 3752: manual/auto save pre-check"
+    },
+    {
+      "name": "ServerTransformSync.MoveField",
+      "rva": "0x3019440",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 806,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 55 57 41 55 41 56 41 57 48 8d 6c 24 e1 48 81 ec c0 00 00 00 49 8b",
+      "meaning": "Server MoveField staging (void(comp, user, MoveFieldDesc*, xform, u8* reason, u8 f6, u8 f7))"
+    },
+    {
+      "name": "ServerTransformSync.ExecuteCrossField",
+      "rva": "0x301fb70",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 354,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 50 49 8b e8 48 8b fa 48 8b d9 33 f6 48",
+      "meaning": "Server cross-field transfer wrapper around 0x3012FF0 (u32*(comp, u32* err, desc))"
+    },
+    {
+      "name": "ServerField.SendActorAppear",
+      "rva": "0x2f43ac0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 799,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 55 41 54 41 55 41 56 41 57 48 8b ec 48 83 ec 50 4d",
+      "meaning": "Server actor appear packet builder/sender (void(u8 flag, sessions*, actorKeys*))"
+    },
+    {
+      "name": "SceneActor.LookupCompByType",
+      "rva": "0x5764a0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 160,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 18 41 56 48 83 ec 20 48 8b f9 e8 d3 22 ff ff 48 8b 9f",
+      "meaning": "Component type lookup on scene owner (void*(void* owner)); guards NULL deref during unload"
+    },
+    {
+      "name": "TrocOpenUIAck.Slot2",
+      "rva": "0xd8b9f0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1009,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8b ec 48 81 ec 10 01 00 00 49 8b f8 48 8b da",
+      "meaning": "TrocTrProcessUseItemOpenUIAck::Slot2 (u32*(this, u32* err, pkt)): Astrolabe OpenUI trigger"
+    },
+    {
+      "name": "UiControlManager.GetMenuTimeScale",
+      "rva": "0x3a7a3d0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 273,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 10 48 89 74 24 18 48 89 7c 24 20 41 56 48 83 ec 30 48 8b 41 38 c5 f8",
+      "meaning": "CDAL 323: returns target menu timescale float (0.0 pauses world while Atlas is open)"
+    },
+    {
+      "name": "UiPhaseManager.RequestMenu",
+      "rva": "0x769ab0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 360,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 20 56 57 41 56 48 83 ec 30 41 0f b6 f0 0f b6 ea 4c 8b f1 41 b0 01 48",
+      "meaning": "CDAL 620: enqueues UiPhaseManager open/close screen request (void(mgr, u8 screenId, u8 open))"
+    },
+    {
+      "name": "SerializeStream.Ctor",
+      "rva": "0x16cdda0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 211,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 4c 24 08 55 56 57 48 83 ec 20 8b f2 48 8b f9 48 8d 05 83 2b 60 04 48 89 01",
+      "meaning": "Constructs 0x18B serialization stream (void*(void* stream, u32 initCap))"
+    },
+    {
+      "name": "LoadingRequest.Ctor",
+      "rva": "0x8bc910",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 383,
+      "jmp_stub": false,
+      "sig32": "4c 8b dc 49 89 4b 08 48 83 ec 58 48 8d 05 26 7a 81 06 48 89 01 c6 41 08 07 33 d2 48 89 51 10 66",
+      "meaning": "Initializes 0x160-byte LoadingRequest struct"
+    },
+    {
+      "name": "LoadingRequest.Dtor",
+      "rva": "0x52abd0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 355,
+      "jmp_stub": false,
+      "sig32": "48 89 4c 24 08 53 56 57 48 83 ec 60 48 8b f1 48 8d 99 50 01 00 00 48 89 9c 24 88 00 00 00 48 8b",
+      "meaning": "Destroys 0x160-byte LoadingRequest struct"
+    },
+    {
+      "name": "ClientRequest.BuildReloadStageStart",
+      "rva": "0xdc5560",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 633,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 18 89 54 24 10 55 57 41 54 41 56 41 57 48 8d ac 24 a0 80 ff ff b8 60",
+      "meaning": "CDAL 685: sends 53B TrocTrReloadStageStartReq (msgId 0x8BB)"
+    },
+    {
+      "name": "ReturnFromInstanceField",
+      "rva": "0x7562a0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1786,
+      "jmp_stub": false,
+      "sig32": "48 89 4c 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 98 fc ff ff 48 81 ec 68 04 00 00",
+      "meaning": "Native instance-field exit (void(void* comp_0x20))"
+    },
+    {
+      "name": "ClientActorManager.GetSelfPlayer",
+      "rva": "0xa0c5e0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 390,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 18 48 89 54 24 10 55 56 57 41 56 41 57 48 83 ec 50 48 8b da 4c 8b f1 45 33 ff 44 89",
+      "meaning": "Acquires 0x20B lease on ClientPlayerActor"
+    },
+    {
+      "name": "ClientPlayer.GetUserActor",
+      "rva": "0x1a36340",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 60,
+      "jmp_stub": false,
+      "sig32": "48 89 54 24 10 53 48 83 ec 30 48 8b da c7 44 24 20 00 00 00 00 48 8b 41 68 48 8b 88 a0 01 00 00",
+      "meaning": "Acquires 0x30B lease on ClientUserActor (unlock via [lease+0x28]->vt[0x148/8])"
+    },
+    {
+      "name": "FieldInfoManager.Find",
+      "rva": "0x5b1960",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 327,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 30 8b ea 48 8b f1 3b 51 20 0f 83 0e 01",
+      "meaning": "Looks up FieldInfo* by u16 fieldInfoIndex"
+    },
+    {
+      "name": "SpawnTransform.FromPacket",
+      "rva": "0x1a2c5b0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 632,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 6c 24 18 56 57 41 56 48 81 ec 10 01 00 00 49 8b f8 4c 8b f2 48 8b f1 80 7a",
+      "meaning": "Reads world Transform snapshot for actorKey (supports both client & server realm)"
+    },
+    {
+      "name": "Transform.Get",
+      "rva": "0x3ef900",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 207,
+      "jmp_stub": false,
+      "sig32": "40 53 48 81 ec 80 00 00 00 c5 fc 10 01 8b 41 28 48 8b da c5 f8 29 74 24 70 c5 fb 10 71 20 48 8d",
+      "meaning": "Decodes Transform snapshot into 40B {scale[3], quat[4], pos[3]}"
+    },
+    {
+      "name": "ClientActorScope.Release",
+      "rva": "0x16e3a50",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 156,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 57 48 83 ec 20 48 8b f1 80 79 10 00 74 74 48 8b 79 08 80 79 11 00",
+      "meaning": "Releases ActorScope lease after resetting vptr to ScopeAttacherBase"
+    },
+    {
+      "name": "ServerRequest.ExecuteQueuedEvent",
+      "rva": "0x2b38c30",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1011,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 44 88 44 24 18 48 89 4c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 d9 48",
+      "meaning": "CDAL 341: server event dispatch (u64(opaque, event, u64, u8* keep_going)); combat pump runs after the 349 call"
+    },
+    {
+      "name": "TrocTrMoveActorReq.Slot2",
+      "rva": "0x2d8fcc0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1242,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 e0 fd ff ff 48 81 ec 30 03 00 00 49",
+      "meaning": "CDAL 3038: server move request; sender with [+0x88]+1 == 1 is the player body (server player key)"
+    },
+    {
+      "name": "ICreateServerActorDesc.ApplyToActor",
+      "rva": "0x2b58450",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 5576,
+      "jmp_stub": false,
+      "sig32": "48 8b c4 4c 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8d 68 a8 48 81 ec 18 01",
+      "meaning": "descriptor apply (u32*(desc, u32* err, field, actor)); result 0 = applied; captures spawned keys"
+    },
+    {
+      "name": "Error.Lookup",
+      "rva": "0x16d7040",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 260,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 20 48 8b f2 48 8b d9 48 89 4c 24 30 33",
+      "meaning": "error table lookup (void*(table, const u32* code)); captures worker refusal codes by return address"
+    },
+    {
+      "name": "ServerStatus.NotifyDead",
+      "rva": "0x2d553d0",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1005,
+      "jmp_stub": false,
+      "sig32": "48 8b c4 48 89 58 10 48 89 70 18 48 89 78 20 55 41 54 41 55 41 56 41 57 48 8d a8 28 ff ff ff 48",
+      "meaning": "CDAL 389: void(status, source_actor, u64 time, u8 reason, u8 flag); owner = [status+8]"
+    },
+    {
+      "name": "TrocTrSpawnCharacterCheatReq.Slot2",
+      "rva": "0x2de45c0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1005,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 f0 48 81 ec 20 01 00 00 4d 8b f0 48",
+      "meaning": "CDAL 3445: spawn handler (u32*(handler, u32* err, packet)); 58-byte payload"
+    },
+    {
+      "name": "SpawnCharacterCheat.Worker",
+      "rva": "0x3096a00",
+      "use": "R",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 2404,
+      "jmp_stub": false,
+      "sig32": "48 8b c4 48 89 58 08 4c 89 48 20 55 56 57 41 54 41 55 41 56 41 57 48 8d a8 b8 f9 ff ff 48 81 ec",
+      "meaning": "spawn worker called by 3445; Error.Lookup return addresses inside it are spawn refusals"
+    },
+    {
+      "name": "Relation.Query",
+      "rva": "0x253a660",
+      "use": "H",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1112,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 10 48 89 74 24 18 48 89 7c 24 20 55 41 54 41 55 41 56 41 57 48 8d 6c 24 c9 48 81 ec",
+      "meaning": "RelQuery (u8(actorA, actorB, u8 static, r9 unused)): 0 Enemy, 1 Neutral, 2 Ally, 3, 4; both realms"
+    },
+    {
+      "name": "TrocTrKillCheatReq.Slot2",
+      "rva": "0x2de5670",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 624,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 d9 48 81 ec f0 00 00 00 4d 8b f0 48",
+      "meaning": "kill handler: 8-byte payload {u32 target key, u32 lethal flag (0 = kill)}"
+    },
+    {
+      "name": "KillCheat.Worker",
+      "rva": "0x3098aa0",
+      "use": "R",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 1876,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 20 55 41 54 41 55 41 56 41 57 48 8d 6c 24 b0 48 81 ec",
+      "meaning": "kill worker: admin gate selector 2, ApplyStatDelta(-HP), status vfunc +0x158 -> HandleDead -> NotifyDead"
+    },
+    {
+      "name": "TrocTrVaryStatCheatReq.Slot2",
+      "rva": "0x2de52b0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 953,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d 6c 24 d9 48 81 ec 00 01 00 00 4d 8b f0 48",
+      "meaning": "VaryStat handler: 15-byte payload {u32 key, u32 stat, u8 op, i32 amount, u8 modeA, u8 modeB}"
+    },
+    {
+      "name": "VaryStatCheat.Worker",
+      "rva": "0x3097a90",
+      "use": "R",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 4098,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 10 48 89 7c 24 20 55 41 54 41 55 41 56 41 57 48 8d 6c 24 80 48 81 ec",
+      "meaning": "VaryStat worker: admin gate selector 3, amount * 1000, op 0 current / 1 max / 2 regen"
+    },
+    {
+      "name": "TrocTrSpawnItemToGroundByCheatReq.Slot2",
+      "rva": "0x2e339f0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 911,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 40 ff ff ff 48 81 ec d0 01 00 00 4d",
+      "meaning": "ground item handler: 236-byte payload {u32 item, i64 count, i16 enchant, ..., quat @190, pos @206}"
+    },
+    {
+      "name": "SpawnItemToGround.Worker",
+      "rva": "0x309c9d0",
+      "use": "R",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 486,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 48 89 74 24 18 55 57 41 56 48 8b ec 48 83 ec 60 48 8b 3a 49 8b d9 49 8b f0 4c 8b",
+      "meaning": "ground item worker: TrItemValue::Construct + drop at the requested world position"
+    },
+    {
+      "name": "TrocTrCreateItemFromTrItemValueCheatReq.Slot2",
+      "rva": "0x2e337c0",
+      "use": "C",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 555,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 70 fe ff ff 48 81 ec a0 02 00 00 4d",
+      "meaning": "inventory item handler: 369-byte TrItemValue payload parsed by 0x27A2E30"
+    },
+    {
+      "name": "CreateItemFromTrItemValue.Worker",
+      "rva": "0x309c7f0",
+      "use": "R",
+      "section": ".shared",
+      "pdata_start": true,
+      "pdata_size": 41,
+      "jmp_stub": false,
+      "sig32": "48 89 5c 24 18 55 57 41 56 48 8b ec 48 83 ec 60 48 8b 3a 49 8b d8 4c 8b f1 48 85 ff 0f 84 a2 01",
+      "meaning": "inventory item worker: pushes the item into the sender holder inventory"
+    }
+  ],
+  "globals": [
+    {
+      "name": "WorldSystem.sInstance",
+      "rva": "0x73f0cd0",
+      "source": "CDAL 1: [ptr+0x60]=LoadingManager*, [ptr+0x88]=InstanceReturnSnapshotMgr*"
+    },
+    {
+      "name": "ClientApp.sInstance",
+      "rva": "0x73f0d20",
+      "source": "0x7878A8/0x78794D: [ptr+0x10]=LoadingManager*, [ptr+0x30]=ClientActorManager*"
+    },
+    {
+      "name": "ClientRequest.Framework",
+      "rva": "0x73f0cb0",
+      "source": "CDAL 336: byte [ptr+0x112] must be non-zero for client packet send"
+    },
+    {
+      "name": "RealmContext.Client",
+      "rva": "0x73f1018",
+      "source": "0x1A2C65F: client realm context selected when TLS[0]+0x1FB == 0"
+    },
+    {
+      "name": "RealmContext.Server",
+      "rva": "0x73f1020",
+      "source": "0x1A2C66A: server realm context selected when TLS[0]+0x1FB != 0"
+    },
+    {
+      "name": "ActorRegistry.Client",
+      "rva": "0x73f1038",
+      "source": "0x2F4CF70: client actor registry selected when TLS[0]+0x1FB == 0 ([reg+0x08]=ActorMgr*)"
+    },
+    {
+      "name": "ActorRegistry.Server",
+      "rva": "0x73f1040",
+      "source": "0x2F4CF7C: server actor registry selected when TLS[0]+0x1FB != 0 ([reg+0x08]=ActorMgr*)"
+    },
+    {
+      "name": "FieldInfoManager.sInstance",
+      "rva": "0x73f63f8",
+      "source": "0x787809/0x7562F3: FieldInfoManager* for FieldInfoManager::Find (0x5B1960)"
+    },
+    {
+      "name": "FieldInfo.Empty",
+      "rva": "0x737dcc0",
+      "source": "0x787815/0x7562FF: fallback FieldInfo* when Find returns NULL"
+    },
+    {
+      "name": "LoadingManager.CompletionProperty",
+      "rva": "0x736e9c0",
+      "source": "CDAL 246: bool at +0x38 (CDAL 395); true when world loading is complete"
+    },
+    {
+      "name": "ErrNo.UnsaveableFieldInfo",
+      "rva": "0x735ff98",
+      "source": "u32 error code returned for manual save block"
+    },
+    {
+      "name": "ErrNo.PlayerMoveLoadingStateNoAlert",
+      "rva": "0x737b928",
+      "source": "u32 error code returned for auto save block"
+    },
+    {
+      "name": "ScopeAttacherBase.vtable",
+      "rva": "0x5cd4a00",
+      "source": "CDAL 6061: base scope vptr written before ClientActorScope::Release"
+    },
+    {
+      "name": "ServerActorManager.vtable",
+      "rva": "0x60fa878",
+      "source": "expected vtable of [RealmContext.Server + 0x10]"
+    },
+    {
+      "name": "SpawnCheatHandler.Object",
+      "rva": "0x70e0fc0",
+      "source": "static TrocTrSpawnCharacterCheatReq handler (vtable +0, u16 msg id +0x0C, disabled byte +0x21)"
+    },
+    {
+      "name": "SpawnCheatHandler.vtable",
+      "rva": "0x60f8a78",
+      "source": "vtable .?AVTrocTrSpawnCharacterCheatReq@pa@@"
+    },
+    {
+      "name": "CheatCleanupEnabled",
+      "rva": "0x738e268",
+      "source": "byte set by static init 0x27250F; despawn case 9 (reason 0x21) runs only when nonzero"
+    },
+    {
+      "name": "KillCheatHandler.Object",
+      "rva": "0x70e1290",
+      "source": "static TrocTrKillCheatReq handler (static init 0x260DE5)"
+    },
+    {
+      "name": "KillCheatHandler.vtable",
+      "rva": "0x60f8ab8",
+      "source": "vtable .?AVTrocTrKillCheatReq@pa@@"
+    },
+    {
+      "name": "VaryStatCheatHandler.Object",
+      "rva": "0x70e1200",
+      "source": "static TrocTrVaryStatCheatReq handler (static init 0x260D95)"
+    },
+    {
+      "name": "VaryStatCheatHandler.vtable",
+      "rva": "0x60f8ad8",
+      "source": "vtable .?AVTrocTrVaryStatCheatReq@pa@@"
+    },
+    {
+      "name": "ItemGroundHandler.Object",
+      "rva": "0x70e71a0",
+      "source": "static TrocTrSpawnItemToGroundByCheatReq handler (static init 0x2642B5)"
+    },
+    {
+      "name": "ItemGroundHandler.vtable",
+      "rva": "0x60f7d78",
+      "source": "vtable .?AVTrocTrSpawnItemToGroundByCheatReq@pa@@"
+    },
+    {
+      "name": "CreateItemHandler.Object",
+      "rva": "0x70e7110",
+      "source": "static TrocTrCreateItemFromTrItemValueCheatReq handler (static init 0x264265)"
+    },
+    {
+      "name": "CreateItemHandler.vtable",
+      "rva": "0x60f7d98",
+      "source": "vtable .?AVTrocTrCreateItemFromTrItemValueCheatReq@pa@@"
+    },
+    {
+      "name": "ServerNormalInGameActor.vtable",
+      "rva": "0x60f2708",
+      "source": "class created by the cheat spawn path (CDAL 1932); reclaim only actors with this vptr"
+    },
+    {
+      "name": "Actor.RequestLeaveStub",
+      "rva": "0x235fea0",
+      "source": "Actor::RequestLeave jmp stub -> .sxdata 0xCE3C710 (u32*(actor, u32* res, u8 reason, u32 arg)); called, never hooked"
+    },
+    {
+      "name": "RequestLeave.CheatDespawnArg",
+      "rva": "0x737bc68",
+      "source": "u32 arg the cheat-cleanup despawn passes with reason 0x19 (0x3090000)"
+    },
+    {
+      "name": "ErrNo.TrocParse",
+      "rva": "0x735d638",
+      "source": "u32 code: Troc payload parse / length mismatch"
+    },
+    {
+      "name": "ErrNo.BadArgument",
+      "rva": "0x735d640",
+      "source": "u32 code: worker bad argument (e.g. key 0)"
+    },
+    {
+      "name": "ErrNo.StatTargetMissing",
+      "rva": "0x735d6ac",
+      "source": "u32 code: VaryStat target not found"
+    },
+    {
+      "name": "ErrNo.AdminGate",
+      "rva": "0x737bd28",
+      "source": "u32 code: admin component gate failed"
+    },
+    {
+      "name": "ErrNo.NoInventoryHolder",
+      "rva": "0x737b554",
+      "source": "u32 code: item worker found no inventory holder"
+    },
+    {
+      "name": "ErrNo.BadEnchant",
+      "rva": "0x737afb4",
+      "source": "u32 code: bad enchant level"
+    },
+    {
+      "name": "ErrNo.TooManySockets",
+      "rva": "0x737b53c",
+      "source": "u32 code: too many sockets"
+    },
+    {
+      "name": "ErrNo.LeaveRefused",
+      "rva": "0x735d5fc",
+      "source": "u32 code: RequestLeave refused (actor already leaving)"
+    }
+  ],
+  "gates": [
+    {
+      "name": "FrameLoop.CallSite",
+      "rva": "0x73a178",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4e 30 e8 4f 09 53 00",
+      "meaning": "mov rcx, [rsi+0x30]; call FrameLoop::Update (1-arg void calling convention)"
+    },
+    {
+      "name": "Reload.ClientAppAndQueue",
+      "rva": "0x787924",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 4d 30 e8 e3 4f 13 00 90 c6 85 f8 00 00 00 01 66 c7 45 48 05 09 c6 85 ef 00 00 00 01 c6 85 fc 00 00 00 04 48 8d 55 30 48 8b 0d cc 93 c6 06 48 8b 49 10 e8 d3 54 13 00",
+      "meaning": "LoadingRequest::ctor + offsets +0x18=0x905/+0xBF=1/+0xC8=1/+0xCC=4 + [ClientApp+0x10] QueueRequest"
+    },
+    {
+      "name": "Reload.BuildCall",
+      "rva": "0x7879c7",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "49 8b 4e 18 e8 90 db 63 00",
+      "meaning": "mov rcx, [r14+0x18]; call ClientRequest::BuildReloadStageStart"
+    },
+    {
+      "name": "Reload.FieldInfoLookup",
+      "rva": "0x7877f6",
+      "len": 42,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 45 a8 48 8b 48 68 48 8b 81 a0 01 00 00 0f b7 50 28 48 8b 0d e8 eb c6 06 e8 4b a1 e2 ff 4c 8b 05 a4 64 bf 06 48 85 c0 4c",
+      "meaning": "[[actor+0x68]+0x1A0]+0x28 -> FieldInfoManager::Find -> [FieldInfo+0] key"
+    },
+    {
+      "name": "Reload.UserSessionVcall",
+      "rva": "0x78784d",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4d c8 48 8b 01 ff 50 48",
+      "meaning": "ClientUserActor vtable +0x48 -> session wrapper"
+    },
+    {
+      "name": "Reload.UserLeaseRelease",
+      "rva": "0x78774f",
+      "len": 44,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 7d d0 00 74 0e 48 8b 4d e8 48 8b 01 ff 90 48 01 00 00 90 48 8d 05 16 70 38 05 48 89 45 c0 4c 89 65 c0 48 8d 4d c0 e8 d5 c2 f5 00",
+      "meaning": "if (valid) [lease+0x28]->vt[+0x148](); vptr=ScopeAttacherBase; Release"
+    },
+    {
+      "name": "BuildReload.MsgIdAndFramework",
+      "rva": "0xdc5710",
+      "len": 34,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "b9 bb 08 00 00 66 89 4d 90 88 45 92 0f b7 45 93 66 83 c0 05 48 8b 0d 85 b5 62 06 80 b9 12 01 00 00 00",
+      "meaning": "msgId 0x8BB + ClientRequest.Framework +0x112 guard"
+    },
+    {
+      "name": "BuildReload.TransformOffsets",
+      "rva": "0xdc5676",
+      "len": 46,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 53 1c 41 b8 0c 00 00 00 48 8d 4c 24 60 4c 3b ce 75 07 e8 e1 8c 90 00 eb 03 41 ff d1 48 8d 53 0c 48 8d 4c 24 60 e8 ee 96 90 00 48 8b",
+      "meaning": "Transform layout: pos=+0x1C (12B), quat=+0x0C (0x16CED90), scale=+0x00 (12B)"
+    },
+    {
+      "name": "ReturnInst.SnapshotRead",
+      "rva": "0x7562c9",
+      "len": 23,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 55 d0 48 8b 0d fc a9 c9 06 48 8b 89 88 00 00 00 e8 80 24 36 01",
+      "meaning": "[WorldSystem+0x88] -> 0x1AB8760"
+    },
+    {
+      "name": "ReturnInst.RollbackOffset",
+      "rva": "0x75630d",
+      "len": 6,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "40 38 71 7a 74 24",
+      "meaning": "cmp byte ptr [rcx+0x7A], sil (_isRollbackOnExit at FieldInfo+0x7A)"
+    },
+    {
+      "name": "ReturnInst.Comp20Call",
+      "rva": "0xe80205",
+      "len": 13,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4b 68 48 8b 49 20 e8 8e 60 8d ff",
+      "meaning": "[[player+0x68]+0x20] -> call ReturnFromInstanceField"
+    },
+    {
+      "name": "Snapshot.PtrOffsetA8",
+      "rva": "0x1ab878f",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 93 a8 00 00 00 48 85 d2",
+      "meaning": "mov rdx, [rbx+0xA8]; test rdx, rdx (InstanceReturnSnapshot ptr)"
+    },
+    {
+      "name": "QueueRequest.StageRead",
+      "rva": "0x8bced6",
+      "len": 9,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 0f b6 45 18 41 88 47 18",
+      "meaning": "LoadingRequest +0x18 is stage byte"
+    },
+    {
+      "name": "RefTransform.RealmSelect",
+      "rva": "0x1a2c64e",
+      "len": 54,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "65 48 8b 04 25 58 00 00 00 48 8b 08 ba fb 01 00 00 48 8b 05 b2 49 9c 05 80 3c 0a 00 48 0f 45 05 ae 49 9c 05 48 8b 48 10 48 8b 01 48 8d 54 24 20 c5 f8 77 ff 50 28",
+      "meaning": "TLS[0]+0x1FB selects Client (0x73F1018) vs Server (0x73F1020) RealmContext"
+    },
+    {
+      "name": "ReloadWorker.MoveFieldCall",
+      "rva": "0x2c89b4b",
+      "len": 15,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 89 a0 01 00 00 c5 f8 77 e8 e6 f8 38 00",
+      "meaning": "mov rcx, [rcx+0x1A0]; vzeroupper; call MoveField (ret 0x2C89B5A)"
+    },
+    {
+      "name": "MoveField.FlagOffsets",
+      "rva": "0x3019492",
+      "len": 32,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 0f b6 40 0c 88 45 b3 41 0f b6 40 0d 88 45 b4 41 0f b6 40 0e 88 45 b5 41 0f b6 40 0f 88 45 b6",
+      "meaning": "MoveFieldDesc +0x0C/+0x0D/+0x0E/+0x0F flag reads in MoveField"
+    },
+    {
+      "name": "MoveFieldConsume.Branch0C",
+      "rva": "0x301f94f",
+      "len": 21,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 7c 24 3c 00 0f 84 9b 00 00 00 4c 8d 44 24 30 e8 0c 02 00 00",
+      "meaning": "MoveFieldDesc +0x0C != 0 branches to ExecuteCrossField (0x301FB70)"
+    },
+    {
+      "name": "CrossField.Call3012FF0",
+      "rva": "0x301fc1c",
+      "len": 18,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 8b 18 05 00 00 4c 8b c5 48 8b d7 e8 c2 33 ff ff",
+      "meaning": "ExecuteCrossField calls [comp+0x518]::TransferField (0x3012FF0)"
+    },
+    {
+      "name": "FieldInfo.IsInstanceOffset",
+      "rva": "0x2c6a1b1",
+      "len": 7,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "0f b6 79 79 40 84 ff",
+      "meaning": "movzx edi, byte ptr [rcx+0x79]; test dil, dil (_isInstance at FieldInfo+0x79)"
+    },
+    {
+      "name": "SendAppear.SerializeAndSend",
+      "rva": "0x2f43c67",
+      "len": 34,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 55 e0 48 8d 4d f0 e8 ac a9 00 00 8b 7d f8 85 ff 74 0e 48 8d 55 f0 48 8d 4d d0 e8 48 a1 00 00 90",
+      "meaning": "SendActorAppear calls BuildAppearPackets (0x2F4E620) then SendAppearBatch (0x2F4DDD0)"
+    },
+    {
+      "name": "ResolveActors.ServerMgrFind",
+      "rva": "0x2f4cf70",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 05 c1 40 4a 04 41 80 3c 24 00 48 0f 45 05 bc 40 4a 04 48 8b 48 08 48 8b 01 44 8b 06 48 8d 55 d8 ff 50 20 90 80 7d e8 00 75 12 4c 89 6d d8 48 8d 4d d8 e8 a7 6a 79 fe",
+      "meaning": "ActorRegistry.Client/Server (0x73F1038/0x73F1040) -> [reg+8]->vt[+0x20] FindActor + Release"
+    },
+    {
+      "name": "Stream.GetSizeOffset",
+      "rva": "0x16cdff0",
+      "len": 8,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 10 8b 40 08 c3",
+      "meaning": "mov rax, [rcx+0x10]; mov eax, [rax+8]; ret (Stream buffer ptr +0x10, size +0x08)"
+    },
+    {
+      "name": "RebuildHead.NullOwnerCall",
+      "rva": "0x867757",
+      "len": 38,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 60 33 f6 48 85 c0 75 04 8b ce eb 0f 48 8b 40 08 48 8d 48 d8 48 85 c0 48 0f 44 ce e8 26 ed d0 ff 48 85 c0",
+      "meaning": "Detached controller passes rcx=0 to 0x5764A0; caller handles NULL return safely"
+    },
+    {
+      "name": "OpenUIAck.PacketHeader",
+      "rva": "0xd8ba16",
+      "len": 27,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4d 8b 70 18 41 0f b7 4e 03 41 0f b7 40 10 48 83 e8 05 48 3b c1 0f 85 e2 02 00 00",
+      "meaning": "packet+0x18 raw ptr, raw+0x03 payload len, packet+0x10 total len - 5 == payload len"
+    },
+    {
+      "name": "OpenUIAck.ItemUseInfoRead",
+      "rva": "0xd8bb2b",
+      "len": 35,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 b8 04 00 00 00 48 8d 55 58 48 8d 4d 80 41 ff d1 84 c0 0f 84 ab 01 00 00 41 0f b7 46 03 39 45 ac 74 15",
+      "meaning": "reads 4B itemUseInfoKey into [rbp+0x58] after 4B actorKey and checks len == 8"
+    },
+    {
+      "name": "OpenUIAck.OpenUICall",
+      "rva": "0xd8bc4f",
+      "len": 57,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "80 78 18 11 4c 0f 44 c0 4d 85 c0 74 2c 49 8d 50 38 48 8b 02 48 8b 08 48 85 c9 74 1d 80 39 00 74 18 41 b1 01 45 0f b6 40 30 48 8b 0d 51 50 66 06 48 8b 49 78 e8 f8 d6 9d ff",
+      "meaning": "checks byte [action+0x18]==0x11 (OpenUI) and calls OpenUI (0x769380)"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScaleCall1",
+      "rva": "0xc69af9",
+      "len": 12,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 49 78 48 8b 09 e8 cb 08 e1 02",
+      "meaning": "FrameTimer::Update first call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScaleCall2",
+      "rva": "0xc69b8c",
+      "len": 15,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 41 78 48 8b 18 48 8b cb e8 35 08 e1 02",
+      "meaning": "FrameTimer::Update second call to UiControlManager::GetMenuTimeScale (0x3A7A3D0)"
+    },
+    {
+      "name": "UiPhase.RequestMenuCloseCall",
+      "rva": "0x6f900d",
+      "len": 19,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 33 c0 48 8b 0d 09 7d cf 06 48 8b 49 20 e8 90 0a 07 00",
+      "meaning": "xor r8d, r8d; [ClientApp+0x20] -> call UiPhaseManager::RequestMenu(mgr, screenId, 0)"
+    },
+    {
+      "name": "UiPhase.ScreenFlagsScan",
+      "rva": "0x76a6e4",
+      "len": 30,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 33 ff 88 8d 50 01 00 00 0f 1f 00 41 80 7c 1f 41 00 75 0c 41 ff c7 41 83 ff 12 72 ef 41",
+      "meaning": "UiPhaseManager::ProcessTransitions scans 18 active screen flags at [mgr+0x41..+0x52]"
+    },
+    {
+      "name": "ServerActor.SerializeComps",
+      "rva": "0xba3bd62",
+      "len": 48,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "48 8b 5e 78 8b ae 80 00 00 00 48 c1 e5 04 48 01 dd 48 39 eb 74 1a 66 90 48 8b 0b 48 89 fa 48 8b 01 ff 90 c8 00 00 00 48 83 c3 10 48 39 eb 75 e8",
+      "meaning": "soft (.sxdata): actor+0x78/0x80 component loop calling comp->vt[+0xC8]"
+    },
+    {
+      "name": "SkillComp.SerializeLayout",
+      "rva": "0xd2f6eca",
+      "len": 40,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "49 8b 7f 30 48 8d 54 24 60 4c 89 64 24 30 41 b8 04 00 00 00 48 89 f1 4c 89 6c 24 28 8b 47 0c 89 44 24 60 48 8b 06 ff 50",
+      "meaning": "soft (.sxdata): ServerSkillActorComponent +0x30 hashmap count +0x0C"
+    },
+    {
+      "name": "LoadSlot.QueueRequestCall",
+      "rva": "0x98ec6c7",
+      "len": 14,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "48 8d 54 24 50 48 8b 4b 58 e8 5b 07 fd f6",
+      "meaning": "soft (.sxdata): return address 0x98EC6D5 marks save load"
+    },
+    {
+      "name": "ManualSave.CheckSaveRulesCall",
+      "rva": "0xea45ddf",
+      "len": 12,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "4d 89 f8 48 8d 55 d8 e8 d5 02 07 f3",
+      "meaning": "soft (.sxdata): return address 0xEA45DEB marks manual save"
+    },
+    {
+      "name": "AutoSave.CheckSaveRulesCall",
+      "rva": "0xbd11f84",
+      "len": 19,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "4d 89 e1 4d 89 e8 48 8d 94 24 80 00 00 00 e8 29 41 da f5",
+      "meaning": "soft (.sxdata): return address 0xBD11F97 marks auto save"
+    },
+    {
+      "name": "Pump.CallSite349",
+      "rva": "0x2b3769d",
+      "len": 25,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8d 8c 24 90 00 00 00 48 8b 7c 24 38 48 8b d7 e8 7e 15 00 00 80 7f 78 00",
+      "meaning": "349 calls 341 here; the combat pump runs only when 341 returns to 0x2B376B2"
+    },
+    {
+      "name": "Pump.ContinueFlag341",
+      "rva": "0x2b38c5b",
+      "len": 16,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 c6 01 01 4c 8b 6a 60 4d 85 ed 75 08 41 88 39",
+      "meaning": "*(u8*)r9 is the 349 loop-continue flag: 341 writes 0 and returns when [rdx+0x60] is null"
+    },
+    {
+      "name": "SpawnHandler.WorkerCall",
+      "rva": "0x2de4814",
+      "len": 15,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8d 45 68 49 8b d6 48 8b ce e8 dd 21 2b 00",
+      "meaning": "3445 hands the parsed request to the worker 0x3096A00"
+    },
+    {
+      "name": "Worker.ErrorLookupCall",
+      "rva": "0x3096a73",
+      "len": 21,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "89 9d 68 06 00 00 48 8d 95 68 06 00 00 48 8b c8 e8 b8 05 64 fe",
+      "meaning": "worker refusal: rdx points to the u32 error code passed to Error.Lookup"
+    },
+    {
+      "name": "CreateOne.ApplyCall",
+      "rva": "0x2f3d3bf",
+      "len": 23,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "49 8b 07 4d 8b ce 4c 8b 45 67 48 8d 55 e7 49 8b cf ff 50 18 8b 38 85",
+      "meaning": "after CreateNormalAndRegister the descriptor slot 3 (apply, 0x2B58450) receives the new actor in r9"
+    },
+    {
+      "name": "Apply.StatusComponent",
+      "rva": "0x2b5848b",
+      "len": 19,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "49 8b 41 68 4c 8b 50 20 0f b6 41 0a 41 88 82 f0 02 00 00",
+      "meaning": "ServerStatusActorComponent = [[actor+0x68]+0x20]; spawn reason D stored at +0x2F0"
+    },
+    {
+      "name": "SpawnHandler.ObjectInit",
+      "rva": "0x260c55",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 1c 7e e9 05 48 89 05 5d 03 e8 06",
+      "meaning": "static initializer stores vtable 0x60F8A78 into the handler object 0x70E0FC0"
+    },
+    {
+      "name": "RefTransform.SnapshotCopy",
+      "rva": "0x1a2c6cc",
+      "len": 25,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "e8 9f 3c 9c fe 90 48 8b 43 68 48 8b 88 a0 01 00 00 c5 fc 10 81 98 00 00 00",
+      "meaning": "read lock on [actor+8], then copy the 0x78-byte snapshot at [[actor+0x68]+0x1A0]+0x98"
+    },
+    {
+      "name": "RefTransform.ScopeRelease",
+      "rva": "0x1a2c7d0",
+      "len": 22,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 29 82 2a 04 48 89 44 24 20 48 8d 4c 24 20 e8 6a 72 cb ff",
+      "meaning": "key-lookup scope vptr reset to ScopeAttacherBase (0x5CD4A00) then released with 0x16E3A50"
+    },
+    {
+      "name": "NotifyDead.OwnerRead",
+      "rva": "0x2d55405",
+      "len": 11,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 0f b6 e1 48 8b f9 48 8b 71 08",
+      "meaning": "389 keeps the reason byte in r12 and reads the victim owner actor from [status+8]"
+    },
+    {
+      "name": "NotifyDead.KindInfoRead",
+      "rva": "0x2d55440",
+      "len": 11,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 86 88 00 00 00 0f b6 48 01",
+      "meaning": "389 reads [owner+0x88]+1 (actor kind; 1 = player body)"
+    },
+    {
+      "name": "Despawn.SpawnReasonTable",
+      "rva": "0x308eccb",
+      "len": 45,
+      "soft": true,
+      "section": ".shared",
+      "bytes": "0f b6 98 f0 02 00 00 80 fb 29 0f 87 de 13 00 00 4c 8d 0d 1e 13 f7 fc 41 0f b6 84 19 6c 14 09 03 41 8b 8c 81 40 14 09 03 49 03 c9 ff e1",
+      "meaning": "soft: despawn routine switches on spawn reason; reason 0x21 alone takes case 9 (cheat cleanup)"
+    },
+    {
+      "name": "Despawn.PerActorDistanceRead",
+      "rva": "0x309061f",
+      "len": 8,
+      "soft": true,
+      "section": ".shared",
+      "bytes": "c5 fa 10 b1 9c 04 00 00",
+      "meaning": "soft: CDAL 5271 compares against the per-actor despawn distance +0x49C"
+    },
+    {
+      "name": "RelQuery.ArgSave",
+      "rva": "0x253a684",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 0f b6 e8 48 8b da 4c 8b f9",
+      "meaning": "RelQuery keeps r8b (static flag), rdx (actor B) and rcx (actor A): arguments are actor objects"
+    },
+    {
+      "name": "RelQuery.AllyResult",
+      "rva": "0x253a8a0",
+      "len": 22,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8d 4d d7 48 8b d3 49 8b cf e8 11 02 00 00 84 c0 74 16 40 b7 02",
+      "meaning": "same-key/same-owner helper 0x253AAC0 makes the answer 2 (Ally)"
+    },
+    {
+      "name": "RelQuery.ReturnByte",
+      "rva": "0x253aa93",
+      "len": 4,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "40 0f b6 c7",
+      "meaning": "the relation is returned zero-extended in eax from dil"
+    },
+    {
+      "name": "RelAlly.KeyCompare",
+      "rva": "0x253aaed",
+      "len": 6,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "8b 42 60 39 41 60",
+      "meaning": "actor key at +0x60 on both arguments"
+    },
+    {
+      "name": "AiAggro.AllyPurgeSite",
+      "rva": "0xa72591",
+      "len": 21,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "45 33 c0 48 8b 54 24 68 49 8b 4f 08 e8 be 80 ac 01 3c 02 75 57",
+      "meaning": "client AI drops aggro (RemoveHate) when RelQuery answers 2: the hook must answer Enemy, not only AddHate"
+    },
+    {
+      "name": "Crime.EnemyCheckSite",
+      "rva": "0x298a857",
+      "len": 22,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 b0 01 48 8b d6 49 8b ce e8 fb fd ba ff 84 c0 0f 84 1d 03 00 00",
+      "meaning": "CheckCrimeTarget returns false when RelQuery answers 0: forced-Enemy pairs raise no crime or wanted level"
+    },
+    {
+      "name": "KillHandler.DecodeAndWorkerCall",
+      "rva": "0x2de5779",
+      "len": 47,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 0f b7 47 03 39 45 1b 74 12 8b 05 af 7e 57 04 89 07 4c 89 6d ef 4c 89 65 ef eb 1d 4c 8d 4d 7f 4c 8d 45 77 49 8b d6 48 8b ce e8 f8 32 2b 00",
+      "meaning": "kill handler: consumed length must equal payload length, then worker(handler, ctx, &key, &lethal)"
+    },
+    {
+      "name": "KillWorker.AdminGate",
+      "rva": "0x3098b6a",
+      "len": 44,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8b 3a 49 8b 87 a0 00 00 00 48 8b 48 68 48 8b 89 30 01 00 00 48 85 c9 0f 84 a0 05 00 00 48 8b 01 ba 02 00 00 00 ff 90 40 01 00 00",
+      "meaning": "sender [+0xA0] user actor -> [+0x68] -> [+0x130] admin component vfunc +0x140(2): sender must be the player body"
+    },
+    {
+      "name": "KillWorker.HandleDeadVcall",
+      "rva": "0x30990b4",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 4d 90 48 8b 01 4c 8b 90 58 01 00 00",
+      "meaning": "kill worker reaches the death pipeline through status vfunc +0x158 (HandleDead -> NotifyDead)"
+    },
+    {
+      "name": "AdminComp.AlwaysTrue",
+      "rva": "0x3b8f80",
+      "len": 3,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "b0 01 c3",
+      "meaning": "CommonAdminActorComponent vfunc +0x140 returns true for every selector (no real cheat permission)"
+    },
+    {
+      "name": "Despawn.CheatLeaveCall",
+      "rva": "0x3090000",
+      "len": 23,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "44 8b 0d 61 bc 2e 04 41 b0 19 48 8d 55 78 48 8b 4f 08 e8 89 fe 2c ff",
+      "meaning": "cheat-cleanup despawn: RequestLeave(actor, &res, 0x19, [0x737BC68]) - the call our reclaim mirrors"
+    },
+    {
+      "name": "RequestLeave.Stub",
+      "rva": "0x235fea0",
+      "len": 5,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "e9 6b c8 ad 0a",
+      "meaning": "Actor::RequestLeave entry is a jmp stub into .sxdata"
+    },
+    {
+      "name": "RequestLeave.Body",
+      "rva": "0xce3c710",
+      "len": 35,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "48 89 5c 24 10 48 89 6c 24 18 56 57 41 56 48 83 ec 20 44 89 cf 41 0f b6 e8 48 89 d6 49 89 ce 48 8d 59 18",
+      "meaning": "soft (.sxdata): RequestLeave(actor rcx, u32* res rdx, u8 reason r8b, u32 arg r9d); reclaim is disabled if it differs"
+    },
+    {
+      "name": "RequestLeave.StateGuard",
+      "rva": "0xce3c742",
+      "len": 24,
+      "soft": true,
+      "section": ".sxdata",
+      "bytes": "41 0f b7 4e 5e 66 83 f9 08 74 24 8d 41 e0 ba df ff 00 00 66 85 c2 75 17",
+      "meaning": "soft (.sxdata): refuses actors whose state word +0x5E is 0x20/0x40 (already leaving); stores reason/arg otherwise"
+    },
+    {
+      "name": "VaryStatHandler.WorkerCall",
+      "rva": "0x2de54a8",
+      "len": 55,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 45 77 48 89 44 24 38 48 8d 45 7f 48 89 44 24 30 48 8d 45 ff 48 89 44 24 28 48 8d 45 b7 48 89 44 24 20 4c 8d 4d 03 4c 8d 45 ef 49 8b d6 48 8b ce e8 b1 25 2b 00",
+      "meaning": "VaryStat handler passes key, stat, op, amount, modeA, modeB to the worker 0x3097A90"
+    },
+    {
+      "name": "VaryStatWorker.AdminGate",
+      "rva": "0x3097b5b",
+      "len": 44,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8b 2a 49 8b 85 a0 00 00 00 48 8b 48 68 48 8b 89 30 01 00 00 48 85 c9 0f 84 4c 0e 00 00 48 8b 01 ba 03 00 00 00 ff 90 40 01 00 00",
+      "meaning": "VaryStat admin gate selector 3 on the sender user actor"
+    },
+    {
+      "name": "VaryStatWorker.AmountScale",
+      "rva": "0x3097e07",
+      "len": 10,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 63 07 48 69 f0 e8 03 00 00",
+      "meaning": "VaryStat multiplies the signed amount by 1000 (internal fixed point)"
+    },
+    {
+      "name": "ItemGroundHandler.StructParse",
+      "rva": "0x2e33baf",
+      "len": 13,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 55 e0 48 8d 4d 80 e8 c4 70 96 ff",
+      "meaning": "ground item handler parses the drop struct with 0x279AC80 after key/count/enchant"
+    },
+    {
+      "name": "ItemGroundHandler.WorkerCall",
+      "rva": "0x2e33c03",
+      "len": 22,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "4c 8d 4d b0 4c 8d 85 18 01 00 00 49 8b d6 48 8b ce e8 b7 8d 26 00",
+      "meaning": "ground item handler calls the worker 0x309C9D0 with the count and key"
+    },
+    {
+      "name": "ItemDropStruct.RotPosReads",
+      "rva": "0x279acd9",
+      "len": 42,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 97 b0 00 00 00 48 8b cb e8 28 40 f3 fe 84 c0 0f 84 a4 00 00 00 48 8d 97 c0 00 00 00 48 8b 03 41 b8 0c 00 00 00 48 8b cb",
+      "meaning": "drop struct: Transform +0x88 (40B), drop quat +0xB0 (16B), drop pos +0xC0 (12B) => wire quat @190, pos @206"
+    },
+    {
+      "name": "DropCore.RotPosUse",
+      "rva": "0x2f877e8",
+      "len": 40,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8b 8c 24 98 01 00 00 c5 fb 10 81 c0 00 00 00 c5 fb 11 44 24 74 8b 81 c8 00 00 00 89 44 24 7c c5 f8 10 81 b0 00 00 00",
+      "meaning": "drop core uses only struct +0xC0 (position) and +0xB0 (rotation)"
+    },
+    {
+      "name": "CreateItemHandler.ParseAndWorker",
+      "rva": "0x2e3386f",
+      "len": 70,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "e8 bc f5 96 ff 84 c0 75 12 8b 05 ba 9d 52 04 89 07 4c 89 6d 80 4c 89 65 80 eb 35 41 0f b7 47 03 39 45 ac 74 12 8b 05 9e 9d 52 04 89 07 4c 89 6d 80 4c 89 65 80 eb 19 4c 8d 45 d0 49 8b d6 48 8b ce e8 3b 8f 26 00",
+      "meaning": "inventory item handler: TrItemValue parse 0x27A2E30, length check, worker 0x309C7F0"
+    },
+    {
+      "name": "TrItemParse.Loop5",
+      "rva": "0x27a2fae",
+      "len": 7,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "ff c3 83 fb 05 72 db",
+      "meaning": "TrItemValue parser: 5 x {u32, u16, u8} records"
+    },
+    {
+      "name": "TrItemParse.Loop12",
+      "rva": "0x27a301d",
+      "len": 7,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "ff c3 83 fb 0c 72 dc",
+      "meaning": "TrItemValue parser: 12 x 13-byte records"
+    },
+    {
+      "name": "TrItemParse.Loop6",
+      "rva": "0x27a31b4",
+      "len": 7,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "ff c3 83 fb 06 72 95",
+      "meaning": "TrItemValue parser: 6 x {u8, i32} records"
+    },
+    {
+      "name": "TrItemParse.Loop3",
+      "rva": "0x27a3253",
+      "len": 11,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "41 ff c6 48 83 c3 0c 41 83 fe 03",
+      "meaning": "TrItemValue parser: 3 x {u32, u8, u32} records"
+    },
+    {
+      "name": "KillHandler.ObjectInit",
+      "rva": "0x260de5",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 cc 7c e9 05 48 89 05 9d 04 e8 06",
+      "meaning": "static init stores vtable 0x60F8AB8 into 0x70E1290"
+    },
+    {
+      "name": "VaryStatHandler.ObjectInit",
+      "rva": "0x260d95",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 3c 7d e9 05 48 89 05 5d 04 e8 06",
+      "meaning": "static init stores vtable 0x60F8AD8 into 0x70E1200"
+    },
+    {
+      "name": "ItemGroundHandler.ObjectInit",
+      "rva": "0x2642b5",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 bc 3a e9 05 48 89 05 dd 2e e8 06",
+      "meaning": "static init stores vtable 0x60F7D78 into 0x70E71A0"
+    },
+    {
+      "name": "CreateItemHandler.ObjectInit",
+      "rva": "0x264265",
+      "len": 14,
+      "soft": false,
+      "section": ".shared",
+      "bytes": "48 8d 05 2c 3b e9 05 48 89 05 9d 2e e8 06",
+      "meaning": "static init stores vtable 0x60F7D98 into 0x70E7110"
+    }
+  ],
+  "pointer_gates": [
+    {
+      "name": "TrocTrMoveActorReq.vtable[2]",
+      "slot": "0x60f9fc8",
+      "target": "0x2d8fcc0",
+      "section": ".reloc",
+      "meaning": "vtable .?AVTrocTrMoveActorReq@pa@@ at 0x60F9FB8"
+    },
+    {
+      "name": "TrocTrSpawnCharacterCheatReq.vtable[2]",
+      "slot": "0x60f8a88",
+      "target": "0x2de45c0",
+      "section": ".reloc",
+      "meaning": "vtable .?AVTrocTrSpawnCharacterCheatReq@pa@@ at 0x60F8A78"
+    },
+    {
+      "name": "ServerActorManager.vtable[5]",
+      "slot": "0x60fa8a0",
+      "target": "0x2eba910",
+      "section": ".reloc",
+      "meaning": "vtable .?AVServerActorManager@pa@@ at 0x60FA878, slot +0x28 (key lookup)"
+    },
+    {
+      "name": "ICreateServerActorDesc.vtable[3]",
+      "slot": "0x60d95a8",
+      "target": "0x2b58450",
+      "section": ".reloc",
+      "meaning": "vtable .?AVICreateServerActorDesc@pa@@ at 0x60D9590, slot +0x18 (apply)"
+    },
+    {
+      "name": "ServerField.vtable[17]",
+      "slot": "0x60fe188",
+      "target": "0x2f3ca00",
+      "section": ".reloc",
+      "meaning": "vtable .?AVServerField@pa@@ at 0x60FE100, slot +0x88 (CreateActors)"
+    },
+    {
+      "name": "TrocTrKillCheatReq.vtable[2]",
+      "slot": "0x60f8ac8",
+      "target": "0x2de5670",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F8AB8 slot +0x10"
+    },
+    {
+      "name": "TrocTrVaryStatCheatReq.vtable[2]",
+      "slot": "0x60f8ae8",
+      "target": "0x2de52b0",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F8AD8 slot +0x10"
+    },
+    {
+      "name": "TrocTrSpawnItemToGroundByCheatReq.vtable[2]",
+      "slot": "0x60f7d88",
+      "target": "0x2e339f0",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F7D78 slot +0x10"
+    },
+    {
+      "name": "TrocTrCreateItemFromTrItemValueCheatReq.vtable[2]",
+      "slot": "0x60f7da8",
+      "target": "0x2e337c0",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F7D98 slot +0x10"
+    },
+    {
+      "name": "CommonAdminActorComponent.vtable[40]",
+      "slot": "0x5ed5530",
+      "target": "0x3b8f80",
+      "section": ".reloc",
+      "meaning": "admin gate vfunc +0x140 -> mov al,1; ret"
+    },
+    {
+      "name": "ServerStatusActorComponent.vtable[96]",
+      "slot": "0x60f51c0",
+      "target": "0x2d553d0",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F4EC0 slot +0x300 = NotifyDead (389)"
+    },
+    {
+      "name": "ServerNormalInGameActor.vtable[16]",
+      "slot": "0x60f2788",
+      "target": "0x2cfb8f0",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F2708 slot +0x80 (RequestLeave sets state 0x20)"
+    },
+    {
+      "name": "ServerNormalInGameActor.vtable[34]",
+      "slot": "0x60f2818",
+      "target": "0x2cfb320",
+      "section": ".reloc",
+      "meaning": "vtable 0x60F2708 slot +0x110 = ServerActor::Leave"
+    }
+  ],
+  "offsets": [
+    {
+      "name": "Actor.Key",
+      "value": "0x60"
+    },
+    {
+      "name": "Actor.Components",
+      "value": "0x68"
+    },
+    {
+      "name": "ActorComponents.StatusOrInst",
+      "value": "0x20"
+    },
+    {
+      "name": "ActorComponents.FieldInfo",
+      "value": "0x1a0"
+    },
+    {
+      "name": "FieldComp.FieldInfoIndex",
+      "value": "0x28"
+    },
+    {
+      "name": "FieldInfo.Key",
+      "value": "0x0"
+    },
+    {
+      "name": "FieldInfo.LevelNameIndex",
+      "value": "0xa"
+    },
+    {
+      "name": "FieldInfo.IsInstance",
+      "value": "0x79"
+    },
+    {
+      "name": "FieldInfo.IsRollbackOnExit",
+      "value": "0x7a"
+    },
+    {
+      "name": "MoveFieldDesc.FieldKey",
+      "value": "0x0"
+    },
+    {
+      "name": "MoveFieldDesc.IsCrossField",
+      "value": "0xc"
+    },
+    {
+      "name": "MoveFieldDesc.IsSameFieldReload",
+      "value": "0xd"
+    },
+    {
+      "name": "MoveFieldDesc.ReloadFlag2",
+      "value": "0xe"
+    },
+    {
+      "name": "ClientApp.LoadingManager",
+      "value": "0x10"
+    },
+    {
+      "name": "ClientApp.UiPhaseManager",
+      "value": "0x20"
+    },
+    {
+      "name": "ClientApp.ClientActorManager",
+      "value": "0x30"
+    },
+    {
+      "name": "UiPhaseMgr.CurrentPhase",
+      "value": "0x30"
+    },
+    {
+      "name": "UiPhaseMgr.CurrentScreen",
+      "value": "0x32"
+    },
+    {
+      "name": "UiPhaseMgr.ScreenFlags",
+      "value": "0x41"
+    },
+    {
+      "name": "WorldSystem.LoadingManager",
+      "value": "0x60"
+    },
+    {
+      "name": "WorldSystem.InstanceSnapshotMgr",
+      "value": "0x88"
+    },
+    {
+      "name": "SnapshotMgr.SnapshotPtr",
+      "value": "0xa8"
+    },
+    {
+      "name": "SessionWrapper.Session",
+      "value": "0x18"
+    },
+    {
+      "name": "Framework.Connected",
+      "value": "0x112"
+    },
+    {
+      "name": "LoadingRequest.Stage",
+      "value": "0x18"
+    },
+    {
+      "name": "LoadingRequest.FlagBF",
+      "value": "0xbf"
+    },
+    {
+      "name": "LoadingRequest.FlagC8",
+      "value": "0xc8"
+    },
+    {
+      "name": "LoadingRequest.FlagCC",
+      "value": "0xcc"
+    },
+    {
+      "name": "LoadingManager.CompletionValue",
+      "value": "0x38"
+    },
+    {
+      "name": "Tls0.RealmIsServer",
+      "value": "0x1fb"
+    },
+    {
+      "name": "Scope.Actor",
+      "value": "0x8"
+    },
+    {
+      "name": "Scope.Valid",
+      "value": "0x10"
+    },
+    {
+      "name": "UserScope.LockOwner",
+      "value": "0x28"
+    },
+    {
+      "name": "ActorRegistry.ActorMgr",
+      "value": "0x8"
+    },
+    {
+      "name": "ServerActor.CompArray",
+      "value": "0x78"
+    },
+    {
+      "name": "ServerActor.CompCount",
+      "value": "0x80"
+    },
+    {
+      "name": "ServerActor.ChildKeyCount",
+      "value": "0xb8"
+    },
+    {
+      "name": "OwnerComp.HiddenComp",
+      "value": "0x130"
+    },
+    {
+      "name": "OwnerHiddenComp.IsHidden",
+      "value": "0x18"
+    },
+    {
+      "name": "Stream.BufferPtr",
+      "value": "0x10"
+    },
+    {
+      "name": "StreamBuf.Size",
+      "value": "0x8"
+    },
+    {
+      "name": "SkillComp.List1Ptr",
+      "value": "0x28"
+    },
+    {
+      "name": "SkillComp.List1Count",
+      "value": "0x10"
+    },
+    {
+      "name": "SkillComp.Map2Ptr",
+      "value": "0x30"
+    },
+    {
+      "name": "SkillComp.Map2Count",
+      "value": "0xc"
+    },
+    {
+      "name": "SkillComp.Map2Entries",
+      "value": "0x20"
+    },
+    {
+      "name": "SkillComp.Map2EntrySubCount",
+      "value": "0x18"
+    },
+    {
+      "name": "SkillComp.List3Count",
+      "value": "0x60"
+    },
+    {
+      "name": "SkillComp.List4Count",
+      "value": "0x88"
+    },
+    {
+      "name": "SkillComp.List5Count",
+      "value": "0x228"
+    },
+    {
+      "name": "Packet.TotalLen",
+      "value": "0x10"
+    },
+    {
+      "name": "Packet.RawPtr",
+      "value": "0x18"
+    },
+    {
+      "name": "PacketRaw.PayloadLen",
+      "value": "0x3"
+    },
+    {
+      "name": "Actor.KindInfo",
+      "value": "0x88"
+    },
+    {
+      "name": "Actor.UserActor",
+      "value": "0xa0"
+    },
+    {
+      "name": "ServerStatus.Owner",
+      "value": "0x8"
+    },
+    {
+      "name": "ServerStatus.SpawnReason",
+      "value": "0x2f0"
+    },
+    {
+      "name": "ServerStatus.PayloadE",
+      "value": "0x300"
+    },
+    {
+      "name": "ServerStatus.DespawnDistance",
+      "value": "0x49c"
+    },
+    {
+      "name": "CommonStatus.DeadFlag",
+      "value": "0x293"
+    },
+    {
+      "name": "TrocHandler.MsgId",
+      "value": "0xc"
+    },
+    {
+      "name": "TrocHandler.Disabled",
+      "value": "0x21"
+    },
+    {
+      "name": "Packet.Sender",
+      "value": "0x0"
+    },
+    {
+      "name": "Packet.Trusted",
+      "value": "0x38"
+    },
+    {
+      "name": "RealmContext.ActorManager",
+      "value": "0x10"
+    },
+    {
+      "name": "UserActorComps.ChildContainer",
+      "value": "0x18"
+    },
+    {
+      "name": "ChildContainer.Owner",
+      "value": "0x8"
+    },
+    {
+      "name": "ChildContainer.Slots",
+      "value": "0x18"
+    },
+    {
+      "name": "ChildContainer.Capacity",
+      "value": "0x20"
+    },
+    {
+      "name": "Actor.StateWord",
+      "value": "0x5e"
+    },
+    {
+      "name": "Actor.ParentKey",
+      "value": "0xac"
+    },
+    {
+      "name": "Actor.Flag94",
+      "value": "0x94"
+    }
+  ],
+  "call_checks": [
+    {
+      "name": "FrameLoop.CallSite",
+      "call": "0x73a17c",
+      "target": "0xc6aad0"
+    },
+    {
+      "name": "Reload.QueueRequestCall",
+      "call": "0x787958",
+      "target": "0x8bce30"
+    },
+    {
+      "name": "Reload.BuildCall",
+      "call": "0x7879cb",
+      "target": "0xdc5560"
+    },
+    {
+      "name": "ReturnInst.Comp20Call",
+      "call": "0xe8020d",
+      "target": "0x7562a0"
+    },
+    {
+      "name": "LoadSlot.QueueRequestCall",
+      "call": "0x98ec6d0",
+      "target": "0x8bce30"
+    },
+    {
+      "name": "ManualSave.CheckSaveRules",
+      "call": "0xea45de6",
+      "target": "0x1ab60c0"
+    },
+    {
+      "name": "AutoSave.CheckSaveRules",
+      "call": "0xbd11f92",
+      "target": "0x1ab60c0"
+    },
+    {
+      "name": "ReloadWorker.MoveFieldCall",
+      "call": "0x2c89b55",
+      "target": "0x3019440"
+    },
+    {
+      "name": "MoveFieldConsume.Branch0C",
+      "call": "0x301f95f",
+      "target": "0x301fb70"
+    },
+    {
+      "name": "SyncVisible.SendAppear1",
+      "call": "0x2f3bcd1",
+      "target": "0x2f43ac0"
+    },
+    {
+      "name": "SyncVisible.SendAppear2",
+      "call": "0x2f3bebe",
+      "target": "0x2f43ac0"
+    },
+    {
+      "name": "SendAppear.BuildPackets",
+      "call": "0x2f43c6f",
+      "target": "0x2f4e620"
+    },
+    {
+      "name": "SendAppear.SendBatch",
+      "call": "0x2f43c83",
+      "target": "0x2f4ddd0"
+    },
+    {
+      "name": "RebuildHead.NullOwnerCall",
+      "call": "0x867775",
+      "target": "0x5764a0"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScale1",
+      "call": "0xc69b00",
+      "target": "0x3a7a3d0"
+    },
+    {
+      "name": "FrameTimer.MenuTimeScale2",
+      "call": "0xc69b96",
+      "target": "0x3a7a3d0"
+    },
+    {
+      "name": "UiPhase.RequestMenuClose1",
+      "call": "0x6f901b",
+      "target": "0x769ab0"
+    },
+    {
+      "name": "UiPhase.RequestMenuClose2",
+      "call": "0x8b7cd1",
+      "target": "0x769ab0"
+    },
+    {
+      "name": "Pump.Call349To341",
+      "call": "0x2b376ad",
+      "target": "0x2b38c30"
+    },
+    {
+      "name": "SpawnHandler.WorkerCall",
+      "call": "0x2de481e",
+      "target": "0x3096a00"
+    },
+    {
+      "name": "Worker.ErrorLookupCall",
+      "call": "0x3096a83",
+      "target": "0x16d7040"
+    },
+    {
+      "name": "KillHandler.WorkerCall",
+      "call": "0x2de57a3",
+      "target": "0x3098aa0"
+    },
+    {
+      "name": "VaryStatHandler.WorkerCall",
+      "call": "0x2de54da",
+      "target": "0x3097a90"
+    },
+    {
+      "name": "ItemGround.WorkerCall",
+      "call": "0x2e33c14",
+      "target": "0x309c9d0"
+    },
+    {
+      "name": "ItemGround.StructParse",
+      "call": "0x2e33bb7",
+      "target": "0x279ac80"
+    },
+    {
+      "name": "CreateItem.Parse",
+      "call": "0x2e3386f",
+      "target": "0x27a2e30"
+    },
+    {
+      "name": "CreateItem.WorkerCall",
+      "call": "0x2e338b0",
+      "target": "0x309c7f0"
+    },
+    {
+      "name": "Despawn.CheatLeave1",
+      "call": "0x3090012",
+      "target": "0x235fea0"
+    },
+    {
+      "name": "Despawn.CheatLeave2",
+      "call": "0x3090058",
+      "target": "0x235fea0"
+    },
+    {
+      "name": "AiAggro.RelQuery",
+      "call": "0xa7259d",
+      "target": "0x253a660"
+    },
+    {
+      "name": "Crime.RelQuery",
+      "call": "0x298a860",
+      "target": "0x253a660"
+    }
+  ],
+  "gates_failed": []
+}

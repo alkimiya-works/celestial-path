@@ -169,7 +169,33 @@ def section_of(pe, rva):
     return '?'
 
 
-def main():
+POC1_CALL_CHECKS = [
+    ('FrameLoop.CallSite',          0x073A17C, 0x0C6AAD0),
+    ('Reload.QueueRequestCall',     0x0787958, 0x08BCE30),
+    ('Reload.BuildCall',            0x07879CB, 0x0DC5560),
+    ('ReturnInst.Comp20Call',       0x0E8020D, 0x07562A0),
+    ('LoadSlot.QueueRequestCall',   0x98EC6D0, 0x08BCE30),
+    ('ManualSave.CheckSaveRules',   0xEA45DE6, 0x1AB60C0),
+    ('AutoSave.CheckSaveRules',     0xBD11F92, 0x1AB60C0),
+    ('ReloadWorker.MoveFieldCall',  0x2C89B55, 0x3019440),
+    ('MoveFieldConsume.Branch0C',   0x301F95F, 0x301FB70),
+    ('SyncVisible.SendAppear1',     0x2F3BCD1, 0x2F43AC0),
+    ('SyncVisible.SendAppear2',     0x2F3BEBE, 0x2F43AC0),
+    ('SendAppear.BuildPackets',     0x2F43C6F, 0x2F4E620),
+    ('SendAppear.SendBatch',        0x2F43C83, 0x2F4DDD0),
+    ('RebuildHead.NullOwnerCall',   0x0867775, 0x05764A0),
+    ('FrameTimer.MenuTimeScale1',   0x0C69B00, 0x3A7A3D0),
+    ('FrameTimer.MenuTimeScale2',   0x0C69B96, 0x3A7A3D0),
+    ('UiPhase.RequestMenuClose1',   0x06F901B, 0x0769AB0),
+    ('UiPhase.RequestMenuClose2',   0x08B7CD1, 0x0769AB0),
+]
+
+
+def extract(sites, globals_, code_gates, offsets, call_checks, out_path, pointer_gates=()):
+    """Read every site, gate, pointer gate and call check from EXE and write out_path (JSON).
+
+    pointer_gates: (name, slot_rva, expected_target_rva, meaning): the qword at slot must point to target.
+    Returns the list of failures (empty when every check passed)."""
     pe = pefile.PE(str(EXE), fast_load=True)
     with open(EXE, 'rb') as f:
         mm = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
@@ -179,10 +205,15 @@ def main():
     pdata_dir = pe.OPTIONAL_HEADER.DATA_DIRECTORY[3]
     pdata_entries = list(struct.iter_unpack('<III', pe.get_data(pdata_dir.VirtualAddress, pdata_dir.Size)))
     pdata_starts = {b: (b, e) for b, e, _ in pdata_entries}
+    image_base = pe.OPTIONAL_HEADER.ImageBase
 
     site_rows = []
     gates_failed = []
-    for name, rva, use, desc in SITES:
+    seen = set()
+    for name, rva, use, desc in sites:
+        if name in seen:
+            gates_failed.append(f'duplicate site name {name}')
+        seen.add(name)
         sig = pe.get_data(rva, 32)
         sec = section_of(pe, rva)
         is_pdata = rva in pdata_starts
@@ -202,7 +233,7 @@ def main():
         })
 
     gate_rows = []
-    for name, rva, length, soft, meaning in CODE_GATES:
+    for name, rva, length, soft, meaning in code_gates:
         raw_bytes = pe.get_data(rva, length)
         sec = section_of(pe, rva)
         gate_rows.append({
@@ -215,51 +246,48 @@ def main():
             'meaning': meaning,
         })
 
+    ptr_rows = []
+    for name, slot, target, meaning in pointer_gates:
+        value = struct.unpack('<Q', pe.get_data(slot, 8))[0]
+        got = value - image_base
+        if got != target:
+            gates_failed.append(f'pointer gate {name}: slot {slot:#x} -> {got:#x}, expected {target:#x}')
+        ptr_rows.append({'name': name, 'slot': f'0x{slot:x}', 'target': f'0x{target:x}',
+                         'section': section_of(pe, slot), 'meaning': meaning})
+
     # Sanity check direct CALL targets inside key gates
-    def check_call(label, call_rva, expect_target):
+    for label, call_rva, expect_target in call_checks:
         b = pe.get_data(call_rva, 5)
         if b[0] != 0xE8:
             gates_failed.append(f'{label}: expected E8 at {call_rva:#x}, got {b.hex()}')
-            return
+            continue
         got = call_rva + 5 + struct.unpack('<i', b[1:])[0]
         if got != expect_target:
             gates_failed.append(f'{label}: call at {call_rva:#x} -> {got:#x}, expected {expect_target:#x}')
-
-    check_call('FrameLoop.CallSite',          0x073A17C, 0x0C6AAD0)
-    check_call('Reload.QueueRequestCall',     0x0787958, 0x08BCE30)
-    check_call('Reload.BuildCall',            0x07879CB, 0x0DC5560)
-    check_call('ReturnInst.Comp20Call',       0x0E8020D, 0x07562A0)
-    check_call('LoadSlot.QueueRequestCall',   0x98EC6D0, 0x08BCE30)
-    check_call('ManualSave.CheckSaveRules',   0xEA45DE6, 0x1AB60C0)
-    check_call('AutoSave.CheckSaveRules',     0xBD11F92, 0x1AB60C0)
-    check_call('ReloadWorker.MoveFieldCall',  0x2C89B55, 0x3019440)
-    check_call('MoveFieldConsume.Branch0C',   0x301F95F, 0x301FB70)
-    check_call('SyncVisible.SendAppear1',     0x2F3BCD1, 0x2F43AC0)
-    check_call('SyncVisible.SendAppear2',     0x2F3BEBE, 0x2F43AC0)
-    check_call('SendAppear.BuildPackets',     0x2F43C6F, 0x2F4E620)
-    check_call('SendAppear.SendBatch',        0x2F43C83, 0x2F4DDD0)
-    check_call('RebuildHead.NullOwnerCall',   0x0867775, 0x05764A0)
-    check_call('FrameTimer.MenuTimeScale1',   0x0C69B00, 0x3A7A3D0)
-    check_call('FrameTimer.MenuTimeScale2',   0x0C69B96, 0x3A7A3D0)
-    check_call('UiPhase.RequestMenuClose1',   0x06F901B, 0x0769AB0)
-    check_call('UiPhase.RequestMenuClose2',   0x08B7CD1, 0x0769AB0)
 
     out_doc = {
         'patch': '2.06.1',
         'file_version': '1.0.0.3850',
         'sha256': sha,
         'sites': site_rows,
-        'globals': [{'name': n, 'rva': f'0x{r:x}', 'source': s} for n, r, s in GLOBALS],
+        'globals': [{'name': n, 'rva': f'0x{r:x}', 'source': s} for n, r, s in globals_],
         'gates': gate_rows,
-        'offsets': [{'name': n, 'value': f'0x{v:x}'} for n, v in OFFSETS],
+        'pointer_gates': ptr_rows,
+        'offsets': [{'name': n, 'value': f'0x{v:x}'} for n, v in offsets],
+        'call_checks': [{'name': n, 'call': f'0x{c:x}', 'target': f'0x{t:x}'} for n, c, t in call_checks],
         'gates_failed': gates_failed,
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out_doc, indent=2), encoding='utf-8')
-    print(f'Wrote {OUT}: {len(site_rows)} sites, {len(GLOBALS)} globals, {len(gate_rows)} gates, failed={len(gates_failed)}')
-    if gates_failed:
-        for e in gates_failed:
-            print('  FAIL:', e)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(out_doc, indent=2), encoding='utf-8')
+    print(f'Wrote {out_path}: {len(site_rows)} sites, {len(globals_)} globals, {len(gate_rows)} gates, '
+          f'{len(ptr_rows)} pointer gates, {len(call_checks)} call checks, failed={len(gates_failed)}')
+    for e in gates_failed:
+        print('  FAIL:', e)
+    return gates_failed
+
+
+def main():
+    if extract(SITES, GLOBALS, CODE_GATES, OFFSETS, POC1_CALL_CHECKS, OUT):
         sys.exit(1)
 
 
