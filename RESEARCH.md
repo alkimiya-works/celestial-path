@@ -122,18 +122,71 @@ Detailed disassembly evidence is recorded in [reports/phase1-static-analysis-202
 | Player key capture (`MoveActorReq` 3038) | `0x2D8FCC0` | Capture `[sender+0x60]` u32 key; acquire lease via `ServerActorManager` slot 5 (`0x2EBA910`) |
 | Player world position | `0x1A2C5B0` + `Transform::Get` (`0x3EF900`) | Output `+0x1C` holds world XYZ |
 | Character spawn (`TrocTrSpawnCharacterCheatReq` 3445) | `0x2DE45C0` (worker `0x3096A00`) | 2.06.1 **58-byte** payload: `{u32 charKey, u32 A(0), u32 B(refKey/0=abs), float3 pos, float4 rot, float3 scale, u8 C(1), u8 D(0x2A/0x21), u32 E(0)}` |
-| Spawned actor identification (`ICreateServerActorDesc` +0x18) | `0x2B58450` | Records newly created `ServerActor*` (`r9`) and key only while our spawn flag is armed |
+| Spawned actor identification (`ICreateServerActorDesc::ApplyToActor`, vtable[3] `0x60D95A8`) | `0x2B58450` | `u32*(desc, u32* err, field, actor r9)`; PoC #2 records the actor key only while its own handler call is capturing (thread-local) |
 | Loading detection (`LoadingManager::QueueRequest`) | `0x8BCE30` + `CompletionProperty` (`0x736E9C0` `+0x38`) | Stage byte at `+0x18` (3/4 transition, 6 title, 8 world); save-load caller `0x98EC6D5` |
 | Save blocking (`SaveCatalogue::CheckSaveRules` 3752) | `0x1AB60C0` | Unified manual + auto-save pre-check |
-| Faction & ally hostility | `RelQuery` `0x253A660` (2350), `BaseFaction` `+0x36C` (314), `AddHate` `0x2542EC0`, `SetEngaged` `0x2542A80` | Foundation for Twisted Chronicle hostile allies |
+| Faction & ally hostility | `RelQuery` `0x253A660` (2350), `BaseFaction` `+0x36C` (314), `AddHate` `0x2542EC0`, `SetEngaged` `0x2542A80` | Foundation for Twisted Chronicle hostile allies; ABI and call sites in §5.1 |
 | Per-actor cull distance | `ServerStatusActorComponent +0x49C` | Read per-actor by `0x309061F` (CDAL 5271) |
-| Active actor removal (`RemoveChild`) | `0x235FEA0` (caller `0x242600A`) | Immediate pool reclamation on kill or map exit |
+| Active actor removal (**`Actor::RequestLeave`**, previously labelled `RemoveChild`) | `0x235FEA0` (`jmp` stub → `.sxdata` `0xCE3C710`) | `u32*(Actor*, u32* res, u8 reason, u32 arg)`; cheat cleanup uses `(0x19, [0x737BC68])` at `0x3090000`; see §5.1 |
 | Death notifications & stat scaling | Death `388..390` (`TrocTrNotifyHandleDeadAck`), `TrocTrVaryStatCheatReq` (347) | Kill counts and map modifier HP/damage multipliers |
 | Battle boundary UI candidates (RTTI) | `BattleBoundary`, `UIGamePlayControlCommon_CounterGauge` | Reference for zone-exit alerts & counters |
 
+### 5.1 PoC #2 Combat Loop Anchors (Static, 2026-12-12 — Not Yet Live-Verified)
+
+Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with Capstone fragment checks, 13 vtable pointer gates, 31 call checks). Build report: `reports/poc2-build-2026-12-12.md`.
+
+- **Troc handler call (server thread):**
+  - Call: `Slot2(handler_obj, u32* err, packet)`.
+  - Handler object: `+0` vtable, `+0x0C` u16 message id, `+0x21` disabled byte.
+  - Packet (0x40 B): `+0x00` sender actor, `+0x10` u16 total, `+0x18` bytes, `+0x38` trusted (0).
+  - Bytes: `[u16 msg id][u8 0][u16 len][payload]`.
+  - Workers report refusals as a `0x3F5` reply through `Error.Lookup` (`0x16D7040`), **not** through `*err`. The spawn worker reaches `Error.Lookup` only on its key-0 path.
+- **Admin gate (kill / VaryStat / spawn workers):**
+  - Chain: `sender[+0xA0][+0x68][+0x130]`, then vfunc `+0x140(2)`.
+  - There is no null check on `sender+0xA0`, so callers must validate the chain.
+  - `CommonAdminActorComponent::vfunc[40]` (`0x3B8F80`) is `mov al,1; ret`.
+- **Cheat handlers:**
+
+  | Handler | Object | vtable | Worker |
+  | --- | --- | --- | --- |
+  | Spawn `0x2DE45C0` | `0x70E0FC0` | `0x60F8A78` | `0x3096A00` |
+  | Kill `0x2DE5670` | `0x70E1290` | `0x60F8AB8` | `0x3098AA0` |
+  | VaryStat `0x2DE52B0` | `0x70E1200` | `0x60F8AD8` | `0x3097A90` |
+  | ItemGround `0x2E339F0` | `0x70E71A0` | `0x60F7D78` | `0x309C9D0` |
+  | CreateItem `0x2E337C0` | `0x70E7110` | `0x60F7D98` | `0x309C7F0` |
+
+  - Kill payload: `{u32 key, u32 lethal=0}`.
+  - Kill path: status vfunc `+0x158` → `HandleDead` (386) → `NotifyDead` (389).
+- **`ServerStatusActorComponent::NotifyDead` (vtable[96] → `0x2D553D0`):**
+  - Signature: `void(status, source_actor, u64 time, u8 reason, u8 flag)`.
+  - The owner is `[status+8]`; `[owner+0x88]+1 == 1` marks the player body.
+  - Status `+0x2F0` holds the spawn reason (`0x21` = cheat spawn); `+0x293` is the dead byte; `+0x49C` is the per-actor despawn distance.
+- **VaryStat payload (15 B):** `{u32 key, u32 statKey, u8 op (0 current / 1 max / 2 regen), i32 amount (×1000 internally), u8 modeA (percent/ppm), u8 modeB (refill)}`. `Hp` is statusinfo `1000000`.
+- **Ground drop payload (236 B):**
+  - Layout: `u32 item, i64 count, i16 enchant`, local velocity (64), parent id (8), parent velocity (64), transform (40), drop quat at offset 190, drop position at offset 206, then 18 bytes.
+  - The drop core reads only the quat and the position.
+- **`Actor::RequestLeave` (`.sxdata` `0xCE3C710`):**
+  - It locks `[actor+0x18]`.
+  - It refuses actors whose state word `+0x5E` is `0x20` or `0x40` (returns `[0x735D5FC]`).
+  - Otherwise it stores the arg at `+0x98` and the reason at `+0x9C`, saves the old state to `+0x5C`, and calls vtable `+0x80` (`ServerNormalInGameActor` → `0x2CFB8F0`).
+- **`RelQuery` (`0x253A660`):**
+  - Signature: `u8(actorA, actorB, u8 static, r9 unused)`, with keys at `+0x60`. Results: 0 Enemy, 1 Neutral, 2 Ally, 3, 4.
+  - Runs in both realms.
+  - Client AI purges aggro on 2 (call `0xA7259D`, check `0xA725A2`).
+  - The crime check (`0x298A860`) treats 0 as no crime.
+  - `0x260E610` bypasses `RelQuery`.
+  - Alternatives: faction override push `0x19C6320`; ally-group override `[status+0x428]`.
+- **`TrocTrSpawnMiniGameCharacterReq` (`0x2DF8200`) — not usable for packs:**
+  - The worker needs a live minigame object; an unknown slot key dereferences null at `0x2CD5E44`.
+  - `Unspawn` (`0x2DF87F0`) takes `u32[]` actor keys and calls `RequestLeave`.
+  - The PoC #2 child-pool bench therefore measures cheat spawns only (CP-Q6).
+- **Server realm actor manager:**
+  - Path: `RealmContext.Server` `[+0x10]`, vtable `0x60FA878`.
+  - Its key lookup is vtable[5] `0x2EBA910`, which takes the manager lock at `+0x68` only during the lookup.
+
 ### Known Engine Constraints
 1. **Character Scale Vector Limitation:** Spawn packet `scale` applies reliably to client gimmicks, whereas the character path (`0xB7C8D0`) primarily consumes position and rotation—distinguish elites/mutants visually via buffs, VFX, or HUD indicators.
-2. **Child-Actor Pool Pressure:** Actors spawned via `TrocTrSpawnCharacterCheatReq` occupy `CommonChildContainerActorComponent`; measure pool limits in PoC #2 and reclaim via `RemoveChild` immediately on kill.
+2. **Child-Actor Pool Pressure:** Actors spawned via `TrocTrSpawnCharacterCheatReq` may occupy `CommonChildContainerActorComponent`; PoC #2 measures the pool with the Ctrl+Alt+9 bench (diagnostic, RTTI-checked) and reclaims dead bodies with `RequestLeave(0x19)` (§5.1).
 3. **Exclude Mercenary/Summon Types (`nativeType 4`):** Prevents spillover into persisted mercenary save structures.
 4. **Name-Based Table Lookups:** Sequential row keys shift across patches; resolve every vanilla key by name across base + DLC tables.
 
@@ -152,12 +205,17 @@ Detailed disassembly evidence is recorded in [reports/phase1-static-analysis-202
 | `data/2.06.1/phase1_troc_sites.json` | RTTI, vtable, and `Slot0..2` RVAs for 57 `Troc` classes + key strings |
 | `data/2.06.1/phase1_findings.json` | Structured Phase 1 (1A–1F) static analysis findings |
 | `data/2.06.1/poc1_addresses.json` | PoC #1 verified signatures, globals, ABI code gates, and offsets |
+| `data/2.06.1/poc2_addresses.json` | PoC #1 + #2 signatures, globals, code gates (with fragment checks), pointer gates, call checks, and offsets |
+| `data/2.06.1/poc2_keys.json` | PoC #2 combat keys resolved by name (base + DLC) via CDMW alpha.8 |
 | `reports/spike-2026-12-11.md` | Phase 0 initial feasibility report |
 | `reports/phase1-static-analysis-2026-12-11.md` | Phase 1 (1A–1F) static analysis report |
 | `reports/poc1-build-2026-12-11.md` | PoC #1 (`0.1.0-poc1`) initial build & offline gate report |
 | `reports/poc1-live-verification-2026-12-11.md` | PoC #1 (`0.1.3-poc1`) live in-game verification report |
 | `reports/poc1-5-build-2026-12-11.md` | PoC #1.5 (`0.2.0-poc1.5`) initial DX12 build & smoke-test report |
 | `reports/poc1-5-live-verification-2026-12-12.md` | PoC #1.5 (`0.2.3-poc1.5`) live in-game verification report |
+| `reports/poc2-build-2026-12-12.md` | PoC #2 (`0.3.0-poc2`) combat loop build & offline gate report (not yet live-verified) |
 | `analysis/resolve_troc_and_fields.py` | Batch RTTI/vtable/`Slot2` resolver for `Troc` classes |
 | `analysis/poc1_addresses.py` | PoC #1 binary signature & code-gate extractor |
+| `analysis/poc2_addresses.py` | PoC #2 extractor (adds pointer gates, call checks, Capstone fragment checks) |
+| `analysis/resolve_keys.py` | Resolves the INI's combat names to table keys (base + DLC) and rewrites the `*Key(s)` lines |
 | `analysis/README.md` | Static analysis scripts usage guide |

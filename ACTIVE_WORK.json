@@ -2,20 +2,20 @@
   "mod": "Celestial Path",
   "repository": "alkimiya-works/celestial-path",
   "project_board": "https://github.com/orgs/alkimiya-works/projects/1",
-  "active_branch": "dev",
+  "active_branch": "feature/poc2-combat-loop",
   "active_issue": "#4",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_2_5_POC1_5_LIVE_VERIFIED",
+  "status": "PHASE_3_POC2_DEPLOYED_AWAITING_LIVE_TEST",
   "phase": {
-    "current": "Phase 2.5 (PoC #1.5, Issue #7) LIVE-VERIFIED (2026-12-12, v0.2.3-poc1.5): 123/123 binary gates (9 engine hooks + standalone DX12 Dear ImGui v1.91.9 overlay), 5120x2160 HDR (fmt=24, uiScale=2.00) coexistence with Streamline DLSS FG, ReShade, CrimsonModMenu, CrimsonSurvival, and CharacterCreator; embedded 1344x756 DX12 SRV star-chart texture; official DMM Celestial Astrolabe (997001/997011, knowledge_info=0) trigger via OpenUIAck (0xD8B9F0); native world pause via UiControlManager::GetMenuTimeScale (0x3A7A3D0); automatic Inventory menu close via UiPhaseManager::RequestMenu (0x769AB0) delivering 184-223 ms Field 1 <-> Field 200 transitions; and verified clean vanilla save load after uninstall.",
-    "next": "Start Phase 3 (PoC #2, Issue #4): branch from origin/dev to implement multi-pack spawning inside RoguelikeField(200), benchmark child-actor pool limits vs TrocTrSpawnMiniGameCharacterReq (0x2DF8200), verify immediate RemoveChild (0x235FEA0) reclamation, test scoped RelQuery (0x253A660) Twisted Ally hostility with zero MainField leakage, and validate ground loot (0x2E339F0) vs direct inventory reward (0x2E337C0)."
+    "current": "Phase 3 (PoC #2, Issue #4) BUILT and OFFLINE-VERIFIED (2026-12-12, v0.3.0-poc2): 253/253 binary gates (37 signatures, 78 code gates incl. 43 PoC #2 Capstone fragment gates, 13 vtable pointer gates, 31 call checks, 15 hook targets, 5 return sites, all OFF_* offsets), strict build, native selftest (suites 10-14 for the combat loop), headless DX12 smoke test and LoadProbe all pass. source/combat_loop.c runs a server-realm pump on ExecuteQueuedEvent (341) that calls the game's own cheat Troc handlers (spawn 0x2DE45C0, kill 0x2DE5670, VaryStat 0x2DE52B0, ground loot 0x2E339F0, opt-in direct inventory 0x2E337C0) with the player body as sender; tracks kills via NotifyDead (389); reclaims dead cheat spawns via Actor::RequestLeave(0x19) (stub 0x235FEA0, previously mislabelled RemoveChild); scopes twisted-ally hostility through a RelQuery (0x253A660) hook limited to run-spawned keys; defers returns to MainField until spawned actors leave. NOT LIVE-TESTED.",
+    "next": "Deployed via DMM on 2026-12-12 with a fresh full save backup (see poc2_deployment). Run source/POC2_TEST_GUIDE.txt stages A-E (gates/pump -> test spawn + reclaim -> standard run -> twisted run via Atlas -> abort/return/save) on a dedicated test slot; optional F (pool bench) and G (Field 300 direct inventory opt-in). Then write reports/poc2-live-verification-<date>.md."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/poc1-5-live-verification-2026-12-12.md",
+    "latest_report": "reports/poc2-build-2026-12-12.md",
     "poc1_5_build_report": "reports/poc1-5-build-2026-12-11.md",
     "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
@@ -26,7 +26,13 @@
     "phase1_findings": "data/2.06.1/phase1_findings.json",
     "poc1_addresses": "data/2.06.1/poc1_addresses.json",
     "poc1_gate_verification": "build/poc1/gate-verification.json",
-    "poc1_5_install_dir": "build/poc1_5/install"
+    "poc1_5_install_dir": "build/poc1_5/install",
+    "poc2_build_report": "reports/poc2-build-2026-12-12.md",
+    "poc2_addresses": "data/2.06.1/poc2_addresses.json",
+    "poc2_keys": "data/2.06.1/poc2_keys.json",
+    "poc2_gate_verification": "build/poc2/gate-verification.json",
+    "poc2_install_dir": "build/poc2/install",
+    "poc2_test_guide": "source/POC2_TEST_GUIDE.txt"
   },
   "hub_design": {
     "primary": "Region_Node_Abyssone_0002 (52002, Great Library of the Abyss / abyssisland_alustin.palevel, base game)",
@@ -38,15 +44,18 @@
   "file_version": "1.0.0.3850",
   "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
   "next_steps": [
-    "Phase 3 (PoC #2, Issue #4): test multi-pack spawn in RoguelikeField(200) (primary) / BossRushField(300) + child-actor pool limit vs TrocTrSpawnMiniGameCharacterReq (0x2df8200), immediate RemoveChild (0x235fea0) reclamation, RelQuery (0x253A660) scoped ally-hostility override, and ground loot (_isLootable=1 on Field 200) vs direct inventory reward",
+    "Phase 3 (PoC #2, Issue #4) live test (0.3.0-poc2 is DMM-deployed and the save folder is backed up; use a dedicated test slot and watch Steam Cloud sync): POC2_TEST_GUIDE.txt stages A-E; confirm server pump (from349 > 0), test spawn tracked + reclaimed, 12-actor purge -> boss (HP scaled) -> ground SilverOre x5 -> COMPLETE, twisted soldiers hostile to the player only with no crime, deferred return and clean save reload",
+    "If stage B shows untracked spawns or refusals: inspect Error.Lookup codes / ApplyToActor capture in the log before changing payloads; if twisted soldiers stay friendly: evaluate the 0x260E610 RelQuery bypass and the faction override fallbacks (0x19C6320, [status+0x428])",
     "Phase 4 (Alpha MVP, Issue #5): 5-8 curated tilesets, Tiers 1-5, prefix/suffix map modifiers, Purge/Hunt/Twisted Chronicle objectives, dual-hub proximity + Astrolabe trigger, and %LOCALAPPDATA%\\CelestialPath\\ external Atlas profile"
   ],
   "open_questions": [
-    "CP-Q6 (live): CommonChildContainerActorComponent child-actor pool limit vs TrocTrSpawnMiniGameCharacterReq (0x2df8200) in PoC #2",
-    "CP-Q7 (live): Verify RelQuery (0x253A660) hook scoped to mod-spawned actor keys causes zero MainField faction leakage",
-    "CP-Q8 (live): Verify ground loot pickup on RoguelikeField(200) (_isLootable=1) and whether _isLootable=0 on BossRushField(300) blocks TrocTrSpawnItemToGroundByCheatReq (0x2e339f0)",
+    "CP-Q6 (live): cheat-spawn child-actor pool ceiling (Ctrl+Alt+9 bench); TrocTrSpawnMiniGameCharacterReq ruled out statically (needs a live minigame object, null deref at 0x2CD5E44)",
+    "CP-Q7 (live): scoped RelQuery (0x253A660) override makes twisted soldiers hostile to the player only, with zero MainField leakage and no crime; 0x260E610 bypasses RelQuery",
+    "CP-Q8 (live): ground loot pickup on RoguelikeField(200); whether _isLootable=0 on BossRushField(300) blocks TrocTrSpawnItemToGroundByCheatReq (0x2e339f0); direct inventory (0x2e337c0, inferred 369 B payload) opt-in only",
     "CP-Q9 (live): Default state of locked doors/bridges/stronghold phases in outdoor instances with _disableGamePlayTrigger=1",
-    "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1"
+    "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1 (PoC #2 fails the run on player death)",
+    "CP-Q14 (live): Troc cheat handlers called from the 341 server pump spawn/kill/scale reliably and ICreateServerActorDesc::ApplyToActor runs synchronously inside the handler",
+    "CP-Q15 (live): Actor::RequestLeave(0x19) removes dead cheat spawns cleanly (no pool leak, no hang) under an actor lookup scope"
   ],
   "game_files_modified": false,
   "game_tested": true,
@@ -62,5 +71,15 @@
     "clean room: never disassemble unlicensed third-party ASI binaries; rely only on direct CrimsonDesert.exe analysis, MIT open sources, CDMW alpha.8, and public CDAL 0.8.0 catalog descriptors",
     "resolve static table keys by name across both base (0008) and DLC (dlc_01/0008) archives; never hard-code sequential keys",
     "separate offline static/build checks from live in-game verification; require user approval + full save backup + dedicated test slot before any in-game run"
-  ]
+  ],
+  "poc2_live_tested": false,
+  "poc2_deployment": {
+    "date": "2026-12-12",
+    "version": "0.3.0-poc2",
+    "method": "DMM 4.6.4: in-place update of the existing DMM mod entry 'Celestial Path PoC1.5' (DMM tracks it as the CelestialPath.asi source and the Astrolabe field.json path), plus the DMM-deployed bin64 copies, with the game closed",
+    "asi_sha256": "7B12EC4781DFBC6822879ED3928C58F559ED0D1D6E35E9EE09680111BCB2A106",
+    "ini_sha256": "CBF5F4760FF8A06F54889E7F0D50AC2C0B73145EABA06EACFEA2A0B44051935C",
+    "field_json": "unchanged (AD02841B...6749A)",
+    "backups": "full save folder and the previous PoC #1.5 deployment backed up locally under the gitignored backups/ folder before replacement"
+  }
 }

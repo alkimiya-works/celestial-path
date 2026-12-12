@@ -6,7 +6,7 @@ Using the **Great Library of the Abyss** (Celestial Atlas + Forbidden Chronicles
 - **Project Name:** **Celestial Path**
 - **Repository:** `alkimiya-works/celestial-path`
 - **Target Game:** *Crimson Desert* **2.06.1** (`CrimsonDesert.exe` `1.0.0.3850`, SHA-256 `08d72c2b...76a4f954`)
-- **Status (2026-12-12):** **Phase 2.5 (PoC #1.5) Live-Verified** — next milestone: **Phase 3 (PoC #2, Issue `#4`)**
+- **Status (2026-12-12):** **Phase 3 (PoC #2, Issue `#4`) built, offline-verified and DMM-deployed** — live test pending (Phase 2.5 / PoC #1.5 live-verified)
 - **Related Documents:** [README.md](README.md), [AGENTS.md](AGENTS.md), [ACTIVE_WORK.json](ACTIVE_WORK.json), [RESEARCH.md](RESEARCH.md), [reports/spike-2026-12-11.md](reports/spike-2026-12-11.md), [reports/phase1-static-analysis-2026-12-11.md](reports/phase1-static-analysis-2026-12-11.md), [reports/poc1-live-verification-2026-12-11.md](reports/poc1-live-verification-2026-12-11.md), [reports/poc1-5-live-verification-2026-12-12.md](reports/poc1-5-live-verification-2026-12-12.md)
 
 ---
@@ -137,9 +137,20 @@ Each phase closes only after **offline static/build verification -> user approva
 - **Live Result (`0.2.3-poc1.5`, 123/123 gates, 9 engine hooks + DX12 overlay):** Verified at `5120x2160` HDR (`fmt=24`, `uiScale=2.00`) alongside Streamline DLSS FG, ReShade, `CrimsonModMenu`, `CrimsonSurvival`, and `CharacterCreator`. `Celestial Astrolabe` (`997001`/`997011`) opens the Atlas without consuming the item, auto-closes Inventory (`UiPhaseManager::RequestMenu 0x769AB0`), pauses the game natively while open (`UiControlManager::GetMenuTimeScale 0x3A7A3D0`), executes immediate `Field 1 <-> Field 200` transitions (`184–223 ms` `CrossFieldTransfer`, `errNo=0`), and vanishes cleanly on uninstall with zero save damage.
 - Artifacts: [reports/poc1-5-live-verification-2026-12-12.md](reports/poc1-5-live-verification-2026-12-12.md), [source/overlay_dx12.cpp](source/overlay_dx12.cpp), [source/dmm/CelestialAstrolabe.field.json](source/dmm/CelestialAstrolabe.field.json)
 
-### Phase 3 — PoC #2: Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop (Next)
+### Phase 3 — PoC #2: Multi-Pack Spawn, Twisted Ally Hostility & Loot Loop (Built, Awaiting Live Test)
 - **Goal:** Inside `RoguelikeField(200)`, spawn multi-enemy packs (5–10+ actors) plus a twisted-ally faction variant; verify navmesh pathing, combat, kill detection, immediate `RemoveChild` reclamation, boss spawn, and ground loot (`_isLootable=1`) / direct reward delivery. Benchmark child-actor pool limits vs `TrocTrSpawnMiniGameCharacterReq`.
 - **Exit Criteria:** Complete one end-to-end cycle: `pack purge -> boss spawn -> boss kill -> loot claim -> safe hub return`.
+- **Offline Result (`0.3.0-poc2`, 2026-12-12, 253/253 gates, 15 hooks):**
+  - `source/combat_loop.c` adds a server-realm pump on `ExecuteQueuedEvent` (341).
+  - Spawn, kill, VaryStat and item rewards go through the game's own cheat Troc handlers, with the player body as sender.
+  - Kills are tracked through `NotifyDead` (389). Dead bodies are reclaimed with `Actor::RequestLeave(0x19)`, the engine's cheat-cleanup despawn.
+  - Twisted-ally hostility is scoped through a `RelQuery` hook and limited to keys the run spawned.
+  - Field 200 pays ground loot; Field 300 direct inventory is an INI opt-in, off by default.
+  - Returns to MainField wait for the spawned actors to leave.
+  - The Atlas `Umbra's Shattered Horizon` node auto-starts a twisted run.
+  - `TrocTrSpawnMiniGameCharacterReq` was ruled out statically, since it needs a live minigame object.
+  - **Live test pending:** `source/POC2_TEST_GUIDE.txt` stages A–G.
+- Artifacts: [reports/poc2-build-2026-12-12.md](reports/poc2-build-2026-12-12.md), [source/combat_loop.c](source/combat_loop.c), [analysis/resolve_keys.py](analysis/resolve_keys.py)
 
 ### Phase 4 — Alpha MVP: Celestial Path Mapping Loop
 - 5–8 curated, verified map tilesets (Abyss + outdoor fields/strongholds/ruins).
@@ -160,7 +171,7 @@ Each phase closes only after **offline static/build verification -> user approva
 | --- | --- | --- |
 | High-buff areas bloat `ServerSkillActorComponent` appear packet `>= 32,703 B` | Engine infinite-loop OOM in `0xEC2D304` | Permanent `SendActorAppear (0x2F43AC0)` 32KB circuit breaker + component profiler (verified in PoC #1) |
 | Third-party mod races on detached scene controllers during unload | AV crash at `0x5764BD` | Permanent `SceneActor::LookupCompByType (0x5764A0)` NULL-owner guard (blocked 3 crashes in PoC #1) |
-| Child-actor pool exhaustion during large pack spawns | Silent pack spawn failures | Measure pool limit in PoC #2, wave-spawn per sector, reclaim via `RemoveChild` on death, compare `SpawnMiniGameCharacterReq` |
+| Child-actor pool exhaustion during large pack spawns | Silent pack spawn failures | PoC #2 bench (Ctrl+Alt+9) measures the cheat-spawn pool; spawns are paced (150 ms), dead bodies leave via `RequestLeave(0x19)` after 4 s; `SpawnMiniGameCharacterReq` ruled out (needs a live minigame) |
 | Ally-to-hostile override leaks into `MainField` faction standings | Permanent friendly-NPC hostility / save corruption | Scope `RelQuery (0x253A660)` hook strictly to mod-spawned actor keys inside active instance runs; never mutate vanilla actors or `FactionManager` |
 | Quest-locked gates/bridges in outdoor strongholds under `_disableGamePlayTrigger=1` | Blocked map progression | Curate and live-verify open-access landmarks, courtyards, and Abyss arenas for the tileset pool |
 | Save corruption / Steam Cloud contamination | Broken vanilla save on mod uninstall | `_isSaveEnabled=0` + `CheckSaveRules` dual block, external `%LOCALAPPDATA%\CelestialPath\` profile, `knowledge_info=0` on DMM item, full save backups + test slot |
@@ -178,9 +189,11 @@ Each phase closes only after **offline static/build verification -> user approva
 | CP-Q3 | Do `BossRushField(300)` and `RoguelikeField(200)` stream arbitrary `MainField` outdoor terrain/collision/lighting cleanly? | **Live-Verified (Phase 2 PoC #1, 2026-12-11):** Both `Field 300` and `Field 200` stream Hernand Village cleanly with zero vanilla NPCs and zero errors. |
 | CP-Q4 | Reuse existing `Field 200`/`300` or add a custom `MappingField` row? | **Decided (Phase 2 PoC #1, 2026-12-11):** Reuse `RoguelikeField(200)` (`_isLootable=1`, `_disableGamePlayTrigger=1`, `_isSaveEnabled=0`, `_enableAutoSpawn=0`) as primary mapping field and `BossRushField(300)` (`_disableInstantRevive=1`) as boss/hardcore option—no custom `fieldinfo` required. |
 | CP-Q5 | Great Library (`52002`) vs Garden of Trials (`52004`) as hub? | **Decided (1C):** Dual hub support—Great Library primary (base game), Garden of Trials secondary (DLC_01). |
-| CP-Q6 | Exact concurrent spawn ceiling of `TrocTrSpawnCharacterCheatReq` vs `TrocTrSpawnMiniGameCharacterReq`? | **LIVE confirmed (1D); live benchmark in Phase 3 (PoC #2).** |
-| CP-Q7 | Scoped `RelQuery` hook vs per-actor `BaseFaction` override for zero `MainField` faction leakage? | **Designed (1D: scoped `RelQuery`); live test in Phase 3 (PoC #2).** |
-| CP-Q8 | Ground loot pickup on `Field 200` (`_isLootable=1`) vs `Field 300` (`_isLootable=0`) with `TrocTrSpawnItemToGroundByCheatReq`? | **Both LIVE confirmed (1D); live test in Phase 3 (PoC #2).** |
+| CP-Q6 | Exact concurrent spawn ceiling of `TrocTrSpawnCharacterCheatReq` vs `TrocTrSpawnMiniGameCharacterReq`? | **Partly resolved (static, 2026-12-12):** `SpawnMiniGameCharacterReq` needs a live minigame object (unknown slot key → null deref `0x2CD5E44`), so only the cheat-spawn pool is benchmarked (PoC #2 Ctrl+Alt+9 bench); ceiling pending the live test. |
+| CP-Q7 | Scoped `RelQuery` hook vs per-actor `BaseFaction` override for zero `MainField` faction leakage? | **Implemented (PoC #2 `0.3.0`, offline):** `RelQuery (0x253A660)` hook forces Enemy (vs player) / Ally (warband) only for keys the active run spawned; off outside runs. Live test pending; fallback if `0x260E610` bypass matters: faction override `0x19C6320` or `[status+0x428]`. |
+| CP-Q8 | Ground loot pickup on `Field 200` (`_isLootable=1`) vs `Field 300` (`_isLootable=0`) with `TrocTrSpawnItemToGroundByCheatReq`? | **Implemented (PoC #2 `0.3.0`, offline):** ground loot (236 B payload, drop pos at offset 206) near the player; Field 300 direct inventory (`0x2E337C0`) is INI opt-in, off by default. Live test pending. |
+| CP-Q14 | Does calling Troc cheat handlers from the server pump (341 hook) spawn/kill/scale reliably, and does `ApplyToActor` run synchronously inside the handler? | **Open (PoC #2 live test, stages A–B).** |
+| CP-Q15 | Does `Actor::RequestLeave(0x19)` remove dead cheat spawns cleanly (no pool leak, no hang) when called under an actor lookup scope? | **Open (PoC #2 live test, stage B).** |
 | CP-Q9 | Default gate/bridge/stronghold phase states under `_disableGamePlayTrigger=1`? | **Verify during tileset curation (Phase 3–4).** |
 | CP-Q10 | Player death behavior under `_disableInstantRevive=1` and N-portal retry flow? | **Phase 3–4.** |
 | CP-Q11 | Cleanest Umbra completion check keys? | **Resolved (1E):** Quest `1000726`, Knowledge `1000562` / `1001079` (with INI override toggle). |
@@ -202,6 +215,12 @@ Each phase closes only after **offline static/build verification -> user approva
 | 2026-12-11 | **PoC #1 Passed Live Verification** — locked `RoguelikeField(200)` as primary mapping field, `BossRushField(300)` as hardcore/boss option, and `MoveField (0x3019440)` promotion + `SendActorAppear (0x2F43AC0)` OOM breaker + `LookupCompByType (0x5764A0)` NULL guard as permanent core | Full `1 -> 300 -> 1 -> 200 -> 1` outdoor round-trip succeeded cleanly in Hernand Village with zero crashes, zero NPC leakage, and restored merchant interaction. |
 | 2026-12-11 | Published repository at `alkimiya-works/celestial-path` under an **English-only repo & Conventional Commits** standard | Standardizes docs, reports, code, commits, PRs, and GitHub Issues for clean long-term maintenance and Orca task integration. |
 | 2026-12-12 | **PoC #1.5 Passed Live Verification (`0.2.3-poc1.5`)** — locked standalone DX12 ImGui + embedded SRV star-chart + DMM Astrolabe (`997001`/`997011`) + native `GetMenuTimeScale (0x3A7A3D0)` pause + `UiPhaseManager::RequestMenu (0x769AB0)` auto-close | Proven at `5120x2160` HDR alongside DLSS FG & ReShade; immediate `184–223 ms` `Field 1 <-> 200` transitions from Inventory and clean vanilla save load after uninstall. |
+| 2026-12-12 | PoC #2 drives spawn/kill/VaryStat/item rewards through the game's **own cheat Troc handlers** called on the server realm pump (341 hook), sender = player body | Reuses verified wire formats and the engine's own validation and replication; no hand-built actors or replicated state. |
+| 2026-12-12 | Reclamation uses **`Actor::RequestLeave(0x19, [0x737BC68])`** (stub `0x235FEA0`, previously mislabelled `RemoveChild`), gated by two soft `.sxdata` gates | Exactly the engine's cheat-cleanup despawn at `0x3090000`; restricted to cheat spawns (vtable `0x60F2708`, spawn reason `0x21`), never the player. |
+| 2026-12-12 | Dropped `TrocTrSpawnMiniGameCharacterReq` from the pool benchmark | Needs a live minigame object (unknown slot key → null deref `0x2CD5E44`); benchmarking it would crash rather than measure. |
+| 2026-12-12 | Twisted-ally hostility via a **scoped `RelQuery` hook** (run-spawned keys only, off outside runs) | Client AI drops aggro on Ally (`0xA725A2`), so an answer override is required; crime check treats Enemy as no crime; vanilla actors and `FactionManager` are never written. |
+| 2026-12-12 | Field 300 **direct inventory reward is opt-in (default off)**; Field 200 uses ground loot | The 369 B `TrItemValue` payload is partly inferred; ground loot cannot write the inventory unless the player picks it up. |
+| 2026-12-12 | Combat keys live only in the INI, resolved **by name** (`analysis/resolve_keys.py`, CDMW alpha.8, base + DLC) | Sequential keys shift across patches; code defaults are 0 and a run refuses to start without keys. |
 
 ---
 
@@ -213,7 +232,7 @@ Each phase closes only after **offline static/build verification -> user approva
 | Phase 1 — Core Static Analysis (1A–1F) | **Completed** (2026-12-11) | `reports/phase1-static-analysis-2026-12-11.md`, `phase1_findings.json`, `phase1_troc_sites.json` |
 | Phase 2 — PoC #1 Instance Round-Trip | **Live-Verified** (2026-12-11) | `0.1.3-poc1` (104/104 gates, 7 hooks), `1 -> 300 -> 1 -> 200 -> 1` passed, `reports/poc1-live-verification-2026-12-11.md` |
 | Phase 2.5 — PoC #1.5 DX12 ImGui + DMM Item | **Live-Verified** (2026-12-12) | `0.2.3-poc1.5` (123/123 gates, 9 engine hooks + DX12), HDR 5K2K + DLSS FG/ReShade + Astrolabe + native pause + auto-close, `reports/poc1-5-live-verification-2026-12-12.md` |
-| Phase 3 — PoC #2 Packs, Hostility & Loot | **Next (Ready)** | `Field 200` multi-pack spawn, scoped `RelQuery` hostility, kill/boss/loot cycle (Issue `#4`) |
+| Phase 3 — PoC #2 Packs, Hostility & Loot | **Built, offline-verified, DMM-deployed** (2026-12-12); live test pending | `0.3.0-poc2` (253/253 gates, 15 hooks), `source/combat_loop.c`, staged test guide `source/POC2_TEST_GUIDE.txt`, `reports/poc2-build-2026-12-12.md` (Issue `#4`) |
 | Phase 4 — Alpha MVP Mapping Loop | Planned | 5–8 curated tilesets, Tiers 1–5, modifiers, objectives, external profile |
 | Phase 5 — Expansion & Polish | Planned | Full Atlas tree, 15–20+ tilesets, audio/lore polish, patch automation |
 
