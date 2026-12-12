@@ -1,0 +1,97 @@
+Celestial Path -- PoC #2 v0.3.0 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+=====================================================================================
+
+[What's New in 0.3.0-poc2]
+  - Combat loop inside RoguelikeField (200) / BossRushField (300): multi-pack spawning, kill tracking,
+    reclamation of dead bodies, map boss with HP scaling, reward payout, safe return to MainField (1).
+  - Six new server-side hooks (15 total), all behind SHA-256 + signature + code + vtable pointer gates:
+      ServerRequest::ExecuteQueuedEvent (server pump), TrocTrMoveActorReq (server player key),
+      ICreateServerActorDesc::ApplyToActor (spawned actor key), Error.Lookup (handler refusals),
+      ServerStatus::NotifyDead (kill tracking), Relation query 0x253A660 (run-scoped hostility).
+  - Spawns, kills, HP scaling and loot go through the game's own Troc cheat request handlers
+    (TrocTrSpawnCharacterCheatReq / KillCheat / VaryStatCheat / SpawnItemToGroundByCheat).
+  - "Twisted" profile: allied-faction soldiers spawned by the run turn hostile to the player only
+    (scoped to keys this run spawned; vanilla MainField relations are never touched).
+  - Atlas node "Umbra's Shattered Horizon" is unlocked: it opens Field 200 at your position and
+    auto-starts a twisted run ~4 s after arrival. The sidebar has a "Chronicle Run" panel.
+
+  NOTHING IN THIS BUILD HAS BEEN VERIFIED IN GAME YET. The steps below are staged so the first failure
+  stops the test with a clear log line. Run them in order and stop at the first unexpected result.
+
+[0] Prerequisites (Save Safety)
+  1. Back up %LOCALAPPDATA%\Pearl Abyss\CD\save in full (Steam Cloud can resync: keep the copy outside).
+  2. Use a dedicated TEST save slot. Never test on your main slot.
+  3. Close CrimsonDesert.exe before deploying files.
+  4. Deploy build\poc2\install\ (CelestialPath.asi, CelestialPath.ini, CelestialPath\celestial_atlas_bg.png,
+     CelestialAstrolabe.field.json) through DMM and enable it.
+  5. Check CelestialPath.ini: [Spawn] PackKeys / TwistedKeys, [Boss] Key / HpStatKey and [Reward] ItemKey
+     must be filled (python -I analysis/resolve_keys.py --write resolves them by name).
+  6. Load the test slot somewhere outdoors and quiet (no quest NPCs nearby).
+
+[1] Controls (hold Ctrl+Alt, game window focused)
+  - 1..6, A          : PoC #1 / #1.5 hotkeys (6 = status; now also logs the combat state)
+  - 7                : Start a standard run (inside Field 200/300 only)
+  - Shift + 7        : Start a twisted run
+  - 8                : Abort the run (living spawned actors leave; dead bodies are reclaimed)
+  - 9                : Child-pool benchmark (spawns until the first refusal, logs, then removes them)
+  - 0                : Test spawn (one bandit 6 m ahead of you)
+  - Atlas sidebar    : "Chronicle Run" panel (Start Standard / Start Twisted / Abort + live counters)
+
+[2] Staged Live Verification
+  Stage A -- Gates and hooks (MainField)
+     - Launch the game, load the test slot. Open bin64\CelestialPath.log.
+     - Expect "Hooks ready (15)" and "Combat config: ..." with nonzero keys. No "Gate failed" line.
+     - Walk a few steps, press Ctrl+Alt+6. Expect "Combat (client view)" and, from the server pump,
+       "Combat status ... playerKey=0xA......." plus "Combat diag: ... from349=<growing> move=<growing>".
+       If from349 stays 0 the server pump never runs: stop and share the log.
+     - Press Ctrl+Alt+7 in MainField: it must be REFUSED ("only inside RoguelikeField(200) ...").
+
+  Stage B -- Test spawn (Field 200)
+     - Ctrl+Alt+2 (enter Field 200 here). Wait until loaded, walk a step.
+     - Ctrl+Alt+0. Expect a bandit ~6 m ahead and log lines "Test spawn: char=50025 role=test ... key=0x...".
+       Check "applied=1" and the "Test spawn: ... reason(D)=0x21" actor line.
+     - Kill it. Expect "NotifyDead: tracked key=..." and "Death (NotifyDead): key=...".
+     - ~4 s later expect "Reclaim (dead body): RequestLeave ... res=0x00000000" and the body disappears,
+       then "Track: ... body reclaimed ... ms after death".
+     - If the spawn is REFUSED, note the "err=/code=" labels and stop.
+
+  Stage C -- Standard run: packs -> boss -> reward (Field 200)
+     - Ctrl+Alt+7. Expect 12 spawns (3 packs x 4) around you, "Run phase SPAWNING -> PURGE".
+     - Kill every pack member. Each kill logs "Death ... kills=n". Bodies are reclaimed after ~4 s.
+     - After the last kill: "purge complete", then ~3 s later the boss (bandit leader) appears ~10 m ahead.
+       Expect "Boss VaryStat: ... op=1 ... -> sent=1 err=0x00000000" and a second op=0 line.
+       The boss should take noticeably more hits than a normal bandit.
+     - Kill the boss. Expect "Run phase BOSS -> REWARD", "Reward (ground loot 0x2E339F0, field 200):
+       item=720002 x5 ... sent=1 err=0x00000000" and a Silver Ore drop next to you. Pick it up.
+     - Expect "Run COMPLETE in ...s". The overlay panel shows Boss: SLAIN, Reward: PAID.
+
+  Stage D -- Twisted run (Atlas)
+     - Return to MainField (Atlas hub or Ctrl+Alt+4). Use the Celestial Astrolabe and open
+       "Umbra's Shattered Horizon" -> "OPEN CHRONICLE".
+     - ~4 s after arrival the twisted run starts by itself ("Atlas auto-start").
+     - The first 2 members of each pack are Hernand soldiers. They must ATTACK YOU and must NOT fight the
+       bandits. Expect "RelQuery override ... (twisted) vs 0xA......: 2 -> 0" lines in the log.
+     - Confirm no crime / wanted level is raised when you kill the soldiers.
+     - Finish the run as in Stage C.
+
+  Stage E -- Abort, return and save safety
+     - Start a run (Ctrl+Alt+7), let the packs spawn, then press Ctrl+Alt+4 (return).
+       Expect "Return ... deferred ... while spawned actors leave", the packs disappear, then the return.
+     - Back in MainField: confirm vanilla NPCs/soldiers near you behave normally (hostility is scoped).
+     - Save on the TEST slot in MainField, reload it: no spawned actors, no crash.
+
+  Stage F -- Child-pool benchmark (optional)
+     - In Field 200, Ctrl+Alt+9. Up to 24 bandits spawn on a ring 18 m+ away, one every 250 ms.
+       Each step logs "player child-actor pool used/cap". Expect "Bench result: attempted=... alive=..."
+       and then the bench actors leave. Stay still; they are hostile while they exist.
+
+  Stage G -- Field 300 direct inventory reward (optional, opt-in)
+     - Only if you accept the risk: set [Reward] DirectInventoryOnField300=1, restart the game.
+     - Enter Field 300 (Ctrl+Alt+1), run Stage C. Expect "Reward (direct inventory 0x2E337C0, field 300)"
+       and Silver Ore x5 in the inventory. Check the item stack looks normal. Set the option back to 0.
+
+[3] After Testing
+  - Share bin64\CelestialPath.log (it records every spawn/kill/reclaim/override/reward with error labels).
+  - Report per stage: pass / fail / not reached, and anything visibly wrong (T-pose spawns, actors that
+    never despawn, friendly fire between bandits and soldiers, stuck save block, crashes).
+  - Keep the save backup until the test slot has been reloaded cleanly at least once.
