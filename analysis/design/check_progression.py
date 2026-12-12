@@ -7,12 +7,14 @@ from itertools import chain, combinations, permutations, product
 import json
 from math import ceil, isclose, isfinite
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 
 
-def check(condition, message):
-    if not condition:
-        raise ValueError(message)
+# The documented isolated (-I) invocation excludes the script directory.
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from progression_objectives import check, objectives, predicates
 
 
 def load(path):
@@ -27,13 +29,16 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique, parse_constant=invalid)
 
 
-HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parents[1] / "design"
 DATA = load(DESIGN / "data/progression.json")
 C = DATA["combat"]
 E = DATA["economy"]
 J = DATA["journey"]
 TABLES = []
+
+# Only the comparison uses quarter-unit precision. A and B retain whole-unit ledgers.
+AWARDS = {"A": {25: 1, 75: 1}, "B": {50: 1, 75: 1}, "C": {25: 1, 50: 1, 75: 2, 100: 4}}
+SCALE = {"A": 1, "B": 1, "C": 4}
 
 
 def table(header, rows):
@@ -141,6 +146,12 @@ def hunt():
 
 def compare_builds():
     check(DATA["skills_tabs"] == ["Kliff", "Damiane", "Oongka", "Constellation"], "native row")
+    check(DATA["builds"] == {
+        "Crowd": ["cadence", "echo", "spread.stagger", "pair", "precision", "economy"],
+        "Focus": ["precision", "fourth", "memory.evade", "certainty", "economy", "reply"],
+        "Guard": ["economy", "reply", "poise.stamina", "vigil", "precision", "fourth"],
+        "Hybrid": ["cadence", "echo", "spread.stamina", "precision", "fourth", "resonance"],
+    }, "v2 comparison builds")
     check(DATA["points_after_seals"] == [1, 2, 3, 5, 7, 10], "point schedule")
     nodes = list(chain(*DATA["paths"].values())) + list(DATA["links"])
     check(len(set(nodes)) == len(nodes) == 14 and points(0) == 0 and points(100) == 6, "board")
@@ -223,7 +234,7 @@ def density():
             return "alive"
         return "fps" if alive and 0 < fps < 15 else "go"
 
-    for volume, sizes in [(238, [24] * 9 + [22]), (300, [24] * 12 + [12])]:
+    for volume, sizes in [(238, [24] * 9 + [22]), (260, [24] * 10 + [20]), (300, [24] * 12 + [12])]:
         packs = [(i % 6, min(24, volume - 24 * i)) for i in range(ceil(volume / 24))]
         check([n for _, n in packs] == sizes and packs[6] == packs[0], "rotation")
         check(max(n + 2 for _, n in packs) == 26, "peak primary bound")
@@ -263,10 +274,12 @@ def measure(sample):
         ids = row["engaged_primary_ids"]
         check(isinstance(ids, list) and all(isinstance(i, str) and i for i in ids), "footage IDs")
         earned, bonus, fee, loot = (row[k] for k in ("earned", "seal_bonus", "fee", "pickups"))
+        scale = row.get("marks_per_unit", 1)
+        check(type(scale) is int and scale in (1, 4), "accounting scale")
         check(all(type(v) is int and v >= 0 for v in (earned, bonus, fee, loot))
               and (result == "seal" or bonus == 0), "receipt")
         totals[arm, result].update(runs=1, seconds=elapsed, active=active, engaged=len(set(ids)),
-                                   net=earned + bonus - fee, pickups=loot)
+                                   net=(earned + bonus - fee) / scale, pickups=loot)
     check(runs, "empty footage sample")
     return totals
 
@@ -278,7 +291,10 @@ def observation_tests():
     stats = measure(example)["test", "fail"]
     check((stats["engaged"], stats["active"], stats["net"], stats["pickups"]) == (2, 8, 1, 2),
           "import arithmetic")
+    marked = row | dict(marks_per_unit=4, earned=2, fee=16)
+    check(measure(example | dict(runs=[marked]))["test", "fail"]["net"] == -3.5, "trial C scale")
     for bad in [dict(source="hud"), dict(runs=[row, row]), dict(runs=[row | dict(seal_bonus=1)]),
+                dict(runs=[row | dict(marks_per_unit=True)]),
                 dict(runs=[row | dict(active_intervals_s=[[0, 5], [4, 6]])])]:
         rejects(measure, example | bad)
 
@@ -306,7 +322,7 @@ class Run:
     paid: int = 0
     # Frozen equal-weight objective predicates. A token is (pack, group) within this run.
     units: tuple = tuple(product(range(2), range(4)))
-    thresholds: tuple = (50, 75)
+    arm: str = "B"
     resolved: set = field(default_factory=set)
     pending: set = field(default_factory=set)
     credits: set = field(default_factory=set)
@@ -316,15 +332,24 @@ class Run:
     receipt: str = "none"
 
     @property
+    def earned(self):
+        return sum(AWARDS[self.arm][pct] for pct in self.credits)
+
+    @property
     def balance(self):
-        return self.funds - self.paid + len(self.credits) + self.bonus
+        return self.funds - self.paid + self.earned + self.bonus
+
+    @classmethod
+    def experiment(cls, arm, units):
+        scale = SCALE[arm]
+        return cls(arm=arm, units=tuple(units), funds=10*scale, cost=4*scale, seal_value=6*scale)
 
     def admit(self, preview, current, eligible=True):
         charge = int(self.tier > 1)
         if (self.state != "preview" or not eligible or preview != current or
                 self.funds < self.cost or self.stock < charge or
                 not self.units or len(set(self.units)) != len(self.units) or
-                list(self.thresholds) not in E["credit_thresholds_pct"]):
+                self.arm not in AWARDS):
             return False
         self.stock -= charge
         self.paid = self.cost
@@ -341,7 +366,7 @@ class Run:
         elif proof == "confirmed":
             self.pending.discard(token)
             self.resolved.add(token)
-            self.credits.update(pct for pct in self.thresholds
+            self.credits.update(pct for pct in AWARDS[self.arm]
                                 if 100 * len(self.resolved) >= pct * len(self.units))
 
     def fall(self, identity, safe=True):
@@ -395,26 +420,42 @@ def replay():
     for k in range(len(plan)):
         changed = plan[:k] + ("stale",) + plan[k + 1:]
         check(not run.admit(plan, changed) and run == Run(), plan[k])
-    for blocked in [Run(stock=0), Run(funds=3), Run(units=()), Run(units=(1, 1)), Run(thresholds=(0, 0))]:
+    for blocked in [Run(stock=0), Run(funds=3), Run(units=()), Run(units=(1, 1)), Run(arm="unknown")]:
         check(not blocked.admit(plan, plan) and blocked.paid == 0, "invalid opening")
     check(not run.admit(plan, plan, False) and run == Run(), "held")
     check(run.admit(plan, plan) and not run.admit(plan, plan), "one opening")
     check((run.balance, run.stock, run.paid) == (6, 0, 4), "cost")
-    for arm in E["credit_thresholds_pct"]:
-        for size in (1, 7, 8):
+    for arm, increments in AWARDS.items():
+        # Confirm only the frozen pre-stop evidence. No new work can earn after exit.
+        for stop in ("fail", "abandon"):
+            delayed = Run.experiment(arm, run.units)
+            check(delayed.admit(plan, plan), "pending comparison")
+            for token in delayed.units[:-1]:
+                delayed.evidence(delayed.key, token, "confirmed")
+            delayed.evidence(delayed.key, delayed.units[-1], "pending")
+            delayed.finish(stop)
+            for _ in range(2):
+                delayed.evidence(delayed.key, delayed.units[-1], "confirmed")
+            check(delayed.balance == 8*SCALE[arm] and not delayed.bonus and not delayed.requests,
+                  "pre-stop confirmation only")
+        for size in range(1, 9):
             for count in range(size + 1):
-                trial = Run(tier=1, cost=0, stock=0, units=run.units[:size], thresholds=tuple(arm))
+                trial = Run.experiment(arm, run.units[:size])
+                trial.tier, trial.cost, trial.stock = 1, 0, 0
                 check(trial.admit(plan, plan), "free I")
                 # Complete later groups while an earlier pack still has an unresolved group.
                 order = trial.units[1::2] + trial.units[::2]
                 for token in order[:count]:
+                    trial.evidence(trial.key, token, "withdrawal")
+                    check(token not in trial.resolved, "withdrawal paid")
+                    trial.evidence(trial.key, token, "confirmed")
                     trial.evidence(trial.key, token, "confirmed")
                 trial.finish("abandon")
                 snapshot = deepcopy(trial)
                 for token in order:
                     trial.evidence(trial.key, token, "confirmed")
-                expected = sum(count >= ceil(pct * size / 100) for pct in arm)
-                check(trial == snapshot and trial.balance == 10 + expected and not trial.requests,
+                expected = sum(n for pct, n in increments.items() if count >= ceil(pct * size / 100))
+                check(trial == snapshot and trial.balance == 10*SCALE[arm] + expected and not trial.requests,
                       "boundary, rounding and replay")
     for proof in ("withdrawal", "missing", "cleanup", "companion", "body"):
         run.evidence(run.key, run.units[0], proof)
@@ -494,6 +535,206 @@ def replay():
                 check(copy.receipt == receipt and copy.balance == 14 and copy.requests == 1, receipt)
 
 
+class OrdinaryTrial:
+    """Replay bound v4 evidence for a fixed run. Admission timing is tested separately."""
+
+    def __init__(self, packs, arm):
+        self.goals, self.roles = predicates(packs)
+        self.run = Run.experiment(arm, self.goals)
+        check(self.run.admit(arm, arm), "trial opening")
+        self.bound, self.dead, self.gone, self.leaving = set(), set(), set(), set()
+        self.recovering = None
+        self.children = self.requests = False
+        self.used = set()
+
+    def bind_pack(self, p):
+        check(self.run.state == "active" and self.recovering is None and
+              len(self.bound - self.dead - self.gone) <= 2, "overlap admission")
+        self.bound.update(k for k in self.roles if k[0] == p)
+
+    def trigger(self, key):
+        if self.run.state != "active" or self.recovering or key not in self.bound - self.dead - self.gone - self.leaving:
+            return False
+        group = key[:2]
+        if group in self.used:
+            return False
+        self.used.add(group)
+        return True
+
+    def frame(self, deaths=(), departed=(), stops=(), fall=False, children=None, requests=None):
+        # Only true, attributable deaths and confirmations of earlier leaves enter here.
+        run = self.run
+        if run.state != "active":
+            return
+        signals = set(stops)
+        if fall and not run.aid:
+            signals.add("aid_exhausted")
+        for stop in ("abort", "aid_exhausted", "timeout", "boundary_failure", "interruption"):
+            if stop in signals:
+                run.finish(stop)
+                return
+        if fall:
+            self.recovering = "final"
+        if children is not None:
+            self.children = children
+        if requests is not None:
+            self.requests = requests
+        self.dead.update(self.bound.intersection(deaths) - self.gone)
+        self.gone.update(self.leaving.intersection(departed) - self.dead)
+        for token, alternatives in self.goals.items():
+            if any(required <= self.dead for required in alternatives):
+                run.evidence(run.key, token, "confirmed")
+        leaders = {k[:2] for k in self.dead if self.roles[k] == "leader"}
+        live = self.bound - self.dead - self.gone
+        self.leaving = {k for k in live if (self.roles[k] == "escort" and k[:2] in leaders)
+                        or (self.roles[k] in ("soldier", "raider") and (k[0], "pact") in run.resolved)}
+        if (len(self.bound) == len(self.roles) and not live and not self.recovering
+                and not self.children and not self.requests):
+            run.finish("seal", departed=True)
+
+    def recover(self, safe):
+        if not self.recovering or self.run.state != "active":
+            return
+        if not safe:
+            self.frame(stops=["interruption"])
+            return
+        self.run.fall(self.recovering)
+        self.recovering = None
+        self.frame()
+
+
+def overlap(layouts):
+    # Keep a Rush leader live while its pack's escort and all but one other slot die.
+    packs = layouts["hunt", "normal"]
+    check(packs[5]["groups"][1]["mark"] == "fleet_script"
+          and packs[5]["groups"][1]["members"][2]["role"] == "escort", "matched Hunt")
+    trial = OrdinaryTrial(packs, "C")
+    for p in range(1, 7):
+        trial.bind_pack(p)
+        carry = {k for k in trial.bound if k[:3] in ((6, 2, 1), (6, 2, 2))}
+        trial.frame(trial.bound - carry)
+    lead, courier = sorted(carry)
+    check(trial.trigger(lead) and not trial.trigger(courier), "one trigger per original group")
+    trial.bind_pack(7)
+    check(len(trial.bound - trial.dead) == 26, "two earlier primaries")
+    wrong = (*lead[:3], lead[3]+1)
+    trial.frame((trial.bound - carry) | {wrong}, fall=True)
+    trial.recover(True)
+    check(not trial.trigger(lead) and (6, 2) not in trial.run.resolved
+          and (7, 2) in trial.run.resolved and trial.run.aid == 0, "ownership across recovery")
+    trial.frame([lead, lead, courier])
+    check(len(trial.run.resolved) == 42 and trial.run.earned == 2, "out-of-order confirmation")
+
+    packs = layouts["twisted_chronicle", "normal"]
+    check(packs[2]["groups"][1]["mark"] == "chorus", "matched pact")
+    trial = OrdinaryTrial(packs, "C")
+    for p in range(1, 4):
+        trial.bind_pack(p)
+        if p < 3:
+            trial.frame(trial.bound)
+    trial.frame([k for k in trial.bound if k[:2] == (3, 2)])
+    check((3, "pact") not in trial.run.resolved and not trial.leaving, "split sides")
+    trial.frame([k for k in trial.bound if k[:2] == (3, 3)])
+    check((3, "pact") in trial.run.resolved and not trial.leaving
+          and len(trial.bound - trial.dead) == 16, "simultaneous sides")
+
+
+def endings(layouts):
+    """Probe every actual last pack. No assumed frame duration or player input latency."""
+    rows = defaultdict(list)
+    titles = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
+    for (kind, variant), packs in layouts.items():
+        for arm, scale in SCALE.items():
+            base = OrdinaryTrial(packs, arm)
+            for p in range(1, len(packs)+1):
+                base.bind_pack(p)
+                if p < len(packs):
+                    base.frame(base.bound)
+            last = base.bound - base.dead
+            designated = {k for k in last if base.roles[k] not in ("soldier", "escort")}
+            survivors = last - designated
+            check(len(survivors) == {"purge": 0, "hunt": 9, "twisted_chronicle": 6}[kind],
+                  "final pending cohort")
+            clean = deepcopy(base)
+            clean.frame(last)
+            clean.frame(stops=["abort"])
+            check(clean.run.state == "seal" and clean.run.balance == 14*scale
+                  and clean.run.requests == 1, "all dead seals in same update")
+
+            # Recovery and unaccounted dependents can separate proof from commitment on any route.
+            for gate in ("fall", "children", "requests"):
+                held = deepcopy(base)
+                held.frame(last, **{gate: True})
+                check(held.run.state == "active" and held.run.earned == 2*scale, "pending final gate")
+                abort = deepcopy(held)
+                abort.frame(stops=["abort"])
+                abort.recover(True)
+                abort.frame(last)
+                check(abort.run.state == "abort" and abort.run.balance == 8*scale
+                      and not abort.run.requests and not abort.run.bonus, "retained on exit")
+                if gate == "fall":
+                    unsafe = deepcopy(held)
+                    unsafe.recover(False)
+                    check(unsafe.run.state == "interruption" and unsafe.run.balance == 8*scale
+                          and unsafe.run.aid == 1, "no safe point")
+                    held.recover(True)
+                    held.recover(True)
+                else:
+                    held.frame(fall=True)
+                    held.recover(True)
+                    check(not held.run.requests and held.run.aid == 0, "recovery cannot clear a pending gate")
+                    held.frame(**{gate: False})
+                check(held.run.state == "seal" and held.run.aid == 0
+                      and held.run.requests == 1 and held.run.balance == 14*scale, "resolved gate")
+
+            for stop in ("abort", "aid_exhausted", "timeout", "boundary_failure", "interruption"):
+                stopped = deepcopy(base)
+                stopped.frame(last, stops=[stop])
+                check(stopped.run.state == stop and stopped.run.balance == base.run.balance
+                      and stopped.dead == base.dead and not stopped.run.requests, "stop before progress")
+            spent = deepcopy(base)
+            spent.run.aid = 0
+            spent.frame(last, fall=True, stops=["timeout"])
+            check(spent.run.state == "aid_exhausted" and spent.dead == base.dead, "exhausted tie")
+            spent = deepcopy(base)
+            spent.frame(last, fall=True, stops=["timeout", "abort"])
+            check(spent.run.state == "abort" and spent.run.aid == 1, "abort priority")
+
+            waiting = deepcopy(base)
+            waiting.frame(designated)
+            check(waiting.leaving == survivors and waiting.run.earned == 2*scale
+                  and (waiting.run.state == "active") == bool(survivors), "departure gap")
+            if survivors:
+                one = {min(survivors)}
+                waiting.frame(departed=survivors-one)
+                check(waiting.leaving == one and not waiting.run.bonus, "partial leave")
+                for stop in ("abort", "timeout"):
+                    stopped = deepcopy(waiting)
+                    stopped.frame(departed=one, stops=[stop])
+                    stopped.frame(departed=one)
+                    check(stopped.run.state == stop and stopped.run.balance == 8*scale
+                          and not stopped.run.requests, "stop before last departure")
+                recovering = deepcopy(waiting)
+                recovering.frame(departed=one, fall=True)
+                check(not recovering.leaving and recovering.run.state == "active", "fall plus final departure")
+                recovering.frame(stops=["abort"])
+                recovering.recover(True)
+                check(recovering.run.balance == 8*scale and not recovering.run.requests, "abort during recovery")
+                waiting.frame(one, departed=one, fall=True)
+                check(one <= waiting.dead and waiting.run.state == "active", "true death before leave")
+                waiting.recover(True)
+                check(waiting.run.state == "seal" and waiting.run.balance == 14*scale, "single seal")
+        print(kind, variant, "final survivors pending in selective trial:", len(survivors))
+        n = len(base.goals)
+        title = titles[kind] if variant == "normal" else variant.replace("_", " ").title()
+        groups = sum(len(pack["groups"]) for pack in packs)
+        thresholds = " / ".join(str((n*pct + 99)//100) for pct in AWARDS["C"])
+        rows[kind].append([title, f"{len(packs)-1} × 24 + {len(last)}", groups, n, thresholds, len(survivors)])
+    table(["v4 route", "Pack sizes", "Role groups", "N", "Confirmations for C",
+           "Survivors pending in final selective trial"], list(chain.from_iterable(rows.values())))
+
+
+
 def effect(profile, gear, run_key):
     # Derive from the latest unmodified state. Re-evaluation replaces the contribution.
     current, witness, installed, eligible, key, picks = profile
@@ -542,7 +783,7 @@ def journey(index):
         confirmed = run.units if result == "seal" else run.units[:len(run.units) // 2]
         for token in confirmed:
             run.evidence(run.key, token, "confirmed")
-        earned = len(run.credits)
+        earned = run.earned
         if extra:
             run.fall("a")
             check(run.balance == funds - cost + earned and run.build == option, "revival")
@@ -705,31 +946,81 @@ def economics():
           attempts)
 
 
-def early_exits():
-    check(E["credit_thresholds_pct"] == [[25, 75], [50, 75]], "arms")
+def offer_costs(arm, setup, win, loss, failed):
+    """Independent mean check for the raw 40% replacement from I. Payouts are integer marks."""
+    scale = SCALE[arm]
+    q = E["lower_success"]
+    n2 = 1 / (q * 0.4)
+    n1 = (1 + (1-q)*n2) * n2
+    duration = (n1 + n2) * (setup + q*win + (1-q)*loss)
+    income = sum(n * (q * scale * (2 + bonus) + (1-q) * failed)
+                 for n, bonus in zip((n1, n2), E["seal_by_tier"][:2], strict=True))
+    if arm == "A" and setup == E["setup_min"] and win == E["seal_min"]:
+        delay, gain, _, _ = recovery(0.4, 1)
+        check(isclose(duration, delay) and isclose(income, gain), "replacement cross-check")
     rows = []
-    # Wall budgets are independent scenarios. Never infer action speed from resolution percent.
+    for fee, bonus in [[0, E["seal_by_tier"][2]], *E["enhanced_fee_bonus"]]:
+        success = E["enhanced_success" if fee else "success"]
+        price, award = fee * scale, bonus * scale
+        on_loss = failed - price
+        on_win = 2*scale + award - price
+        win_time = win * E["enhanced_min"] / E["seal_min"] if fee else win
+        minutes = setup + success*win_time + (1-success)*(loss + duration)
+        net = (success*on_win + (1-success)*(on_loss + income)) / scale
+        rows.append((net/minutes, net, minutes))
+    basic = rows[0][0]
+    margin = rows[2][1] - rows[2][2]*basic
+    return [income / scale, *(r[0] for r in rows), margin]
+
+
+def early_exits():
+    check(E["credit_thresholds_pct"] == [list(AWARDS["A"]), list(AWARDS["B"])], "control arms")
+    rows, offers = [], []
+    # Independent wall budgets. Never infer action speed from resolution percent.
     for name, setup, win, loss, t25, t50, t75 in [
             ("Control", 0.5, 8, 4, 2, 4, 6), ("Fast", 0.5, 4, 2, 1, 2, 3),
             ("Cheap reset", 0.1, 8, 4, 0.4, 1, 2.5), ("Slow return", 2, 8, 4, 2, 4, 6)]:
         q = E["lower_success"]
-        full = E["combat_credit"] + E["seal_by_tier"][0]
-        failed = E["failure_credit"]
-        total = setup + q * win + (1 - q) * loss
-        rate = (q * full + (1 - q) * failed) / total
-        loot = [1 / (t + setup) for t in (t25, t50, t75)]
-        exits = [loot[0], loot[1], 2 * loot[2]]
-        check((max(exits) > rate) == (name == "Cheap reset"), "reset incentive")
-        rows.append([name, *[f"{v:.3f}" for v in (full / (win + setup), failed / (loss + setup),
-                                                 rate, *exits, 1 / total)],
-                     " / ".join(f"{v:.3f}" for v in loot)])
-    table(["Free I", "Seal", "Fail", "Play", "25%", "50%", "75%", "Play loot", "Exit loot"], rows)
+        total = setup + q*win + (1-q)*loss
+        loot = [1/(t + setup) for t in (t25, t50, t75)]
+        for arm, scale in SCALE.items():
+            trial = Run.experiment(arm, range(4))
+            check(trial.admit(arm, arm), "comparison")
+            earned = []
+            for token in trial.units:
+                trial.evidence(trial.key, token, "confirmed")
+                earned.append(trial.earned)
+            check(earned[-1] == E["combat_credit"]*scale and all(type(n) is int for n in earned),
+                  "integer credit ceiling")
+            failed = earned[1]
+            full = earned[-1] + scale * E["seal_by_tier"][0]
+            rate = (q*full + (1-q)*failed) / (scale*total)
+            exits = [n * per_min / scale for n, per_min in zip(earned[:3], loot, strict=True)]
+            limit = earned[-1] / (scale*rate) - setup
+            check((max(exits) > rate) == (name == "Cheap reset" and arm != "C"), "reset incentive")
+            if arm == "C" and name == "Cheap reset":
+                # Nine seals and a half-unit failure in 77 total minutes.
+                check(earned == [1, 2, 4, 8] and isclose(rate, 54.5/77)
+                      and isclose(limit, 154/54.5 - 0.1) and 2/2.825 > rate > 2/2.827,
+                      "C crossover")
+            rates = [full/(scale*(win+setup)), failed/(scale*(loss+setup)), rate, *exits, limit, 1/total]
+            rows.append([name, arm, *[f"{v:.3f}" for v in rates], " / ".join(f"{v:.3f}" for v in loot)])
+            costs = offer_costs(arm, setup, win, loss, failed)
+            if arm == "A":
+                control = costs
+            if arm == "B":
+                check(costs == control, "equal half-way payment")
+            else:
+                offers.append([name, "A/B" if arm == "A" else arm, *[f"{v:.3f}" for v in costs]])
+    table(["Free I", "Trial", "Seal", "Fail", "Play", "25%", "50%", "75%", "100% tie min",
+           "Play loot", "Exit loot"], rows)
+    table(["III from I", "Trial", "Recovered", "Basic", "4/12", "4/15", "2/12", "4/15 margin"], offers)
 
 
 def compare_drafts(old, root):
     """Read only owned comparison fields. No historical schedule can drive the proposal."""
     req = "hold_for_live_verification"
-    versions = {"objectives": (3, req), "tiers": (2, req), "modifiers": (2, req),
+    versions = {"tiers": (2, req), "modifiers": (2, req),
                 "rewards": (4, req), "tilesets": (2, "pending_playtest"), "atlas": (3, "pending_playtest")}
     files = {key: root / (key + ".json") for key in versions}
     actual = {key: load(path) for key, path in files.items() if path.exists() or path.is_symlink()}
@@ -737,40 +1028,24 @@ def compare_drafts(old, root):
     for key, doc in actual.items():
         check(type(doc["schema_version"]) is int and (doc["schema_version"], doc["status"]) == versions[key],
               f"unsupported {key} draft, review its contract")
+        check(doc.get("live_approvals", []) == doc.get("live_allowlist", []) == [], f"live {key} input")
     terminal = old["ordinary_terminal"]
     routes = {(k, variant) for k, variant, _, _ in old["objective_totals"]}
-    if "objectives" in actual:
-        doc = actual["objectives"]
-        stop = doc["shared"]["terminal"]
-        check(doc["elite_draw"]["live_allowlist"] == [] and stop["clear"] == terminal
-              and stop["boss_count"] == stop["boss_requests"] == 0 and stop["settlements_per_clear"] == 1,
-              "objective terminal")
-        encounters = doc["encounters"] | doc["alternates"]["encounters"]
-        totals = []
-        for route in doc["objectives"] + doc["alternates"]["routes"]:
-            required = optional = 0
-            for fight in chain(*route["schedule"]):
-                group = encounters[fight]
-                rule = doc["rules"][group["rule"]]
-                members = list(chain(*group["packs"]))
-                roles = Counter(role for actor in members for role, actors in rule["roles"].items()
-                                if actor in actors)
-                check(sum(roles.values()) == len(members) and rule["match"] in ("any", "all"), "roles")
-                counts = [roles[role] for role in rule["targets"]]
-                need = min(counts) if rule["match"] == "any" else sum(counts)
-                required += need
-                optional += len(members) - need
-            totals.append([route["id"], route["variant"], required, optional])
-        check(sorted(totals) == sorted(old["objective_totals"]), "historical objective totals")
     if "tiers" in actual:
         doc = actual["tiers"]
-        check(doc["shared"]["boss_count"] == old["tier_boss_count"] and
+        check(doc["shared"]["objective_schema_version"] == 2 and
+              type(doc["shared"]["boss_count"]) is int and doc["shared"]["boss_count"] == old["tier_boss_count"] and
               sorted((r["id"], r["variant"]) for r in doc["routes"]) == sorted(routes), "old tiers")
-        check(actual["modifiers"]["selection"]["on_stale"] == old["stale_modifier"], "modifiers")
+        selection = actual["modifiers"]["selection"]
+        check(selection["on_stale"] == selection["on_empty"] == old["stale_modifier"], "modifiers")
     if "rewards" in actual:
         doc = actual["rewards"]
-        check(doc["live_allowlist"] == [] and doc["trigger"] == terminal and
-              doc["boss_requests"] == 0 and doc["requests_per_run"] == 1, "ordinary reward")
+        check(doc["live_allowlist"] == [] and doc["trigger"] == terminal and doc["scope"] == "ordinary"
+              and doc["settlement_identity"] == ["kind", "run"] and doc["elite_bonus"] is False
+              and doc["withdrawal_penalty"] is False and doc["invalid_offer"] == old["stale_modifier"]
+              and all(type(doc[k]) is int for k in ("boss_requests", "requests_per_run", "requests_per_encounter"))
+              and doc["boss_requests"] == doc["requests_per_encounter"] == 0
+              and doc["requests_per_run"] == 1, "ordinary reward")
         cards = doc["ordinary_cards"]
         check(len(cards) == len(old["sites"]) and {c["site"]: [c["tier"], c["objective"],
               c["material"], c["socket"]] for c in cards} == old["sites"], "cards")
@@ -783,11 +1058,14 @@ def compare_drafts(old, root):
             check([trial["tier"], trial["objective"]] == old["sites"][site["id"]][:2]
                   and sorted(s["variant"] for s in trial["schedules"]) ==
                   sorted(v for k, v in routes if k == trial["objective"])
-                  and all(s["site_approval"] == "hold" for s in trial["schedules"]), "site holds")
+                  and all(s["site_approval"] == "hold" and s["reward_proof"] == {"material": None, "socket": None}
+                          for s in trial["schedules"]), "site holds")
     if "atlas" in actual:
         doc = actual["atlas"]
         gate, route = doc["admission"], doc["route"]
-        check(doc["live_approvals"] == [] and route["terminal"] == terminal and route["final_boss_count"] == 0
+        check(doc["live_approvals"] == [] and route["terminal"] == terminal
+              and type(route["final_boss_count"]) is int and route["final_boss_count"] == 0
+              and route["kind"] == "ordinary" and route["settlement_identity"] == ["kind", "run"]
               and route["objective_schema_version"] == 3 and route["reward_schema_version"] == 4
               and gate["debit"] == "valid_new_opening_once" and gate["revival"] == "same_run_near_encounter"
               and gate["investment"] == "separate_optional" and gate["boss_stock"] == "independent"
@@ -801,6 +1079,7 @@ def compare_drafts(old, root):
     for mode, names in (("checkout", actual), ("fixture", versions.keys() - actual.keys())):
         if names:
             print(f"Historical comparison only, {mode} mode: {', '.join(sorted(names))}")
+    print("No cross-version card, timing or launch approval.")
 
 
 def historical():
@@ -829,7 +1108,6 @@ def historical():
         path = Path(folder)
         for name, contents in [
                 ("atlas", "{"), ("rewards", '{"schema_version":3,"status":"hold_for_live_verification"}'),
-                ("objectives", '{"schema_version":3,"status":"live"}'),
                 ("tiers", '{}'), ("tilesets", '{"schema_version":1,"schema_version":2}'),
                 ("modifiers", '{"rate":NaN}')]:
             file = path / (name + ".json")
@@ -844,9 +1122,15 @@ def main():
     parser.add_argument("--tables", action="store_true", help="print tables instead of checking the report")
     parser.add_argument("--observations", type=Path, help="local JSON with footage-coded runs")
     args = parser.parse_args()
-    check(DATA["schema_version"] == 2 and DATA["live_allowlist"] == [] and
+    check(type(DATA["schema_version"]) is int and DATA["schema_version"] == 2 and DATA["live_allowlist"] == [] and
           not ({"pins", "routes", "active_s"} & DATA.keys())
           and DATA["status"] == "offline_hypotheses_only", "disabled")
+    path = DESIGN / "data/objectives.json"
+    fixture = not (path.exists() or path.is_symlink())
+    if fixture:
+        path = HERE / "fixtures/pr46/objectives_v4.json"
+    print("Objectives:", "FIXTURE pr46/objectives_v4.json" if fixture else "checkout objectives.json")
+    layouts = objectives(load(path), fixture)
     historical()
     compare_builds()
     useful_choices()
@@ -854,6 +1138,8 @@ def main():
     density()
     observation_tests()
     replay()
+    overlap(layouts)
+    endings(layouts)
     restoration()
     journey(0)
     journey(1)
@@ -878,5 +1164,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, TypeError, OSError, ValueError) as exc:
+    except (KeyError, TypeError, OSError, ValueError, IndexError, OverflowError) as exc:
         raise SystemExit(f"Progression check failed: {exc}") from exc
