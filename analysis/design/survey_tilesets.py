@@ -1,52 +1,23 @@
-"""Check the proposed map pool and optionally re-survey CDMW tables and level paths."""
-
+"""Offline Starpath survey. No Git history, network, archives or runtime needed."""
 import argparse
-from base64 import b64decode
-from collections import Counter
-from copy import deepcopy
-from hashlib import sha1
-from itertools import product
 import json
 import math
-import os
+from collections import Counter
+from copy import deepcopy
+from hashlib import sha256
+from itertools import combinations, product
 from pathlib import Path
-import struct
-import sys
 
 HERE = Path(__file__).resolve().parent
-DESIGN = HERE.parents[1] / "design"
-DATA = DESIGN / "data"
-GATE = "gimmickgateinfo"
-STAGE = "stageinfo"
-LEVEL = "levelinfo"
-POSITION = {GATE: "_position", STAGE: "_sequencerDesc._spawnPosition", LEVEL: "_teleportTransform"}
-QUESTS = {
-    "Quest_Node_Crim_DesolateStoneAltar_Ogre_Boss", "Quest_Node_Her_IcemoorCastleRuins_Block",
-    "Quest_Node_Her_SunrisePlainBanditCamp_I_Reoccupation", "Quest_Node_Crim_RedMountainFort_Reoccupation",
-}
-LEVELS = {
-    "base": (
-        "levelsequencerspawn_faction_m11_m05", "quest_node_her_icemoorcastleruins_block",
-        "reblockading_node_crim_redmountainfort", "castlegrant_node_crim_redmountainfort_0001_phase00_00",
-        "abyssisland_0089_phase00_00", "abyssbridge_0089_phase00_00", "abyssisland_0009_phase00_00",
-        "abyssbridge_0009_phase00_00", "abyssisland_story_0009_phase01_00",
-    ),
-    "dlc_01": ("gate_redmountainfort_0001_phase00_00", "castlegrant_node_crim_redmountainfort_0001_phase05_00"),
-}
-ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
-LABELS = {"purge": "Purge", "hunt": "Hunt", "twisted_chronicle": "Twisted Alliance"}
-# Exact Git blobs at the review commits linked in TILESETS.md. Preserve order and role changes even
-# when two rosters have identical dimensions. These are input checks, never a live approval token.
-BLOBS = {
-    "objectives": "54ce5155a04ad1ffa173c525c36f6a598ab54e58",
-    "tiers": "914991bba86a20d79e10e7462c0056625f2dcdbd",
-    "modifiers": "4917b1e421354bc78fc36ad862f9995c7ef4a07c",
-    "rewards": "ea865ab64c040412668b2fb07008b04d7e3157c0",
-}
-ORDINARY_BLOBS = {
-    "objectives": "734759610abe44876d5d518394727dcb1aff067c",
-    "rewards": "640742b973cd40870d02eda4de5c77e2effecd54",
-}
+DATA = HERE.parents[1] / "design/data"
+FIXTURES = HERE / "fixtures/pr34"
+UPSTREAM = ("objectives", "tiers", "modifiers", "rewards", "progression")
+ORDER = ("stone_altar", "stonemire", "sunrise", "icemoor", "red_mountain", "abyss_0089", "abyss_0009")
+ALTERNATE = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
+DEPENDENT = {"stonemire", "sunrise", "red_mountain", "abyss_0089"}
+EDITIONS = ("material", "socket")
+NAMES = ("Stone Altar", "Stonemire", "Sunrise", "Icemoor", "Red Mountain", "Abyss 0089", "Abyss 0009")
+COMPONENT = "Item_gimmick_attach_mechanical_powerplant_0001"
 
 
 def require(ok, message):
@@ -54,511 +25,620 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def read_input(name, pins=BLOBS):
-    raw = b64decode(sys.stdin.readline().strip(), validate=True)
-    digest = sha1(b"blob %d\0" % len(raw) + raw).hexdigest()
-    require(digest == pins[name], f"Missing or stale {name} input")
-    return json.loads(raw)
+def unique(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "duplicate JSON key")
+    return obj
 
 
-def fits(trial, survey, distance, movement, *, boss=False):
-    """Necessary radial test only. Distance is measured at the handoff, from the settled entry."""
-    reach = (survey["boss_forward_m"] + trial["boss_runout_m"] if boss else
-             trial["radius_m"] + trial["spread_m"] + survey["pack_runout_m"])
-    return (0 <= distance <= trial["playable_radius_estimate_m"]
-            and 0 <= movement <= survey["request_drift_m"]
-            and distance + movement + reach <= trial["survey_radius_m"])
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
-def check_design(draft):
-    require(draft["schema_version"] == 2 and draft["status"] == "pending_playtest"
-            and draft["field"] == "RoguelikeField" and draft["game_patch"] == "2.06.1", "Unexpected draft")
-    require(draft["coordinates"] == dict(world="rootlevel", axes="XYZ", up="Y", decimals=3), "Coordinate system")
-    require(draft["admission"] == dict(minimum_active_s=300, preferred_faced=[100, 300], live_allowlist=[]),
-            "No live admission")
-    sites, survey = draft["sites"], draft["survey"]
-    require(len(sites) == 7 and {s["kind"] for s in sites} == {"abyss", "ruins", "field", "stronghold"},
-            "Pool size or coverage")
-    require(survey == dict(layout="player_relative_ring", active_encounters=1, primary_limit_per_encounter=12,
-                           interval_ms=150, request_drift_m=4, pack_runout_m=4, boss_forward_m=10), "Setup")
-    for key in ("id", "name", "node", "region"):
-        require(len({s[key] for s in sites}) == len(sites), f"Repeated {key}")
-    require(len({tuple(s["entry"]["xyz_m"]) for s in sites}) == len(sites), "Duplicate landing")
-    bosses = json.loads((DATA / "bosses.json").read_text("utf-8"))["candidates"]
-    by_name = {b["name"]: b for b in bosses}
-    for site in sites:
-        tag, entry, trial = site["id"], site["entry"], site["trial"]
-        point = entry["xyz_m"]
-        require(len(point) == 3 and all(math.isfinite(x) for x in point) and site["hold"], tag)
-        require(site["hold"].startswith(LABELS[trial["objective"]] + " "), f"{tag}: objective label")
-        require(POSITION[entry["table"]] == entry["field"], tag)
-        require(entry["sources"] == (["base", "dlc_01"] if entry["table"] == LEVEL else ["base"]), tag)
-        boss = by_name[trial["boss"]]
-        low, high = boss["tier_band"]
-        require(boss["sources"] == ["base", "dlc_01"] and low <= trial["tier"] <= high, tag)
-        expected = ["normal", ALTERNATES[trial["objective"]]]
-        require([x["variant"] for x in trial["schedules"]] == expected, f"{tag}: schedule mismatch")
-        for route in trial["schedules"]:
-            require(route["site_approval"] == "hold" and route["reward_proof"] == dict(material=None, socket=None),
-                    f"{tag}: unverified approval")
-        r, s = trial["radius_m"], trial["spread_m"]
-        require(9 <= r <= 16 and 1.5 <= s <= 5 and r - s >= 6 and r + s <= 20, tag)
-        risk = "higher" if r == 9 or r - s == 6 or r + s == 20 else "standard"
-        require(trial["risk"] == risk, f"{tag}: risk")
-        q, w, move = trial["playable_radius_estimate_m"], trial["survey_radius_m"], survey["request_drift_m"]
-        require(q >= move + r + s + 4 and trial["boss_runout_m"] > 0, f"{tag}: no retreat")
-        packs = r + s + survey["pack_runout_m"]
-        final = survey["boss_forward_m"] + trial["boss_runout_m"]
-        require(math.ceil(q + move + max(packs, final)) == w, f"{tag}: survey radius")
-        for last in (False, True):
-            require(fits(trial, survey, q, move, boss=last), tag)
-            require(not fits(trial, survey, q + 1, move, boss=last), f"{tag}: outside start")
-            require(not fits(trial, survey, q, 2 * move, boss=last), f"{tag}: excess motion")
-    return sites
+def digest(obj):
+    return sha256(canonical(obj).encode()).hexdigest()
 
 
-def check_pair(trial, tiers, modifiers):
-    t = trial["tier"]
-    tier, = [row for row in tiers["tiers"] if row["tier"] == t]
-    require(trial["boss"] in tier["candidates"], "Wrong tier boss")
-
-    def options(slot, quota, field):
-        if quota == 0:
-            return [(None, tiers["shared"]["layout"][field])]
-        require(quota == 1, "Unexpected modifier quota")
-        return [(mod["id"], value) for mod in modifiers["modifiers"]
-                if mod["slot"] == slot and mod["set"] == field for value in mod["values_by_tier"][t - 1]]
-
-    prefixes = options("prefix", tier["prefixes"], "radius_m")
-    suffixes = options("suffix", tier["suffixes"], "spread_m")
-    pair = trial["radius_m"], trial["spread_m"]
-    legal = [(p, q) for (p, a), (q, b) in product(prefixes, suffixes)
-             if (a, b) == pair and [p, q] not in modifiers["selection"]["excluded_pairs"]]
-    require(len(legal) == 1, f"Illegal or ambiguous layout {t} {pair}")
-    return tier["reward_band"]
+def same(actual, expected, label):
+    require(canonical(actual) == canonical(expected), f"unexpected {label}")
 
 
-def offset(r, s, n, m, pack, member, yaw):
-    a = yaw + math.tau * pack / n
-    b = a + math.tau * member / m
-    return r * math.sin(a) + s * math.sin(b), r * math.cos(a) + s * math.cos(b)
+def read(path):
+    value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    canonical(value)  # Reject non-finite values, including overflowing exponents.
+    return value
 
 
-def screen_fight(packs, trial, survey):
-    """Walk request order under three synthetic traces. Positive Z points away from the entry."""
-    n = len(packs)
-    require(n in (2, 3), "Unknown pack count")
-    m = len(packs[0])
-    require(m in (3, 4) and all(len(p) == m for p in packs), "Uneven or unknown shape")
-    require(n * m <= survey["primary_limit_per_encounter"], "Too many simultaneous primaries")
-    r, s = trial["radius_m"], trial["spread_m"]
-    q, w, drift = trial["playable_radius_estimate_m"], trial["survey_radius_m"], survey["request_drift_m"]
-    # From rest, from half radius with a quarter-turn, and toward the rim with a half-turn.
-    for start, move, turn in ((0, 0, 0), (q / 2, drift, math.pi / 2), (q, drift, math.pi)):
-        require(fits(trial, survey, start, move), "Unsafe handoff")
-        radii = []
-        for p, j in product(range(n), range(m)):
-            fraction = (p * m + j) / (n * m - 1)
-            x, z = offset(r, s, n, m, p, j, fraction * turn)
-            radii.append(math.hypot(x, z))
-            extent = math.hypot(x, start + move * fraction + z)
-            require(extent + survey["pack_runout_m"] <= w + 1e-8, "Request outside survey")
-        inner = r - s if m == 4 else math.sqrt(r * r + s * s - r * s)
-        require(math.isclose(min(radii), inner) and math.isclose(max(radii), r + s), "Wrong ring radii")
-    # Rotation alone can stack member zero of pack two on member zero of pack one.
-    first = offset(r, s, n, m, 0, 0, 0)
-    second = offset(r, s, n, m, 1, 0, -math.tau / n)
-    require(math.dist(first, second) < 1e-8, "Lost overlap regression")
-    return f"{n}x{m}"
+def inputs(directory, *, strict=False):
+    data = {"tilesets": read(DATA / "tilesets.json")}
+    actual = set()
+    for name in UPSTREAM:
+        path = directory / (name + ".json")
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            if strict:
+                raise
+            path = FIXTURES / path.name
+        else:
+            actual.add(name)
+        print("CHECKOUT" if name in actual else "FIXTURE pr34", path.name)
+        data[name] = read(path)
+    return data, actual
 
 
-def check_route(trial, variant, survey, obj, tiers):
-    identity = trial["objective"], variant
-    routes, recipes = obj["objectives"], obj["encounters"]
-    if variant != "normal":
-        routes = obj["alternates"]["routes"]
-        recipes = recipes | obj["alternates"]["encounters"]
-    route, = [x for x in routes if (x["id"], x.get("variant", "normal")) == identity]
-    summary, = [x for x in tiers["routes"] if (x["id"], x["variant"]) == identity]
-    plan, chapters = route["plan"], route["schedule"]
-    require(len(chapters) == 4 and all(chapters), "Incomplete schedule")
-    shapes, roles = Counter(), Counter()
-    groups = targets = 0
-    for chapter in chapters:
-        for name in chapter:
-            recipe = recipes[name]
-            rule, packs = obj["rules"][recipe["rule"]], recipe["packs"]
-            shapes[screen_fight(packs, trial, survey)] += 1
-            groups += len(packs)
-            lookup = {a: role for role, aliases in rule["roles"].items() for a in aliases}
-            local = Counter(lookup[a] for pack in packs for a in pack)
-            roles.update(local)
-            counts = [local[k] for k in rule["targets"]]
-            targets += min(counts) if rule["match"] == "any" else sum(counts)
-    require(roles == plan["role_counts"] and roles.total() == plan["planned_primaries"]
-            and targets == plan["minimum_target_deaths"] and roles.total() - targets == plan["max_withdrawals"],
-            f"Role totals {identity}")
-    require(shapes == Counter(summary["encounters_by_shape"]) and groups == summary["pack_count"]
-            and shapes.total() == plan["encounters"] == summary["encounters"], f"Ordered layout {identity}")
-    seconds = round((targets - obj["alternates"]["stress"]["pre_contact_deaths"]) * 1.95 * 0.60, 2)
-    require(seconds == summary["active_s"]["combined_stress"], f"Stress estimate {identity}")
-    q, move = trial["playable_radius_estimate_m"], survey["request_drift_m"]
-    for start in (q / 2, q):
-        require(fits(trial, survey, start, move, boss=True), "Final placement beyond survey")
-        for direction in (-1, 1):
-            landing = abs(start + move + direction * survey["boss_forward_m"])
-            require(landing + trial["boss_runout_m"] <= trial["survey_radius_m"], "Missing boss room")
-    return Counter(fights=shapes.total(), packs=groups, slots=roles.total(), bosses=1,
-                   stress_under_300=seconds < 300) + shapes
+def check_contract(data, actual):
+    draft, obj, tiers = (data[k] for k in ("tilesets", "objectives", "tiers"))
+    same({k: v for k, v in draft.items() if k != "sites"}, dict(
+        schema_version=3, status="pending_playtest", game_patch="2.06.1", field="RoguelikeField",
+        coordinates=dict(world="rootlevel", axes="XYZ", up="Y", decimals=3),
+        survey=dict(layout="player_relative_ring", request_drift_m=4, pursuit_m=4, replacement_max_m=20,
+                    replacement_error_probe_m=2, live_entry_approved=False),
+        admission=dict(minimum_active_s=300, preferred_faced=[100, 300], live_allowlist=[],
+                       objective_schema_version=4, tier_schema_version=3, reward_schema_version=4,
+                       reward_revision="overlap.1", storage="external_profile_only",
+                       actual_active_s=None, actual_faced=None)), "site contract")
+    setup = obj["shared"]["setup"]
+    same(setup, dict(layout="player_relative_ring", wave_size=24, next_wave_at=2, ring=6, radius_m=14,
+                     spread_m=6, interval_ms=150, wave_gap_ms=2000, min_fps=15, track_max=1024,
+                     track_reserve=16, tracks_per_primary=2, ordinary_test_boss=0, run_limit_s=None),
+         "ordinary setup")
+    same([obj["schema_version"], tiers["schema_version"], data["modifiers"]["schema_version"]], [4, 3, 3],
+         "schema versions")
+    for name in ("objectives", "tiers", "modifiers", "rewards"):
+        require(data[name]["status"] == "hold_for_live_verification", f"{name} status")
+    shared = dict(field=draft["field"], objective_schema_version=4, minimum_active_s=300, preferred_faced=[100, 300],
+                  storage="external_profile_only", test_clock="elapsed_since_run_start", live_allowlist=[],
+                  all_actors=dict(hp_stat="Hp", max_hp_add=0, refill_current=False,
+                                  multipliers=dict(hp=1, damage=1, defence=1, speed=1)))
+    same(obj["shared"]["contacts"], dict(source="timecoded_footage_only", count_once="first_live_exchange_with_bound_primary",
+         actual_faced=None, actual_active_s=None), "footage")
+    same(obj["admission"]["live_allowlist"], [], "objective approval")
+    same(obj["elite_draw"]["live_allowlist"], [], "effect approval")
+    same(obj["shared"]["terminal"]["boss_requests"], 0, "ordinary terminal")
+    if "tiers" in actual:
+        shared.update({k: obj["shared"][k] for k in ("setup", "contacts", "terminal")})
+    same(tiers["shared"], shared, "tier settings")
+    same([[row[k] for k in ("tier", "prefixes", "suffixes", "reward_band", "entry_tickets", "test_limit_s")]
+          for row in tiers["tiers"]], [[1, 0, 0, "I", 0, 1200], [2, 1, 0, "II", 1, 1500],
+                                      [3, 0, 1, "III", 1, 1500], [4, 1, 1, "IV", 1, 1800],
+                                      [5, 1, 1, "V", 1, 1800]], "tier bands")
+    mods = data["modifiers"]
+    same(mods["selection"], dict(scope="whole_schedule_before_entry", order=["prefix", "suffix"],
+         sort_by=["radius_m", "spread_m"], weight_per_legal_tuple=1, excluded_pairs=[["unfurled", "tight_binding"]],
+         on_empty="withhold_chronicle", on_stale="withhold_chronicle"), "selection")
+    same(mods["limits"], dict(radius_m=[12.5, 18], spread_m=[5.5, 8], min_radius_minus_spread_m=7,
+         max_radius_plus_spread_m=26, min_member_chord_m=1.4, min_adjacent_circle_gap_m=1.5), "spacing")
+    same(mods["risk"], dict(default="standard", higher_if_any=dict(radius_at_most_m=13,
+         outer_reach_at_least_m=25)), "risk")
+    same([[m["id"], m["slot"], m["set"]] for m in mods["modifiers"]],
+         [["folded", "prefix", "radius_m"], ["unfurled", "prefix", "radius_m"],
+          ["tight_binding", "suffix", "spread_m"], ["loose_leaves", "suffix", "spread_m"]], "affixes")
+    rewards = data["rewards"]
+    fields = dict(schema_version=4, revision="overlap.1", objective_schema_version=4, tier_schema_version=3,
+                  field=draft["field"], delivery_mode=None, progression_storage="external_profile_only",
+                  live_allowlist=[], scope="ordinary", trigger="last_objective_and_confirmed_departures",
+                  settlement_identity=["kind", "run"], boss_requests=0, requests_per_run=1, requests_per_encounter=0)
+    same({k: rewards[k] for k in fields}, fields, "reward contract")
+    if "rewards" in actual:
+        same(rewards["earning_trial"]["status"], "unapproved", "earning trial")
+        same(rewards["earning_trial"]["predicate"], "sweep_group_or_hunt_group_or_pack_pact", "earning unit")
+        same(rewards["outcome_order"], ["regular", "double", "rare"], "reward order")
+        same([rewards[k] for k in ("elite_bonus", "withdrawal_penalty")], [False, False], "bonuses")
+    for key, name in (("component", COMPONENT), ("scale", "Item_gimmick_snake_boss_scales_01")):
+        same(rewards["families"][key], dict(review="material", items=[name], counts=[1, 2, 3]), key)
+    for key, stat in (("destruction", "DDD"), ("insight", "CriticalRate")):
+        items = [f"Item_Stat_AbyssGear_{stat}_LV{n}" for n in (1, 2, 3)]
+        same(rewards["families"][key], dict(review="socket", items=items, counts=[1, 1, 1]), key)
+    growth = data["progression"]
+    comparison = dict(schema_version=2, status="offline_hypotheses_only", live_allowlist=[],
+                      targets=dict(active_s=300, engaged=[100, 300]), measured_active_s=None, measured_engaged=None,
+                      skills_tabs=["Kliff", "Damiane", "Oongka", "Constellation"], builds=dict(
+                          Crowd="cadence echo spread.stagger pair precision economy".split(),
+                          Focus="precision fourth memory.evade certainty economy reply".split(),
+                          Guard="economy reply poise.stamina vigil precision fourth".split(),
+                          Hybrid="cadence echo spread.stamina precision fourth resonance".split()))
+    same({k: growth[k] for k in comparison}, comparison, "comparison builds")
+    return setup
 
 
-def check_editions(trial, band, rewards):
-    """Return the two proposed families. Never fill either proof slot."""
-    require(rewards["schema_version"] == 3 and not rewards["live_allowlist"]
-            and rewards["field"] == "RoguelikeField" and rewards["trigger"] == "committed_boss_clear"
-            and rewards["requests_per_encounter"] == 0 and rewards["requests_per_run"] == 1, "Reward gate")
-    card, = [x for x in rewards["boss_cards"] if x["boss"] == trial["boss"]]
-    row, = [x for x in rewards["weights_pct"] if (x["tier"], x["band"], x["risk"])
-            == (trial["tier"], band, trial["risk"])]
-    odds = row[trial["objective"]]
-    require(len(odds) == 3 and min(odds) > 0 and sum(odds) == 100, "Invalid odds")
-    excluded = {x["item"] for x in rewards["grant_fixtures"]}
-    families = []
-    for edition in ("material", "socket"):
-        key = card[edition][trial["objective"]]
-        family = rewards["families"][key]
-        require(family["review"] == edition and not excluded.intersection(family["items"]), "Wrong edition")
-        families.append(key)
-    return families
+def resolve(obj, route):
+    """Recompute route identity, slot ownership and seed-17 effect roster from the v4 recipes."""
+    spec = obj["elite_draw"]
+    payload = {k: v for k, v in obj.items() if k not in ("objectives", "alternates")}
+    payload.update({k: v for k, v in route.items() if k != "plan"})
+    payload["groups"] = {g: obj["groups"][g] for chapter in route["schedule"] for row in chapter for g in row}
+    revision = digest(payload)
 
+    def index(label, n, size):
+        return int(digest([revision, spec["fixture_seed"], label, n]), 16) % size
 
-def check_inputs(draft, obj, tiers, modifiers, rewards):
-    """Replay the original v2 layouts and boss probes only."""
-    require([x["schema_version"] for x in (obj, tiers, modifiers)] == [2, 2, 2], "Expected v2 schedules")
-    survey = draft["survey"]
-    require(obj["example_field"] == tiers["shared"]["field"] == draft["field"]
-            and obj["shared"]["boss"]["count"] == tiers["shared"]["boss_count"] == 1, "Field or boss")
-    for k in ("active_encounters", "primary_limit_per_encounter"):
-        require(obj["shared"]["setup"][k] == tiers["shared"][k] == survey[k], k)
-    for k in ("minimum_active_s", "preferred_faced"):
-        require(obj["admission"][k] == tiers["shared"][k] == draft["admission"][k], k)
+    packs, sizes, chosen, pacts, owners = [], [], [], [], 0
     totals = Counter()
-    for site in draft["sites"]:
-        trial = site["trial"]
-        q = trial["playable_radius_estimate_m"]
-        far = q + survey["request_drift_m"] + trial["radius_m"] + trial["spread_m"]
-        print(site["id"], "opposite separation (opening / later, m)", far, "/", far + q)
-        band = check_pair(trial, tiers, modifiers)
+    last = sum(map(len, route["schedule"]))
+    for ch, (chapter, quota) in enumerate(zip(route["schedule"], spec["groups_per_chapter"], strict=True), 1):
+        pool = []
+        for row in chapter:
+            p = len(packs) + 1
+            groups, options = [], []
+            local = Counter()
+            for g, name in enumerate(row, 1):
+                recipe = obj["groups"][name]
+                rule = recipe["rule"]
+                members = []
+                for alias in recipe["members"]:
+                    role, = [r for r, aliases in obj["rules"][rule]["roles"].items() if alias in aliases]
+                    members.append(dict(actor=obj["actors"][alias], role=role))
+                    local[role] += 1
+                counts = Counter(m["role"] for m in members)
+                if counts["escort"]:
+                    require(counts["leader"] == 1, "escort without one owner")
+                    owners += 1
+                groups.append(dict(name=name, rule=rule, members=members, mark=None))
+                if rule == "pursuit" and not counts["escort"]:
+                    continue
+                if len(members) == 4 and members[0] != members[3] and members[1] != members[2]:
+                    options.append(g)
+            if local["soldier"] or local["raider"]:
+                require(local["soldier"] == local["raider"] in (4, 6), "invalid pact")
+                pacts.append(local["soldier"])
+                options = [g for g in options if groups[g-1]["rule"] == "pact"]
+            if 1 < p < last and options:
+                pool.append((p, options))
+            totals.update(local)
+            sizes.append(local.total())
+            packs.append(dict(chapter=ch, direction=(p-1) % 6, groups=groups))
+        for _ in range(quota):
+            p, options = pool.pop(index("pack", len(chosen)+1, len(pool)))
+            chosen.append((p, options[index("group", p, len(options))]))
+    marks = []
+    for i, (p, g) in enumerate(sorted(chosen)):
+        effect = spec["modes"]["effect"][index("bag", 1+i//2, 2) ^ (i % 2)]
+        packs[p-1]["groups"][g-1]["mark"] = effect
+        marks.append([p, g, effect])
+    total = totals.total()
+    same(sizes, [min(24, total-i) for i in range(0, total, 24)], "partial pack")
+    spared = totals["escort"] + sum(pacts)
+    plan = dict(pack_count=last, pack_sizes=sizes, group_count=sum(len(pack["groups"]) for pack in packs),
+                planned_primaries=total, minimum_target_deaths=total-spared, max_withdrawals=spared,
+                pacts=len(pacts), marked_groups=len(marks), marked_primaries=4*len(marks),
+                route_sha256=revision, resolved_sha256=digest(packs))
+    return plan, packs, dict(role_counts=dict(totals), fixture_draw=marks), owners
+
+
+def routes(data, actual):
+    obj = data["objectives"]
+    require(set(obj["alternates"]) == {"routes"} and len(obj["objectives"]) == 3, "route lists")
+    rows = obj["objectives"] + obj["alternates"]["routes"]
+    result = {}
+    for row, tier in zip(rows, data["tiers"]["routes"], strict=True):
+        key = row["id"], row["variant"]
+        require(key not in result, f"duplicate {key}")
+        plan, packs, detail, owners = resolve(obj, row)
+        if "objectives" in actual:
+            same(row["plan"], plan | detail, f"objective plan {key}")
+        else:
+            require("plan" not in row, "fixture should omit derived plans")
+        expected = dict(id=key[0], variant=key[1])
+        if "tiers" in actual:
+            expected.update(plan)
+        else:
+            expected.update({k: plan[k] for k in ("route_sha256", "resolved_sha256")})
+        same(tier, expected, f"tier plan {key}")
+        n = {"hunt": (50, 28), "twisted_chronicle": (12, 8), "purge": (0, 0)}[key[0]][key[1] != "normal"]
+        require(owners + plan["pacts"] == n, "withdrawal owner count")
+        result[key] = (plan, packs, owners)
+    require(set(result) == {(o, v) for o, alt in ALTERNATE.items() for v in ("normal", alt)}, "route set")
+    return result
+
+
+def layouts(tier, mods, setup):
+    def candidates(slot, field):
+        if not tier[slot+"es"]:
+            return [(None, setup[field])]
+        return [(m["id"], v) for m in mods["modifiers"] if m["slot"] == slot
+                for v in m["values_by_tier"][tier["tier"]-1]]
+
+    bounds = mods["limits"]
+    risk = mods["risk"]["higher_if_any"]
+    result = []
+    for (prefix, r), (suffix, s) in product(candidates("prefix", "radius_m"), candidates("suffix", "spread_m")):
+        if [prefix, suffix] in mods["selection"]["excluded_pairs"]:
+            continue
+        if not all(bounds[k][0] <= value <= bounds[k][1] for k, value in (("radius_m", r), ("spread_m", s))):
+            continue
+        if (r-s < bounds["min_radius_minus_spread_m"] or r+s > bounds["max_radius_plus_spread_m"]
+                or 2*s*math.sin(math.pi/setup["wave_size"]) < bounds["min_member_chord_m"]
+                or 2*r*math.sin(math.pi/setup["ring"])-2*s < bounds["min_adjacent_circle_gap_m"]-1e-9):
+            continue
+        high = r <= risk["radius_at_most_m"] or r+s >= risk["outer_reach_at_least_m"]
+        result.append((r, s, "higher" if high else "standard"))
+    return sorted(result)
+
+
+def gate(setup, size, earlier, free, gap, fps, debt=0):
+    """A queued replacement holds its original slot. Apply a stricter ordinary proof barrier too."""
+    live = sum(earlier) + debt
+    if free < size*setup["tracks_per_primary"] + setup["track_reserve"]:
+        return "capacity"
+    if gap < setup["wave_gap_ms"]:
+        return "gap"
+    if live > setup["next_wave_at"]:
+        return "alive"
+    if live and 0 < fps < setup["min_fps"]:
+        return "fps"
+    return "replacement" if debt else "go"
+
+
+def offset(r, s, p, j, turn=0, shift=(0, 0)):
+    # The tail truncates the requested slots. It never changes the denominator.
+    a = math.tau * (p % 6) / 6 + turn
+    b = a + math.tau * j / 24
+    return (shift[0]+r*math.sin(a)+s*math.sin(b), shift[1]+r*math.cos(a)+s*math.cos(b))
+
+
+def spaced(points, prior=()):
+    return all(math.dist(a, b) >= 1.4 for a, b in combinations([*prior, *points], 2))
+
+
+def replay(trial, sizes, setup, survey):
+    q, w = trial["playable_radius_estimate_m"], trial["survey_radius_m"]
+    drift, pursuit = survey["request_drift_m"], survey["pursuit_m"]
+    events = Counter()
+    for r, s in trial["radius_spread_m"]:
+        room = setup["track_max"]
+        for p, size in enumerate(sizes):
+            earlier = () if not p else (2,) if p == 1 else (1, 1)
+            require(gate(setup, size, earlier, room, 2000, 15) == "go", "valid pack blocked")
+            require(size + sum(earlier) <= 26, "primary peak")
+            room -= 2*size  # No recycling during a run.
+            events.update(packs=1, slots=size)
+            # Seed two persistent survivors at slots from distinct earlier sectors where possible.
+            old = [] if not p else [offset(r, s, p-1, 0), offset(r, s, max(0, p-2), 1)]
+            still = [offset(r, s, p, j) for j in range(size)]
+            require(spaced(still, old), "stationary overlap")
+            if p:
+                turn = [offset(r, s, p, 0, -math.pi/3)]
+                require(not spaced(turn, old), "missed a surviving primary after turn")
+                events["turns"] += 1
+            if p >= 6:
+                require(not spaced(still, [offset(r, s, p-6, 0)]), "missed repeated sector")
+            for start, yaw in ((q/2, math.pi/2), (q, math.pi)):
+                trace = []
+                for j in range(size):
+                    f = j/(size-1)
+                    point = offset(r, s, p, j, f*yaw, (0, start+drift*f))
+                    require(math.hypot(*point)+pursuit <= w+1e-9, "escaped survey")
+                    trace.append(point)
+                events["crowded"] += int(not spaced(trace, old))
+                events["moving"] += 1
+            # A translation opposite to one chord can erase spacing inside any single pack.
+            dx, dz = (a-b for a, b in zip(*still[:2]))
+            require(not spaced([still[0], offset(r, s, p, 1, shift=(dx, dz))]), "missed compression")
+    return events
+
+
+def check_site(site, index, grid, survey, doc):
+    ident = ORDER[index]
+    anchor, trial = site["anchor"], site["trial"]
+    require(set(site) == {"id", "name", "kind", "region", "node", "anchor", "landing", "trial", "hold"}
+            and site["id"] == ident and site["hold"].strip(), f"site {ident}")
+    require(set(trial) == {"objective", "tier", "risk", "radius_spread_m", "playable_radius_estimate_m",
+                           "survey_radius_m", "schedules"}, "invalid or historical layout")
+    coords = ", ".join(f"{v:.3f}" for v in anchor["xyz_m"])
+    require(len(anchor["xyz_m"]) == 3 and all(type(v) is float and v == round(v, 3) for v in anchor["xyz_m"]),
+            "coordinate precision")
+    rows = [line for line in doc.splitlines() if line.startswith(f"| {NAMES[index]} |")]
+    require(any(f"`{coords}`" in line and f"`{anchor['record']}`" in line and
+                ("connection" not in anchor or f"`{anchor['connection']}`" in line)
+                for line in rows), "unmatched anchor")
+    require(any(all(f"`{site[k]}`" in line for k in ("region", "node")) for line in rows), "region mismatch")
+    require(site["name"] == doc.split("## Field cards\n")[1].split("\n### ")[index+1].splitlines()[0],
+            "field card title")
+    same(site["kind"], ["field", "ruins", "field", "ruins", "stronghold", "abyss", "abyss"][index], "site kind")
+    offsets = ([6, 0], [0, 6], None, [-6, 0], None, [0, -6], [6, 0])
+    same(site["landing"], dict(probe_xz_offset_m=offsets[index], confirmed_transform=None, first_arrival="hold"),
+         "landing")
+    facts = dict(record=anchor["record"], xyz_m=anchor["xyz_m"], sources=["base"])
+    if ident == "red_mountain":
+        facts.update(table="levelinfo", field="_teleportTransform", sources=["base", "dlc_01"],
+                     rotation_components=[0.0, 0.9404116272926331, 0.0, 0.3400382399559021],
+                     scale_components=[1.0, 1.0, 1.0])
+    elif ident == "sunrise":
+        facts.update(table="stageinfo", field="_sequencerDesc._spawnPosition")
+    else:
+        facts.update(table="gimmickgateinfo", field="_position", connection=anchor["connection"])
+    same(anchor, facts, "source fields")
+    same(trial["radius_spread_m"], [[r, s] for r, s, risk in grid if risk == trial["risk"]], "site layouts")
+    q = trial["playable_radius_estimate_m"]
+    same(q, [28, 29, 31, 30, 27, 31, 34][index], "player survey")
+    reach = max(map(sum, trial["radius_spread_m"]))
+    require(q >= reach+survey["request_drift_m"]+4, "missing opening retreat")
+    guard = survey["replacement_max_m"]+survey["replacement_error_probe_m"]
+    w = math.ceil(q+survey["request_drift_m"]+max(reach, guard)+survey["pursuit_m"])
+    same(trial["survey_radius_m"], w, "survey radius")
+    pairs = ", ".join(f"{r}/{s}" for r, s in trial["radius_spread_m"])
+    packed = ", ".join(f"{q+8+r+s:g}" for r, s in trial["radius_spread_m"])
+    require(f"| {NAMES[index]} | {pairs} | {reach+4:g} | {q} | {packed} | {w} |" in rows, "documented envelope")
+    if offsets[index]:
+        xz = ", ".join(f"{v+d:.3f}" for v, d in zip(anchor["xyz_m"][::2], offsets[index])).replace("-", "−")
+        require(any(f"| {xz} |" in line for line in rows), "off-gate probe")
+    for bounds in ((-15359, -9215, 1023, 5119), (-18432, -18432, 11264, 5120)):
+        for i, delta in enumerate(offsets[index] or (0, 0)):
+            require(bounds[i]+w < anchor["xyz_m"][2*i]+delta < bounds[i+2]-w, "outside field rectangle")
+    same(trial["schedules"], [dict(variant=v, site_approval="hold", reward_proof=dict(material=None, socket=None))
+                              for v in ("normal", ALTERNATE[trial["objective"]])], "schedule proof")
+
+
+def verify(data, actual):
+    setup = check_contract(data, actual)
+    plans = routes(data, actual)
+    doc = (DATA.parent / "TILESETS.md").read_text(encoding="utf-8")
+    sites = data["tilesets"]["sites"]
+    same([s["id"] for s in sites], ORDER, "site order")
+    rewards = data["rewards"]
+    cards = {c["site"]: c for c in rewards["ordinary_cards"]}
+    require(len(cards) == len(rewards["ordinary_cards"]) == 7, "reward cards")
+    offers, events = {}, Counter()
+    survey = data["tilesets"]["survey"]
+    grids = [layouts(tier, data["modifiers"], setup) for tier in data["tiers"]["tiers"]]
+    same([len(g) for g in grids], [1, 2, 2, 3, 4], "legal grid sizes")
+    for i, site in enumerate(sites):
+        sid, trial = site["id"], site["trial"]
+        tier = data["tiers"]["tiers"][trial["tier"]-1]
+        grid = grids[trial["tier"]-1]
+        check_site(site, i, grid, survey, doc)
+        card = cards[sid]
+        for key in ("tier", "risk", "objective"):
+            same(trial[key], card[key], f"{sid} {key}")
+        odds, = [w[card["objective"]] for w in rewards["weights_pct"] if w["tier"] == trial["tier"]
+                 and w["band"] == tier["reward_band"] and w["risk"] == card["risk"]]
+        require(sum(odds) == 100, "reward odds")
         for schedule in trial["schedules"]:
             variant = schedule["variant"]
-            counts = check_route(trial, variant, survey, obj, tiers)
-            totals.update(counts)
-            label = f"{site['name']} · {LABELS[trial['objective']]} · {variant.replace('_', ' ').title()}"
-            label += f" · {band} {trial['risk']}"
-            if rewards is not None:
-                families = check_editions(trial, band, rewards)
-                label += " " + "/".join(families) + " withheld"
-                totals["editions"] += len(families)
-            print(label, counts["fights"], "fights,", counts["slots"], "slots, hold")
-    print("Historical v2 trials (shared geometry across base and DLC):", dict(totals))
+            plan, _, owners = plans[trial["objective"], variant]
+            events.update(replay(trial, plan["pack_sizes"], setup, survey))
+            withdrawal = owners + plan["pacts"] > 0
+            require(withdrawal == (plan["max_withdrawals"] > 0) == (sid in DEPENDENT), "withdrawal scope")
+            title = variant.replace("_", " ").title()
+            if variant == "normal":
+                title = "Twisted Alliance" if trial["objective"] == "twisted_chronicle" else trial["objective"].title()
+            band = tier["reward_band"] + (" higher" if trial["risk"] == "higher" else "")
+            odds_text = "/".join(map(str, odds))
+            checks = ["M + S" if withdrawal else "—", "M" if card["material"] == "component" else "—"]
+            cells = [NAMES[i], f"{band} · {title}", card["material"].title(), card["socket"].title(), odds_text, *checks]
+            require("| " + " | ".join(cells) + " |" in doc, f"edition matrix {sid} {variant}")
+            for edition in EDITIONS:
+                family = rewards["families"][card[edition]]
+                require(family["review"] == edition, "wrong edition")
+                offers[sid, variant, edition] = (withdrawal, COMPONENT in family["items"],
+                                                plan["max_withdrawals"], len(trial["radius_spread_m"]))
+    losses(offers)
+    same(events, dict(packs=282, slots=6588, crowded=548, moving=564, turns=258), "survey totals")
+    return plans, events
 
 
-def compare_ordinary(draft, baseline, objectives, rewards):
-    """Compare held site choices with the pinned ordinary drafts. No v2 boss selects a v4 card."""
-    old, tiers, _, legacy = baseline
-    require(objectives["schema_version"] == 3 and rewards["schema_version"] == 4, "Ordinary draft versions")
-    terminal, draw = objectives["shared"]["terminal"], objectives["elite_draw"]
-    require(objectives["example_field"] == rewards["field"] == draft["field"]
-            and terminal["kind"] == rewards["scope"] == "ordinary"
-            and terminal["clear"] == rewards["trigger"] == "last_objective_and_confirmed_departures"
-            and terminal["boss_count"] == terminal["boss_requests"] == rewards["boss_requests"] == 0
-            and terminal["settlement_identity"] == rewards["settlement_identity"] == ["kind", "run"]
-            and terminal["settlements_per_clear"] == rewards["requests_per_run"] == 1
-            and not rewards["live_allowlist"] and not draw["live_allowlist"], "Ordinary settlement or hold")
-    require(draw["fixture_seed"] == 17 and draw["elite_time_credit_s"] == 0, "Marked group fixture")
-    require(all(old[k] == objectives[k] for k in ("actors", "encounters", "rules", "chapters"))
-            and old["alternates"]["encounters"] == objectives["alternates"]["encounters"], "Changed packs")
-    require(all(legacy[k] == rewards[k] for k in ("families", "weights_pct")), "Edition or odds drift")
-    cards = {row["site"]: row for row in rewards["ordinary_cards"]}
-    require(len(cards) == len(rewards["ordinary_cards"]) == len(draft["sites"]), "Site coverage")
-    routes = set()
-    for before, after in zip(old["objectives"] + old["alternates"]["routes"],
-                             objectives["objectives"] + objectives["alternates"]["routes"], strict=True):
-        key = after["id"], after["variant"]
-        require(key == (before["id"], before.get("variant", "normal")) and key not in routes
-                and after["schedule"] == before["schedule"], f"Changed route {key}")
-        plan = after["plan"]
-        require(all(plan[k] == before["plan"][k] for k in ("planned_primaries", "role_counts",
-                    "minimum_target_deaths", "max_withdrawals", "projected_faced")), f"Changed counts {key}")
-        summary, = [r for r in tiers["routes"] if (r["id"], r["variant"]) == key]
-        for case in ("fast", "typical", "slow"):
-            expected = summary["active_s"][case] - old["timing"][case]["boss_s"]
-            require(math.isclose(plan[case + "_active_s"], expected), f"Ordinary timing {key}")
-        require(plan["combined_stress_s"] == summary["active_s"]["combined_stress"]
-                and plan["marked_packs"] == len(plan["fixture_draw"]) == 6
-                and plan["marked_primaries"] == 24, f"Stress or mark count {key}")
-        routes.add(key)
-    trials = 0
-    for site in draft["sites"]:
-        trial, card = site["trial"], cards[site["id"]]
-        require(all(trial[k] == card[k] for k in ("tier", "objective")), f"Wrong card {site['id']}")
-        row, = [r for r in rewards["weights_pct"] if (r["tier"], r["risk"]) == (trial["tier"], trial["risk"])]
-        require(sum(row[trial["objective"]]) == 100, "Ordinary odds")
-        for schedule in trial["schedules"]:
-            require((trial["objective"], schedule["variant"]) in routes, "Missing ordinary schedule")
-            for edition in ("material", "socket"):
-                require(rewards["families"][card[edition]]["review"] == edition
-                        and schedule["reward_proof"][edition] is None, "Wrong or approved edition")
-            trials += 1
-    return trials
+def losses(offers):
+    withdraw = {k for k, v in offers.items() if v[0]}
+    component = {k for k, v in offers.items() if v[1]}
+    same(sorted(component), sorted(k for k in withdraw if k[2] == "material"), "overlap")
+    sets = (set(offers), withdraw, component, withdraw & component, withdraw | component)
+    same([len(s) for s in sets], [28, 16, 8, 8, 16], "edition losses")
+    same([sum(offers[k][3] for k in s) for s in sets], [48, 24, 12, 12, 24], "layout losses")
+    for edition in EDITIONS:
+        rows = [v for k, v in offers.items() if k[2] == edition]
+        same(sorted(v[2] for v in rows), [0]*6+[38]*2+[40]*2+[62]*4, "withdrawal maxima")
+        require(sum(v[2] for v in rows) == 404 and sum(v[2]*v[3] for v in rows) == 608, "layout withdrawal maxima")
 
 
-def negatives(draft, inputs, ordinary):
-    """A held proposal is well formed. Invalid structure, stale evidence and invented proofs must fail."""
+def observation(trial, data, plans):
+    """Read the tier trial envelope with an extra edition. No approval or write-back."""
+    require(set(trial) == {"site", "tier", "risk", "radius_m", "spread_m", "edition", "observation"},
+            "trial fields")
+    site, = [s["trial"] for s in data["tilesets"]["sites"] if s["id"] == trial["site"]]
+    same([trial["tier"], trial["risk"]], [site["tier"], site["risk"]], "trial tier")
+    require([trial["radius_m"], trial["spread_m"]] in site["radius_spread_m"]
+            and trial["edition"] in EDITIONS, "unmatched trial")
+    item = trial["observation"]
+    require(set(item) == {"run", "build", "footage", "route_sha256", "resolved_sha256",
+                          "active_ms", "elapsed_ms", "exchanges"}, "observation fields")
+    require(all(isinstance(item[k], str) and item[k].strip() for k in ("run", "footage"))
+            and item["build"] in data["progression"]["builds"], "footage and build required")
+    matches = [(p, groups) for (obj, _), (p, groups, _) in plans.items() if obj == site["objective"]
+               and all(p[k] == item[k] for k in ("route_sha256", "resolved_sha256"))]
+    require(len(matches) == 1, "wrong route or draw")
+    _, packs = matches[0]
+    elapsed = item["elapsed_ms"]
+    require(type(elapsed) is int and elapsed > 0 and type(item["active_ms"]) is list
+            and type(item["exchanges"]) is list, "missing annotations")
+    end = active = 0
+    for a, b in item["active_ms"]:
+        require(type(a) is type(b) is int and end <= a < b <= elapsed, "bad interval")
+        active += b-a
+        end = b
+    seen = set()
+    for t, p, g, slot, gen in item["exchanges"]:
+        require(type(t) is int and any(a <= t < b for a, b in item["active_ms"]), "outside active time")
+        require(all(type(i) is int and i > 0 for i in (p, g, slot, gen)), "bad identity")
+        require(p <= len(packs) and g <= len(packs[p-1]["groups"])
+                and slot <= len(packs[p-1]["groups"][g-1]["members"]), "missing slot")
+        require((p, g, slot) not in seen, "duplicate goal across generations")
+        seen.add((p, g, slot))
+    return dict(run=item["run"], active_ms=active, distinct_exchanges=len(seen), status="requires_footage_review")
+
+
+def check_edges(setup):
+    for size in (12, 20, 22, 24):
+        room = 2*size+16
+        for earlier, free, gap, fps, debt, verdict in (
+                ((1, 1), room, 2000, 15, 0, "go"), ((1, 2), room, 2000, 15, 0, "alive"),
+                ((1, 1), room-1, 2000, 15, 0, "capacity"), ((1,), room, 1999, 15, 0, "gap"),
+                ((1,), room, 2000, 14, 0, "fps"), ((1,), room, 2000, 0, 0, "go"),
+                ((), room, 2000, 14, 0, "go"), ((1, 1), room, 2000, 15, 1, "alive"),
+                ((1,), room, 2000, 15, 1, "replacement")):
+            same(gate(setup, size, earlier, free, gap, fps, debt), verdict, "gate edge")
+    first, second = [offset(14, 6, 0, i) for i in (0, 1)]
+    chord = math.dist(first, second)
+    moved = tuple(b+0.2*(a-b)/chord for a, b in zip(first, second))
+    require(spaced([first, second]) and not spaced([first, moved]), "0.2 m move")
+    require(28+4+20+4 <= 58 < 28+8+20+4, "late sprint control")
+
+def check_replacement(plans):
+    """Synthetic end-of-route slices. Preserve slot ownership until every required proof arrives."""
+    for (objective, variant), (_, packs, _) in plans.items():
+        if objective == "purge":
+            continue
+        # Hunt ends in three court groups. Twisted ends in a single six-per-side pact.
+        roles = {(variant, len(packs), g, j): member["role"]
+                 for g, group in enumerate(packs[-1]["groups"], 1)
+                 for j, member in enumerate(group["members"], 1)}
+        hunt = objective == "hunt"
+        slot = next(k for k, role in roles.items() if role == ("leader" if hunt else "raider"))
+        owners = {k for k, role in roles.items() if role == ("escort" if hunt else "raider")
+                  and (not hunt or k[2] == slot[2])}
+        bound = {k: 1 for k in roles}
+        debt, departed, credited = {slot}, set(), set()
+        # All other objectives are assumed complete for this isolated settlement test.
+        required = {slot} if hunt else {k for k, role in roles.items() if role == "soldier"}
+
+        def confirm(key, generation):
+            if key not in debt | departed and bound.get(key) == generation:
+                credited.add(key)
+
+        def ready():
+            return not debt and required <= credited and owners <= departed
+
+        confirm(slot, 1)  # Removal or late callback from a retired generation.
+        require(not credited and not ready(), "retiring instance credited")
+        if hunt:
+            bound[slot] += 1  # Rebind the original goal, never a fresh group.
+            debt.remove(slot)
+            confirm(slot, 1)
+            require(not credited, "late leader released escorts")
+            confirm(slot, 2)
+            confirm(slot, 2)
+            require(len(owners) == 3 and credited == {slot}, "wrong escort owner")
+        else:
+            for key in required:
+                confirm(key, 1)
+            require(len(owners) == 6 and len(credited) == 6, "wrong spared side")
+        require(not ready(), "seal before departure proof")
+        departed.update(owners)
+        departed.update(owners)
+        if not hunt:
+            require(not ready(), "seal before replacement cancellation")
+            debt.remove(slot)  # Cancel the spared slot, never bring it back.
+            confirm(slot, 2)
+        require(ready() and credited == required and all(bound[k] == 1 for k in roles if k != slot),
+                "unreconciled replacement or foreign credit")
+
+
+def negative_tests(data, actual, plans):
     cases = [
-        (("radius_m",), 8), (("spread_m",), 5.5), (("survey_radius_m",), 25),
-        (("playable_radius_estimate_m",), 13), (("boss",), "unknown"), (("tier",), 5),
-        (("objective",), "unknown"), (("risk",), "higher"), (("schedules", 1, "variant"), "dispatch"),
-        (("schedules", 0, "site_approval"), "approved"),
-        (("schedules", 1, "reward_proof", "material"), True),
+        ("tilesets.sites.0.name", "The Empty Watch"),
+        ("tilesets.sites.2.region", "Region_Node_Crim_RedMountainFort"),
+        ("tilesets.sites.0.landing.first_arrival", "safe"),
+        ("tilesets.sites.0.landing.probe_xz_offset_m", [0, 0]),
+        ("tilesets.sites.1.anchor.xyz_m.1", 99.1),
+        ("tilesets.sites.2.landing.confirmed_transform", [0, 0, 0]),
+        ("tilesets.sites.3.trial.survey_radius_m", 59),
+        ("tilesets.sites.4.anchor.rotation_components.1", 0),
+        ("tilesets.sites.4.trial.radius_spread_m", [[16, 7]]),
+        ("tilesets.sites.5.landing.first_arrival", "after_entry"),
+        ("tilesets.sites.6.trial.radius_spread_m", [[17, 7.5]]),
+        ("tilesets.sites.6.trial.schedules.1.reward_proof.socket", True),
+        ("tilesets.sites.1.trial.schedules.1.variant", "normal"),
+        ("tilesets.sites.0.trial.radius_spread_m", [[12, 2.5]]),
+        ("tilesets.admission.actual_active_s", 328.3),
+        ("tilesets.admission.live_allowlist", ["stone_altar"]),
+        ("objectives.schema_version", 3),
+        ("objectives.shared.contacts.actual_faced", 238),
+        ("objectives.shared.setup.next_wave_at", 3),
+        ("objectives.shared.setup.ordinary_test_boss", False),
+        ("objectives.groups.court.members.0", "mace"),
+        ("objectives.alternates.routes.2.schedule.3.3.2", "oath"),
+        ("tiers.routes.2.route_sha256", "stale"),
+        ("tiers.tiers.3.entry_tickets", 0),
+        ("modifiers.limits.spread_m.0", 5),
+        ("modifiers.selection.excluded_pairs", []),
+        ("modifiers.modifiers.3.values_by_tier.4", [8]),
+        ("rewards.revision", "old"),
+        ("rewards.families.component.items.0", "unrelated"),
+        ("rewards.ordinary_cards.1.material", "scale"),
+        ("rewards.ordinary_cards.5.risk", "standard"),
+        ("rewards.ordinary_cards.3.socket", "component"),
+        ("rewards.ordinary_cards.3.socket", "destruction"),
+        ("rewards.weights_pct.1.twisted_chronicle", [78, 19, 3]),
+        ("rewards.delivery_mode", "ground"),
+        ("progression.skills_tabs.3", "extra"),
+        ("progression.measured_engaged", 238),
     ]
+    if "rewards" in actual:
+        cases.append(("rewards.earning_trial.status", "approved"))
+    if "objectives" in actual:
+        cases.append(("objectives.objectives.1.plan.max_withdrawals", 38))
+    if "tiers" in actual:
+        cases.append(("tiers.routes.5.pacts", 12))
 
     def reject(fn, *args):
         try:
             fn(*args)
-        except (KeyError, ValueError):
+        except (ValueError, KeyError, TypeError, IndexError):
             return
-        raise AssertionError(f"Invalid input accepted by {fn.__name__}")
+        raise ValueError("negative case accepted")
 
     for path, value in cases:
-        bad = deepcopy(draft)
-        node = bad["sites"][0]["trial"]
-        for key in path[:-1]:
-            node = node[key]
-        node[path[-1]] = value
-        reject(check_design, bad)
-    bad = deepcopy(draft)
-    bad["sites"][2]["hold"] = "Hunt needs another survey."
-    reject(check_design, bad)
-    count = len(cases) + 1
-    trial = next(s["trial"] for s in draft["sites"] if s["id"] == "stone_altar")
-    # A hypothetical obstruction truncates the useful survey. An entry fit cannot pass this handoff.
-    short = trial | {"survey_radius_m": 44}
-    require(fits(short, draft["survey"], 0, 4) and not fits(short, draft["survey"], 23, 4),
-            "Missed unsafe transition")
-    if inputs:
-        obj, tiers, modifiers, rewards = inputs
-        reject(check_pair, trial | {"radius_m": 14}, tiers, modifiers)
-        reject(screen_fight, [[], []], trial, draft["survey"])
-        reject(screen_fight, [["axe"] * 4, ["axe"] * 3], trial, draft["survey"])
-        bad = deepcopy(obj)
-        bad["objectives"][0]["schedule"][1].pop()
-        reject(check_route, trial, "normal", draft["survey"], bad, tiers)
-        count += 4
-        if rewards is not None:
-            bad = deepcopy(rewards)
-            bad["families"]["scale"]["items"] = [bad["grant_fixtures"][0]["item"]]
-            reject(check_editions, trial, "I", bad)
-            reject(check_editions, trial, "II", rewards)
-            count += 2
-    if ordinary:
-        obj, rewards = ordinary
-        reject(compare_ordinary, draft, inputs, inputs[0], rewards)
-        reject(compare_ordinary, draft, inputs, obj, inputs[3])
-        bad = deepcopy(obj)
-        bad["alternates"]["routes"][0]["schedule"][1].reverse()
-        reject(compare_ordinary, draft, inputs, bad, rewards)
-        bad = deepcopy(rewards)
-        bad["ordinary_cards"][0]["objective"] = "hunt"
-        reject(compare_ordinary, draft, inputs, obj, bad)
-        count += 4
-    print(count, "invalid inputs rejected. One reduced survey holds the second fight only.")
+        draft = deepcopy(data)
+        part = draft
+        keys = [int(k) if k.isdecimal() else k for k in path.split(".")]
+        for k in keys[:-1]:
+            part = part[k]
+        require(keys[-1] in part if isinstance(part, dict) else keys[-1] < len(part), path)
+        part[keys[-1]] = value
+        reject(verify, draft, actual)
 
-
-def fields(row):
-    return {f.name: f.value for f in row.fields}
-
-
-def position(row, body, table, st):
-    if table == GATE:
-        return struct.unpack("<3f", bytes.fromhex(fields(row)["_position"]))
-    if table == LEVEL:
-        field = next(f for f in row.fields if f.name == POSITION[LEVEL])
-        return struct.unpack("<10f", body[field.start:field.end])[:3]
-    raw = body[row.start:row.end]
-    members = st.read_compact_layout(raw, STAGE).members
-    span, = [m.span for m in members if m.path == ("_sequencerDesc",) and m.name == "_spawnPosition"]
-    return struct.unpack("<3f", raw[span.start:span.end])
-
-
-def check_levels(game, source, path):
-    from cdmw.core.archive_format import parse_archive_pamt
-
-    level_path = path.replace("0008/", "0015/")
-    files = parse_archive_pamt(game / level_path)
-    root = "leveldata/bin__/rootlevel/"
-    levels = {e.path.replace("\\", "/").lower() for e in files}
-    print(level_path, len(files), "entries,", sum(p.startswith(root) and p.endswith(".palevel") for p in levels),
-          "rootlevel files")
-    for owner, names in LEVELS.items():
-        for name in names:
-            require((root + name + ".palevel" in levels) == (source == owner), f"Review {source} {name}")
-
-
-def survey(game, draft, sites, actors):
-    sys.path.insert(0, str(HERE))
-    import survey_bosses as reader
-
-    reader.activate()
-    from cdmw.core import static_table_records as st
-    from cdmw.core.archive_format import parse_archive_pamt
-
-    gates = [s["entry"] for s in sites if s["entry"]["table"] == GATE]
-    wanted = {
-        "fieldinfo": {"MainField", draft["field"]},
-        "regioninfo": {s["region"] for s in sites},
-        "factionnode": {s["node"] for s in sites},
-        "questinfo": QUESTS,
-        "gimmickgateconnection": {e["connection"] for e in gates},
-        "characterinfo": actors | {s["trial"]["boss"] for s in sites},
-        **{t: {s["entry"]["record"] for s in sites if s["entry"]["table"] == t} for t in POSITION},
-    }
-    found = {t: {n: {} for n in names} for t, names in wanted.items()}
-    points, nodes, samples = {}, {}, {}
-    for source, path in reader.ARCHIVES.items():
-        entries = {e.path.replace("\\", "/").lower(): e for e in parse_archive_pamt(game / path)}
-        samples[source] = []
-        for table, names in wanted.items():
-            prefix = reader.table_prefix(table, source)
-            if prefix + ".staticinfobody" not in entries:
-                require(source == "dlc_01" and table in (GATE, "gimmickgateconnection")
-                        and prefix + ".staticinfoheader" in entries, f"Unexpected missing body {prefix}")
-                print(source, table, "header only")
-                continue
-            rows, body = reader.table(entries, table, source)
-            print(source, table, len(rows), "rows, 0 refused")
-            for row in rows:
-                if table == "factionnode" and source == "base":
-                    nodes[row.name] = struct.unpack("<3f", bytes.fromhex(fields(row)["_worldPosition"]))
-                if table == STAGE and row.name.startswith("LevelSequencerSpawn_Faction_"):
-                    samples[source].append(position(row, body, table, st))
-                if row.name not in names:
-                    continue
-                copies = found[table][row.name]
-                require(source not in copies, f"Duplicate {source} {row.name}")
-                f = fields(row)
-                copies[source] = f
-                require(not f["_isBlocked"], f"Blocked {source} {row.name}")
-                if table in POSITION:
-                    points[source, row.name] = position(row, body, table, st)
-                if table == STAGE:
-                    require(f["_isFactionSequencer"] == 1, row.name)
-                if table == "characterinfo":
-                    require(f["_spawnActorType"] in (3, 5, 6), row.name)
-            selected = {found[table][n][source]["_key"]: n for n in names if source in found[table][n]}
-            require(all(selected.get(r.key, r.name) == r.name for r in rows), f"Ambiguous key in {table}")
-            del rows, body
-        main = found["fieldinfo"]["MainField"][source]
-        run = found["fieldinfo"][draft["field"]][source]
-        require(main["_levelName"] == run["_levelName"] and run["_disableGamePlayTrigger"] == 1
-                and not run["_isSaveEnabled"] and not run["_enableAutoSpawn"], f"Field flags {source}")
-        bounds = [struct.unpack("<2f", struct.pack("<Q", run[k]))
-                  for k in ("_boundaryPositionMin", "_boundaryPositionMax")]
-        print(source, "XZ boundaries", bounds)
-        for site in sites:
-            entry = site["entry"]
-            row = found[entry["table"]][entry["record"]].get(source)
-            if row:
-                point = points[source, entry["record"]]
-                require([round(x, 3) for x in point] == entry["xyz_m"], f"XYZ drift {entry['record']}")
-                if entry["table"] != LEVEL:
-                    require(row["_fieldInfo"] == main["_key"], entry["record"])
-                if entry["table"] == GATE:
-                    link = found["gimmickgateconnection"][entry["connection"]][source]
-                    require(link["_destGateInfo"] == row["_key"], entry["connection"])
-            margin = site["trial"]["survey_radius_m"]
-            for x, lo, hi in zip(entry["xyz_m"][::2], *bounds):
-                require(lo + margin < x < hi - margin, f"Outside {source} field bounds")
-        check_levels(game, source, path)
-
-    compare(sites, found, points, nodes, samples)
-
-
-def compare(sites, found, points, nodes, samples):
-    for table, names in found.items():
-        for name, copies in names.items():
-            require("base" in copies and len({f["_key"] for f in copies.values()}) == 1, f"Identity {name}")
-            if table in ("questinfo", "characterinfo"):
-                require(len(copies) == 2, f"Missing DLC copy of {name}")
-            if len(copies) == 2:
-                base, dlc = copies["base"], copies["dlc_01"]
-                changed = sorted(k for k in base if k != "_staticInfoIndex" and base[k] != dlc[k])
-                if changed and table not in ("questinfo", "characterinfo"):
-                    print(name, "changed top-level values or lengths", changed)
-    for site in sites:
-        entry = site["entry"]
-        name = entry["record"]
-        require(list(found[entry["table"]][name]) == entry["sources"], f"Sources {name}")
-        point = points["base", name]
-        require(all(points[source, name] == point for source in entry["sources"]), f"XYZ override {name}")
-        require(min(nodes, key=lambda n: math.dist(nodes[n], point)) == site["node"], f"Nearest node {name}")
-        node = nodes[site["node"]]
-        regions = found["regioninfo"][site["region"]]
-        copies = found["factionnode"][site["node"]]
-        for f in regions.values():
-            require(not f["_isTown"] and not f["_isNonePlayZone"], site["region"])
-            require((f["_knowledgeInfo"] == copies["base"]["_knowledgeInfo"]) == (site["id"] != "sunrise"),
-                    f"Region link {name}")
-        for source, f in copies.items():
-            require(f["_fieldInfo"] == found["fieldinfo"]["MainField"][source]["_key"], site["node"])
-            for k in ("_worldPosition", "_knowledgeInfo"):
-                require(f[k] == copies["base"][k], f"Node drift {name}")
-        print(site["id"], "region", list(regions), "node", list(copies),
-              "XZ / delta Y", round(math.dist(point[::2], node[::2]), 1), round(point[1] - node[1], 1))
-        for source, pts in samples.items():
-            heights = [p[1] for p in pts if math.dist(p, point) < 25]
-            if heights:
-                print(source, len(heights), "faction spawns within 25 m, Y", min(heights), max(heights))
+    plan = plans["purge", "normal"][0]
+    item = dict(run="synthetic", build="Guard", footage="synthetic", route_sha256=plan["route_sha256"],
+                resolved_sha256=plan["resolved_sha256"], elapsed_ms=8, active_ms=[[1, 3], [4, 7]],
+                exchanges=[[2, 10, 6, 2, 1]])
+    trial = dict(site="stone_altar", tier=1, radius_m=14, spread_m=6, risk="standard",
+                 edition="socket", observation=item)
+    result = observation(trial, data, plans)
+    require(result["active_ms"] == 5 and result["distinct_exchanges"] == 1, "annotation control")
+    invalid = [dict(active_ms=[[0, 4], [3, 5]]), dict(elapsed_ms=True), dict(footage=""),
+               dict(resolved_sha256="old"), dict(exchanges=[[3, 1, 1, 1, 1]]),
+               dict(exchanges=[[1, 10, 6, 3, 1]]), dict(exchanges=item["exchanges"]+[[4, 10, 6, 2, 2]])]
+    for bad in invalid:
+        reject(observation, trial | dict(observation=item | bad), data, plans)
+    for key, value in (("site", "stonemire"), ("edition", "both"), ("radius_m", 13)):
+        reject(observation, trial | {key: value}, data, plans)
+    print(f"Rejected {len(cases)} draft mutations and {len(invalid)+3} invalid annotations.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", action="store_true", help="read pinned objectives, tiers and modifiers on stdin")
-    parser.add_argument("--rewards", action="store_true", help="also read the separate v3 reward draft")
-    parser.add_argument("--ordinary", action="store_true", help="append objective v3 and reward v4 comparison blobs")
-    parser.add_argument("--negative", action="store_true", help="exercise malformed data and false approvals")
-    parser.add_argument("--archives", action="store_true", help="also check local game archives with CDMW alpha.8")
+    parser.add_argument("--negative", action="store_true", help="reject invalid drafts and footage annotations")
+    parser.add_argument("--data-dir", type=Path, help="require all five upstream JSON drafts here")
+    parser.add_argument("--observations", type=Path, help="one annotated seed-17 effect trial")
     args = parser.parse_args()
-    if args.rewards and not args.inputs:
-        parser.error("--rewards requires --inputs")
-    if args.ordinary and not args.rewards:
-        parser.error("--ordinary requires --inputs --rewards for the historical comparison")
-    draft = json.loads((DATA / "tilesets.json").read_text("utf-8"))
-    sites = check_design(draft)
-    inputs = None
-    ordinary = None
-    actors = set()
-    if args.inputs:
-        inputs = [read_input(k) if k != "rewards" or args.rewards else None for k in BLOBS]
-        print("Historical controls only. Boss probes do not enter ordinary runs.")
-        check_inputs(draft, *inputs)
-        actors.update(inputs[0]["actors"].values())
-    if args.ordinary:
-        ordinary = [read_input(k, ORDINARY_BLOBS) for k in ORDINARY_BLOBS]
-        trials = compare_ordinary(draft, inputs, *ordinary)
-        print("Ordinary comparison:", trials, "site variants,", trials * 2, "held editions, zero boss requests.")
+    data, actual = inputs(args.data_dir or DATA, strict=args.data_dir is not None)
+    plans, events = verify(data, actual)
+    check_edges(data["objectives"]["shared"]["setup"])
+    check_replacement(plans)
+    for (obj, variant), (plan, _, owners) in plans.items():
+        print(obj, variant, "packs", plan["pack_count"], "escort owners", owners, "pacts", plan["pacts"],
+              "max withdrawals", plan["max_withdrawals"])
+    print("7 sites, 14 variants, 28 editions, 48 layout choices. ALL HELD.")
+    print("Lost to withdrawal / component / overlap / union: 16 / 8 / 8 / 16 editions.")
+    print("Across 24 site-layout schedules, before editions:", dict(events))
     if args.negative:
-        negatives(draft, inputs, ordinary)
-    if args.archives:
-        exe = os.environ.get("CRIMSON_DESERT_EXE")
-        if not exe:
-            parser.error("set CRIMSON_DESERT_EXE to locate the archives")
-        survey(Path(exe).parent.parent, draft, sites, actors)
-    print(f"Checked {len(sites)} candidates. All require live verification.")
+        negative_tests(data, actual, plans)
+    if args.observations:
+        print(json.dumps(observation(read(args.observations), data, plans)))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, ValueError) as exc:
-        sys.exit(f"Invalid survey input: {exc}")
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
+        raise SystemExit(f"Survey failed: {error}") from error

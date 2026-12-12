@@ -1,22 +1,28 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "status": "pending_playtest",
   "game_patch": "2.06.1",
   "field": "RoguelikeField",
-  "coordinates": { "world": "rootlevel", "axes": "XYZ", "up": "Y", "decimals": 3 },
+  "coordinates": {"world": "rootlevel", "axes": "XYZ", "up": "Y", "decimals": 3},
   "survey": {
     "layout": "player_relative_ring",
-    "active_encounters": 1,
-    "primary_limit_per_encounter": 12,
-    "interval_ms": 150,
     "request_drift_m": 4,
-    "pack_runout_m": 4,
-    "boss_forward_m": 10
+    "pursuit_m": 4,
+    "replacement_max_m": 20,
+    "replacement_error_probe_m": 2,
+    "live_entry_approved": false
   },
   "admission": {
     "minimum_active_s": 300,
     "preferred_faced": [100, 300],
-    "live_allowlist": []
+    "live_allowlist": [],
+    "objective_schema_version": 4,
+    "tier_schema_version": 3,
+    "reward_schema_version": 4,
+    "reward_revision": "overlap.1",
+    "storage": "external_profile_only",
+    "actual_active_s": null,
+    "actual_faced": null
   },
   "sites": [
     {
@@ -25,22 +31,28 @@
       "kind": "field",
       "region": "Region_Node_Crim_DesolateStoneAltar",
       "node": "Node_Crim_DesolateStoneAltar",
-      "entry": {
-        "table": "gimmickgateinfo", "record": "field_cd_0073", "field": "_position",
-        "connection": "abyss_Lv1_0073_back", "sources": ["base"],
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_cd_0073",
+        "field": "_position",
+        "connection": "abyss_Lv1_0073_back",
+        "sources": ["base"],
         "xyz_m": [-4529.298, 660.096, 179.582]
       },
+      "landing": {"probe_xz_offset_m": [6, 0], "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "purge", "tier": 1, "radius_m": 12, "spread_m": 2.5,
-        "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
-        "playable_radius_estimate_m": 23, "survey_radius_m": 46,
+        "objective": "purge",
+        "tier": 1,
         "risk": "standard",
+        "radius_spread_m": [[14, 6]],
+        "playable_radius_estimate_m": 28,
+        "survey_radius_m": 58,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Purge needs an open loop outside the altar that stays clear without the ogre encounter."
+      "hold": "Check an off-gate retreat around the altar without the ogre encounter."
     },
     {
       "id": "stonemire",
@@ -48,22 +60,28 @@
       "kind": "ruins",
       "region": "Region_Node_Del_StonemireRuins",
       "node": "Node_Del_StonemireRuins",
-      "entry": {
-        "table": "gimmickgateinfo", "record": "field_dem_0075", "field": "_position",
-        "connection": "abyss_Lv1_0075_back", "sources": ["base"],
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_dem_0075",
+        "field": "_position",
+        "connection": "abyss_Lv1_0075_back",
+        "sources": ["base"],
         "xyz_m": [-4796.265, 386.867, -4549.359]
       },
+      "landing": {"probe_xz_offset_m": [0, 6], "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "hunt", "tier": 1, "radius_m": 12, "spread_m": 2.5,
-        "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
-        "playable_radius_estimate_m": 24, "survey_radius_m": 48,
+        "objective": "hunt",
+        "tier": 1,
         "risk": "standard",
+        "radius_spread_m": [[14, 6]],
+        "playable_radius_estimate_m": 29,
+        "survey_radius_m": 59,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Hunt needs a dry route to every leader and a second sight line. Confirm the region despite the gate prefix."
+      "hold": "Verify the region and two dry sight lines to every leader and courier."
     },
     {
       "id": "sunrise",
@@ -71,22 +89,27 @@
       "kind": "field",
       "region": "Region_Sunrise_Plain",
       "node": "Node_Her_SunrisePlainBanditCamp_I",
-      "entry": {
-        "table": "stageinfo", "record": "LevelSequencerSpawn_Faction_m11_m05_12",
-        "field": "_sequencerDesc._spawnPosition", "sources": ["base"],
+      "anchor": {
+        "table": "stageinfo",
+        "record": "LevelSequencerSpawn_Faction_m11_m05_12",
+        "field": "_sequencerDesc._spawnPosition",
+        "sources": ["base"],
         "xyz_m": [-10659.197, 630.059, -4827.026]
       },
+      "landing": {"probe_xz_offset_m": null, "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "twisted_chronicle", "tier": 2, "radius_m": 14, "spread_m": 2.5,
-        "boss": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101", "boss_runout_m": 10,
-        "playable_radius_estimate_m": 25, "survey_radius_m": 50,
+        "objective": "twisted_chronicle",
+        "tier": 2,
         "risk": "standard",
+        "radius_spread_m": [[13.5, 6], [16, 6]],
+        "playable_radius_estimate_m": 31,
+        "survey_radius_m": 61,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Twisted Alliance has only a faction spawn here. Verify the region, a grounded player transform and unchanged ground through reoccupation."
+      "hold": "A faction spawn gives no player landing. Check the region and ground across camp phases."
     },
     {
       "id": "icemoor",
@@ -94,22 +117,28 @@
       "kind": "ruins",
       "region": "Region_Node_Her_IcemoorCastleRuins",
       "node": "Node_Her_IcemoorCastleRuins",
-      "entry": {
-        "table": "gimmickgateinfo", "record": "field_her_0099", "field": "_position",
-        "connection": "abyss_Lv1_0099_back", "sources": ["base"],
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "field_her_0099",
+        "field": "_position",
+        "connection": "abyss_Lv1_0099_back",
+        "sources": ["base"],
         "xyz_m": [-11962.764, 998.534, -3177.135]
       },
+      "landing": {"probe_xz_offset_m": [-6, 0], "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "purge", "tier": 3, "radius_m": 12, "spread_m": 4,
-        "boss": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151", "boss_runout_m": 14,
-        "playable_radius_estimate_m": 25, "survey_radius_m": 53,
+        "objective": "purge",
+        "tier": 3,
         "risk": "standard",
+        "radius_spread_m": [[14, 5.5], [14, 6.25]],
+        "playable_radius_estimate_m": 30,
+        "survey_radius_m": 60,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Purge could leave a bandit beyond a quest barrier or ledge. Also check for a charge over the drop in the separate boss test."
+      "hold": "Check the outer apron for a locked crossing or a bandit stranded on a ledge."
     },
     {
       "id": "red_mountain",
@@ -117,22 +146,29 @@
       "kind": "stronghold",
       "region": "Region_Node_Crim_RedMountainFort",
       "node": "Node_Crim_RedMountainFort",
-      "entry": {
-        "table": "levelinfo", "record": "GameLevel_CastleGrant_Node_Crim_RedMountainFort",
-        "field": "_teleportTransform", "sources": ["base", "dlc_01"],
-        "xyz_m": [-4968.085, 661.967, -1237.539]
+      "anchor": {
+        "table": "levelinfo",
+        "record": "GameLevel_CastleGrant_Node_Crim_RedMountainFort",
+        "field": "_teleportTransform",
+        "sources": ["base", "dlc_01"],
+        "xyz_m": [-4968.085, 661.967, -1237.539],
+        "rotation_components": [0.0, 0.9404116272926331, 0.0, 0.3400382399559021],
+        "scale_components": [1.0, 1.0, 1.0]
       },
+      "landing": {"probe_xz_offset_m": null, "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "hunt", "tier": 4, "radius_m": 10, "spread_m": 4,
-        "boss": "MiddleBoss_Gregor_TwoHandHalberd_50807", "boss_runout_m": 8,
-        "playable_radius_estimate_m": 22, "survey_radius_m": 44,
+        "objective": "hunt",
+        "tier": 4,
         "risk": "higher",
+        "radius_spread_m": [[13, 5.5]],
+        "playable_radius_estimate_m": 27,
+        "survey_radius_m": 57,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "dispatch", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Hunt needs a route that stays in the yard. Compare access, gate and floor state across fort phases and active content sets."
+      "hold": "Verify one open yard across fort phases without using a gate or castle grant."
     },
     {
       "id": "abyss_0089",
@@ -140,22 +176,28 @@
       "kind": "abyss",
       "region": "Region_Node_Abyssone_0089",
       "node": "Node_Abyssone_0089",
-      "entry": {
-        "table": "gimmickgateinfo", "record": "abyss_lv2_0089_back", "field": "_position",
-        "connection": "field_kwe_0089", "sources": ["base"],
-        "xyz_m": [-12263.437, 2054.222, -3175.810]
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "abyss_lv2_0089_back",
+        "field": "_position",
+        "connection": "field_kwe_0089",
+        "sources": ["base"],
+        "xyz_m": [-12263.437, 2054.222, -3175.81]
       },
+      "landing": {"probe_xz_offset_m": [0, -6], "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "twisted_chronicle", "tier": 2, "radius_m": 10, "spread_m": 2.5,
-        "boss": "MiddleBoss_Sizlek_DualDagger_50801", "boss_runout_m": 6,
-        "playable_radius_estimate_m": 21, "survey_radius_m": 42,
+        "objective": "twisted_chronicle",
+        "tier": 2,
         "risk": "standard",
+        "radius_spread_m": [[13.5, 6], [16, 6]],
+        "playable_radius_estimate_m": 31,
+        "survey_radius_m": 61,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "broken_ranks", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Twisted Alliance needs one connected floor without the bridge and room to turn inward under pressure."
+      "hold": "Hold first arrival until fall recovery and a connected floor independent of the bridge are verified."
     },
     {
       "id": "abyss_0009",
@@ -163,22 +205,28 @@
       "kind": "abyss",
       "region": "Region_Node_Abyssone_0009",
       "node": "Node_Abyssone_0009",
-      "entry": {
-        "table": "gimmickgateinfo", "record": "abyss_lv2_0009_back", "field": "_position",
-        "connection": "field_her_0009", "sources": ["base"],
+      "anchor": {
+        "table": "gimmickgateinfo",
+        "record": "abyss_lv2_0009_back",
+        "field": "_position",
+        "connection": "field_her_0009",
+        "sources": ["base"],
         "xyz_m": [-9363.067, 2000.829, -2940.908]
       },
+      "landing": {"probe_xz_offset_m": [6, 0], "confirmed_transform": null, "first_arrival": "hold"},
       "trial": {
-        "objective": "purge", "tier": 5, "radius_m": 15, "spread_m": 5,
-        "boss": "Boss_AncientPriscus_60014", "boss_runout_m": 16,
-        "playable_radius_estimate_m": 28, "survey_radius_m": 58,
+        "objective": "purge",
+        "tier": 5,
         "risk": "higher",
+        "radius_spread_m": [[12.5, 5.5], [18, 7.5], [18, 8]],
+        "playable_radius_estimate_m": 34,
+        "survey_radius_m": 68,
         "schedules": [
-          { "variant": "normal", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } },
-          { "variant": "crossroads", "site_approval": "hold", "reward_proof": { "material": null, "socket": null } }
+          {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
+          {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
         ]
       },
-      "hold": "Purge spans a wide ring. Check the large height difference, reachable landings and full visibility without a story phase or crossing."
+      "hold": "Hold first arrival until fall recovery and the widest circuit are verified without a story bridge."
     }
   ]
 }

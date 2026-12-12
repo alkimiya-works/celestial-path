@@ -9,10 +9,10 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
+| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [offline survey](TILESETS.md#reproduce) | Review [seven held locations](TILESETS.md#field-cards), [route and edition dependencies](TILESETS.md#availability-and-rewards) and [maintainer checks](TILESETS.md#maintainer-protocol). This supplies the tileset draft listed below. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [survey](../analysis/design/survey_tilesets.py) | Compare seven [Starpath choices](TILESETS.md#field-cards) and fourteen held variants. Check [nearby revival and repeat visits](TILESETS.md#repeat-visits-and-revival) separately from [boss tests](TILESETS.md#separate-boss-fixtures). |
 
-The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 

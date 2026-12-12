@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "status": "hold_for_live_verification",
+  "shared": {
+    "field": "RoguelikeField",
+    "objective_schema_version": 4,
+    "minimum_active_s": 300,
+    "preferred_faced": [100, 300],
+    "all_actors": {
+      "hp_stat": "Hp",
+      "max_hp_add": 0,
+      "refill_current": false,
+      "multipliers": {"hp": 1, "damage": 1, "defence": 1, "speed": 1}
+    },
+    "storage": "external_profile_only",
+    "test_clock": "elapsed_since_run_start",
+    "live_allowlist": []
+  },
+  "routes": [
+    {
+      "id": "purge",
+      "variant": "normal",
+      "route_sha256": "0cea80f5a56af936a1568c1ea49d07017e3b8d1380eae01670c09606aa77aa02",
+      "resolved_sha256": "2f38b679ed3a47883c198df94b6643d03425fa45aca840eec1059a4c193f7e77"
+    },
+    {
+      "id": "hunt",
+      "variant": "normal",
+      "route_sha256": "c0a71f7482fbf1fbffcd5f76bb4903081ea45070ee763a3402853b2bf4f09e15",
+      "resolved_sha256": "cee501f3c84102851f8dfe22464511acf8b681a3edaeead62887a92b26632c7c"
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "normal",
+      "route_sha256": "37b768ed27f51664b39a099be8fc9c941dee27701c42fc725bee189e2abfb52b",
+      "resolved_sha256": "509c51ec46d98e530ff50f51778cd8dd93a88745e2029e39cb14005f4b1570bd"
+    },
+    {
+      "id": "purge",
+      "variant": "crossroads",
+      "route_sha256": "0545d31a1eb254a4d9c572b4c5c254d55570d44375787063a33f190bbbbfd18f",
+      "resolved_sha256": "8eb0ba9d1d21cc4fbb6a096afc4d2e60d57e189255eeb95fef3cd42edeb00eba"
+    },
+    {
+      "id": "hunt",
+      "variant": "dispatch",
+      "route_sha256": "2db2121198831c2dae451cb78d4f17f3964cd3ce03fa712a42534f87dd6a19bf",
+      "resolved_sha256": "c66db4a12bf42ce5033cfb1ae66de95b65128ed4b5f28e2e2ab352d20183b528"
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "broken_ranks",
+      "route_sha256": "f803c8c86f55508cb065183be3b991ac50f72771405acd110b349c3247e9a938",
+      "resolved_sha256": "b8bef324a6e031fd4dbb6fa6886746e4bf508cc76963e930482d88ed7e781132"
+    }
+  ],
+  "tiers": [
+    {"tier": 1, "prefixes": 0, "suffixes": 0, "reward_band": "I", "entry_tickets": 0, "test_limit_s": 1200},
+    {"tier": 2, "prefixes": 1, "suffixes": 0, "reward_band": "II", "entry_tickets": 1, "test_limit_s": 1500},
+    {"tier": 3, "prefixes": 0, "suffixes": 1, "reward_band": "III", "entry_tickets": 1, "test_limit_s": 1500},
+    {"tier": 4, "prefixes": 1, "suffixes": 1, "reward_band": "IV", "entry_tickets": 1, "test_limit_s": 1800},
+    {"tier": 5, "prefixes": 1, "suffixes": 1, "reward_band": "V", "entry_tickets": 1, "test_limit_s": 1800}
+  ]
+}

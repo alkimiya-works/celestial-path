@@ -1,37 +1,28 @@
 # Seven sites for Starpaths
 
-**Design draft · 2026-12-13 · All sites withheld**
+**Design review · 2026-12-13 · All seven sites held from first arrival.** The [site draft](data/tilesets.json) contains no approved player transform. Test Stone Altar first. [Entry evidence](#entry-evidence) tells the maintainer where to investigate. [Field cards](#field-cards) give each Starpath a different choice. [The route matrix](#availability-and-rewards) shows which choices disappear together.
 
-The battle with Umbra left fractures across Pywel and the Abyss. Each [rift](../PLAN.md#post-umbra-endgame-setting) is a **Wound of the Firmament**. Alustin and White Crow ask you to seal the Wound before it spreads. At the Great Library of the Abyss or the Garden of Trials, use the Celestial Astrolabe to open the Celestial Atlas. A node marks a place. Open a Starpath to reach it, enter the rift and fight through the marked groups. When the objective is complete and all required departures are confirmed, the Wound has been sealed. Recover Star Remnants from that rift.
+> **The First Gap · I · Purge**<br>
+> Desolate Stone Altar, Pywel<br>
+> Clear a lane through the first band. When White Crow signals the next approach, finish the two stragglers or turn to meet the newcomers.<br>
+> **Open Starpath** unavailable · Landing unverified
 
-> **Starpath preview** · The First Gap<br>
-> **Desolate Stone Altar · I · Purge**<br>
-> Two groups close from opposite sides. Clear the front four for a way out or turn before the others reach you.<br>
-> **Open Starpath** · Unavailable pending a safe landing
+After Umbra, Alustin and White Crow ask you to seal each Wound of the Firmament. Use the Celestial Astrolabe to open the Celestial Atlas. Choose an unlocked star and review its Starpath before committing. Show unlock links and choices on **one star chart**. Pywel and Abyss appear as setting text in the selected preview only. Keep coordinates, gate names and the survey below out of player navigation. No pins, waypoints or travel cues.
 
-The preview describes the proposed opening formation. The landing and terrain still need a walk.
+Keep the [working Atlas overlay](../reports/poc1-5-live-verification-2026-12-12.md) while native flows remain unverified. Propose the same chart in a native tab and a matching Constellation page for the overlay. The native Skills goal is **Kliff → Damiane → Oongka → Constellation**. Preserve vanilla points and graphs. No additional skill graph or third-party dependency. Test both native surfaces with overlay rendering off under [#44](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7656268262). Focus, preview and Back must leave offers, travel and balances untouched.
 
-**Walk the Desolate Stone Altar first.** Its gate destination is 6.3 m across and 0.9 m below a non-town marker. Try carving out a retreat, then starting the next fight on that flank. **Try Stonemire next.** At the same pack distances, test whether stepping sideways reveals the right target before an escort leaves. These Tier I pilots compare two choices without adding a modifier. Neither requires a bridge in the proposed route. Verify that assumption first.
+## What the evidence covers
 
-All seven [candidates](data/tilesets.json) for [#14](https://github.com/alkimiya-works/celestial-path/issues/14) are **on hold**. [PoC 1](../reports/poc1-live-verification-2026-12-11.md) tested travel at Hernand Village. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) tested a single encounter before a boss, two clears and a living abort. No entry, boundary, sequence, boss or offer here has passed live. Only the maintainer tests new ground.
-
-| Starpath | Tier · objective | R / S (m) | Play / survey (m) | First choice |
-| --- | --- | --- | --- | --- |
-| [The First Gap](#the-first-gap) | I · Purge | 12 / 2.5 | 23 / 46 | Finish the front four or turn to the rear? |
-| [Names in the Mire](#names-in-the-mire) | I · Hunt | 12 / 2.5 | 24 / 48 | Chase the first dagger or expose the better guarded one? |
-| [Borrowed Colors](#borrowed-colors) | II · Twisted Alliance | 14 / 2.5 | 25 / 50 | Meet both packs or stretch the pursuit before choosing a side? |
-| [The Empty Watch](#the-empty-watch) | III · Purge | 12 / 4 | 25 / 53 | Chase the widest fighter or let it come back? |
-| [The Wrong Standard](#the-wrong-standard) | IV · Hunt | 10 / 4 | 22 / 44 | Break the guarded flank or slip through for couriers? |
-| [The Short Way Back](#the-short-way-back) | II · Twisted Alliance | 10 / 2.5 | 21 / 42 | Pivot through the nearer group or circle to see both? |
-| [The Last Landing](#the-last-landing) | V · Purge | 15 / 5 | 28 / 58 | Rush the distant pack or draw it inward? |
-
-These original Starpath names identify proposals. R is the pack ring radius and S the spread within a pack. Play and survey radii are design estimates. The [field cards](#field-cards) describe what to look for on a walk.
+- [PoC 1](../reports/poc1-live-verification-2026-12-11.md) switched fields at the player's current coordinate near Hernand Village (`−10626.70, 619.02, −3823.02`) and returned to `MainField`. It supplies no Abyss entry evidence. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) demonstrated a smaller fight, scoped hostility, a whole-run abort and ground loot. Keep [boss auditions](BOSS_PLAYTEST.md) and [single-boss missions](https://github.com/alkimiya-works/celestial-path/issues/41) separate.
+- **Hernand control, different build.** The local 2026-12-13 live addendum in `reports/density-test-build-2026-12-13.md` at `142725fb1b2ef20eb2456d02407092a9050174a6` records one `0.4.0-dev.2` density clear in `RoguelikeField`. Run 3 took **328.3 s elapsed for 238 kills** across ten packs, **360.0 s total** including a boss and reward. Peaks were 26 living primaries, 27 companions and 17 bodies, with a minimum of 23 fps. All 298 observed companions left with their parents. Neither selective withdrawal nor 300 actors were tested here.
+- **Separate stall.** In run 1, three actors remained alive after 45 kills. Pack three never came. The owner reported closed rooms or underground positions. Abort at 321.8 s ended a 197.2 s stall. A property-damage notice was also reported in the field. The penalty is unknown. See [#48](https://github.com/alkimiya-works/celestial-path/issues/48) and [#47](https://github.com/alkimiya-works/celestial-path/issues/47).
+- **Unknown for every proposed route** are active seconds, distinct exchanges, floor, reachability, safe recovery and return. The [design targets](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7651095768) are 300 active seconds and 100–300 actually engaged primaries. The former 1.95 s per death was a historical assumption. Never estimate active time from kill totals, elapsed purge time or nominal request spacing. Honor valid fast clears. Revisit a short route without adding waits, travel, health or a boss.
 
 ## Entry evidence
 
-[CDMW survey](../analysis/design/survey_tilesets.py) on 2.06.1. Coordinates are world **X, Y, Z** in metres on [shared `rootlevel`](../RESEARCH.md#21-shared-single-world-rootlevel-structure), Y up, distances on XZ unless stated. Decode the CDMW field or member span as three little-endian binary32 values, round each once to the nearest 0.001 m (ties to even). No coordinate swap, recentering, height correction, player offset, yaw or scale applied. This precision describes transcription only. Require a complete observed player transform before admitting a run in `RoguelikeField`.
+The [earlier CDMW survey](https://github.com/alkimiya-works/celestial-path/blob/87b6b29b44c58b1489ccd02972ca8cac3164c42b/design/TILESETS.md#entry-evidence) supplies the 2.06.1 anchors, region associations and level leads. World XYZ uses metres on [shared rootlevel](../RESEARCH.md#21-shared-single-world-rootlevel-structure), Y up. Transcribe the first three little-endian binary32 components to 0.001 m, ties to even. Horizontal measurements use XZ. **No automatic projection**, inferred height, yaw, valid path or certified terrain follows from a table row.
 
-| Site | Candidate XYZ | Named record and evidence |
+| Site | Source anchor XYZ | Named record and evidence |
 | --- | --- | --- |
 | Stone Altar | `-4529.298, 660.096, 179.582` | Gate · `abyss_Lv1_0073_back` → `field_cd_0073` |
 | Stonemire | `-4796.265, 386.867, -4549.359` | Gate · `abyss_Lv1_0075_back` → `field_dem_0075` |
@@ -41,13 +32,13 @@ These original Starpath names identify proposals. R is the pack ring radius and 
 | Abyss 0089 | `-12263.437, 2054.222, -3175.810` | Gate · `field_kwe_0089` → `abyss_lv2_0089_back` |
 | Abyss 0009 | `-9363.067, 2000.829, -2940.908` | Gate · `field_her_0009` → `abyss_lv2_0009_back` |
 
-- **Gate** means the exact `gimmickgateconnection` name on the left resolves through `_destGateInfo` to the right-hand `gimmickgateinfo` name. Use its `_position`. The destination row's `_fieldInfo` resolves to `MainField`. The arrow matters even for names ending in `_back`. Never activate the source gate or assume its receiving pad places a player on the floor.
+- **Gate** means the exact `gimmickgateconnection` name on the left resolves through `_destGateInfo` to the right-hand `gimmickgateinfo` name. Read its `_position` as a reference only. The destination row's `_fieldInfo` resolves to `MainField`. The arrow matters even for names ending in `_back`. Never activate the source gate or assume its receiving pad places a player on the floor.
 - **Sunrise** has `_fieldInfo` resolving to `MainField`. This sequencer position is for a faction. No player destination established. Request a grounded player XYZ and orientation at the open side of this camp, the displayed region and a return landmark before trying that transform. Never start a stage or faction schedule. **Red Mountain** uses the first three floats of the 40-byte teleport transform. The level row supplies no field selector. The nearby node references `MainField`. Do not run a castle grant.
 - **Alternatives screened out.** A region name, faction marker or revive point alone cannot establish an entry. In particular `BossRushEntranceRevivePoint` is an [entrance revival reference](../RESEARCH.md#32-garden-of-trials-secondary-hub--dlc_01), with no evidence here of an arena floor. Keep the Library and Garden as hubs.
 
 ### Region checks and overrides
 
-B = base `0008/0.pamt`. D = `dlc/dlc_01/0008/0.pamt`, table suffix `.dlc_01`. BD means a named row exists in both. Source columns below are independent. The final two numbers are horizontal separation and signed entry Y minus node Y, computed before rounding and shown to 0.1 m.
+B = base `0008/0.pamt`. D = `dlc/dlc_01/0008/0.pamt`, table suffix `.dlc_01`. BD means a named row exists in both. Source columns below are independent. The final two numbers are horizontal separation and signed anchor Y minus node Y, computed before rounding and shown to 0.1 m.
 
 | Site | `regioninfo` | `factionnode` | XZ / ΔY (m) |
 | --- | --- | --- | --- |
@@ -65,235 +56,197 @@ Each node is nearest by 3D distance among base `_worldPosition` markers. Six sha
 | --- | --- | --- |
 | `fieldinfo` | 8 / 8 | Both `MainField` and `RoguelikeField` change sector and world bounds. The latter's XZ limits expand from (−15359, −9215)…(1023, 5119) to (−18432, −18432)…(11264, 5120). All survey circles fit both rectangles. |
 | `gimmickgateconnection` · `gimmickgateinfo` | 242 · 396 / headers only | Five base destination links. No independent DLC body to confirm them. |
-| `stageinfo` · `levelinfo` | 53,313 · 333 / 13,561 · 347 | Sunrise spawn only in B. Red Mountain teleport XYZ agree in BD. |
+| `stageinfo` · `levelinfo` | 53,313 · 333 / 13,561 · 347 | Sunrise spawn only in B. Red Mountain transform components agree in BD. |
 | `regioninfo` · `factionnode` | 1,014 · 1,120 / 603 · 761 | Shared node positions agree. Marker coverage above does not imply runtime precedence. |
-| `questinfo` · `characterinfo` | 1,173 · 7,315 / 959 · 7,595 | Four quest warnings below and all five historical boss candidates and all seven pack names resolve in BD. [Boss screening and override limits](BOSS_CANDIDATES.md#screening-and-exclusions) still apply. |
+| `questinfo` · `characterinfo` | 1,173 · 7,315 / 959 · 7,595 | Four quest warnings below and the seven actor names resolve in BD. [Boss screening and override limits](BOSS_CANDIDATES.md#screening-and-exclusions) still apply. |
 
 Zero refused rows in decoded tables. Recheck both active configurations separately. A missing DLC row does not prove a base asset is selected at runtime. For **level evidence**, CDMW lists 24,317 / 11,334 `.palevel` paths under `leveldata/bin__/rootlevel/` in `0015/0.pamt` / `dlc/dlc_01/0015/0.pamt`. The cards give exact stems in that directory. A path suggests a dependency to test. No level geometry, phase activation or navmesh was decoded.
 
+### Landing probes
+
+**Five off-gate candidates.** Each offset is a proposed inspection point in world XZ relative to its anchor. Six metres separates the probe from the gate centre by one default member radius. This is a repeatable test distance. No evidence establishes pad extent, a safe direction or walkable ground. The signed axes below are sampling choices. Inspect the opposite direction as a control if safely observable. Reject a pad overlap, a locked approach or any point without independent footing and return evidence. **Never transfer to an offset with the anchor's Y.** Record a complete observed player transform and repeat the entire survey before proposing admission.
+
+| Site | ΔX, ΔZ (m) | Candidate X, Z (m) | What to compare |
+| --- | --- | --- | --- |
+| Stone Altar | +6, 0 | −4523.298, 179.582 | A sideways start beside the altar against a retreat through the pad. |
+| Stonemire | 0, +6 | −4796.265, −4543.359 | A second sight line that avoids a crossing through the gate. |
+| Icemoor | −6, 0 | −11968.764, −3177.135 | Room to turn on an exterior apron without relying on an opening event. |
+| Abyss 0089 | 0, −6 | −12263.437, −3181.810 | A self-contained turn clear of the receiving point and any bridge. |
+| Abyss 0009 | +6, 0 | −9357.067, −2940.908 | A retreat on the same level, independent of a story platform. |
+
+**Sunrise** needs an independently observed position, facing and region. **Red Mountain** retains the original rotation components in stored order `[0.0, 0.9404116272926331, 0.0, 0.3400382399559021]` and scale `[1, 1, 1]`. The narrow read-only CDMW `0.12.0-alpha.8` recheck of `levelinfo` decoded 333 base and 347 DLC rows, zero refused. The ten floats matched between copies. Preserve the raw orientation without deriving a player facing. No other archive survey was repeated.
+
 ## Ordinary runs
 
-The [owner's scale](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7651095768) is five minutes of meaningful play, at least 50–100 enemies and preferably 100–300 actually faced. Test Opening as an intermediate step. For **every** offered pairing require **300 active seconds and 100–300 distinct contacts**, even on an efficient clear. Honor the win if the player finishes sooner. Hold the pairing for investigation.
+[Objective v4](https://github.com/alkimiya-works/celestial-path/blob/7a955c8743fe9712c4b546e8f11fbd684457803a/design/data/objectives.json) keeps continuous pack numbers through Opening, Pressure, Turn and Final approach. A pack admits up to 24 primaries from **one direction**. A group is a smaller role or effect unit. These are test volumes. Each normal and alternate route has its own identity.
 
-Use [#28 objectives v3](https://github.com/alkimiya-works/celestial-path/blob/4c5abd722d171acf8f209a5d62d51f08eee897b0/design/data/objectives.json) and the [ordinary finish in #40](https://github.com/alkimiya-works/celestial-path/issues/40). Test **normal and its named alternate separately** from Opening through Pressure, Turn and Final approach. Freeze the schedule, roster, layout and marked groups before the Starpath preview. No mid-run switch, silent reroll, extra fights, health padding, forced travel or minimum wait. **Rift sealed** follows the last resolved objective and confirmed departures, once per run. [Single-boss missions](https://github.com/alkimiya-works/celestial-path/issues/41) are separate.
+| Route | Packs | Groups | Required targets at minimum | Selective withdrawal owners | Maximum leaving |
+| --- | --- | ---: | --- | --- | ---: |
+| Purge | 9 × 24 + 22 | 60 | 238 bandits | None | 0 |
+| Crossroads | 10 × 24 + 20 | 65 | 260 bandits | None | 0 |
+| Hunt | 12 × 24 + 12 | 75 | 67 leaders + 171 couriers | 50 groups with escorts | 62 |
+| Dispatch | 12 × 24 + 12 | 75 | 70 leaders + 192 couriers | 28 groups with escorts | 38 |
+| Twisted Alliance | 12 × 24 + 12 | 75 | 176 bandits + one side of each pact (62) | 12 pack pacts | 62 |
+| Broken Ranks | 12 × 24 + 12 | 75 | 220 bandits + one side of each pact (40) | 8 pack pacts | 40 |
 
-| Objective · variant | Fights | Primaries | Min deaths / max withdrawals | Fast / typical active s | Combined contacts / s |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Purge · normal | 23 | 238 | 238 / 0 | 348.08 / 476.10 | 236 / 276.12 |
-| Purge · Crossroads | 26 | 260 | 260 / 0 | 380.25 / 519.00 | 258 / 301.86 |
-| Hunt · normal | 28 | 300 | 238 / 62 | 348.08 / 536.55 | 236 / 276.12 |
-| Hunt · Dispatch | 28 | 300 | 262 / 38 | 383.18 / 559.95 | 260 / 304.20 |
-| Twisted Alliance · normal | 28 | 300 | 238 / 62 | 348.08 / 550.50 | 236 / 276.12 |
-| Twisted Alliance · Broken Ranks | 28 | 300 | 260 / 40 | 380.25 / 567.00 | 258 / 301.86 |
+**Purge** keeps even the earliest survivor required. **Hunt** releases surviving escorts of the defeated dagger's original group only. **Twisted Alliance** joins all pact groups in one pack. Defeat all Hernand soldiers or all bola raiders of that pact. Never pool across packs. At 3/6 each keep fighting, at 6/6 and 3/6 confirm three departures, and at simultaneous 6/6 on both sides retire none. Track four-per-side pacts separately. The two sides fight the player together without infighting or crime.
 
-These are **projections** for uninterrupted ordinary runs. No boss or extra time for marks enters the calculation. In #28's combined stress case, two targets die before contact, other required targets take 1.95 × 0.60 s each, survivors leave unseen and movement adds nothing. Every normal route misses. Alternates have only 1.86 or 4.20 s to spare. Two more lost exchanges put Crossroads and Broken Ranks below 300. Even Dispatch misses with four more. A further 5% reduction puts every schedule below 300 s. Track shortcuts and fatigue independently of structural validity.
+**Marked groups.** Seed 17 selects six existing groups of four, distributed 1/1/2/2. Compare unmarked and formation controls separately from Rush and Chorus. Test whether an open lane counters a faster approach and whether the player can break a link by drawing a member away. Require readable cues before damage, effect support and cleanup under [#40](https://github.com/alkimiya-works/celestial-path/issues/40). No approved effect, substitution, extra actor or assumed time.
 
-- **Purge** sweeps every bandit. **Hunt** needs every dagger leader and every bola courier. A fallen leader releases only that pack's surviving axe and mace escorts. Original membership persists through overlaps. Dispatch changes 67 leaders and 171 couriers to 70 and 192.
-- **Twisted Alliance** alternates ordinary sweeps with mixed pacts. Raiders and Hernand soldiers fight together inside the rift. Defeating one side breaks the pact. Confirm that the survivors leave before moving on. Expect four per side in `vow` or six in `oath` and `line`. At 3/6 each keep fighting, at 6/6 and 3/6 withdraw three, at simultaneous 6/6 withdraw none. Check mutual hostility toward the player, no infighting and no crime. Broken Ranks changes 176 sweep targets and twelve pacts to 220 and eight. Both Hunt and Twisted Alliance require [selective withdrawal](https://github.com/alkimiya-works/celestial-path/issues/29).
+### Pack admission
 
-**Marked groups.** Six existing groups of four carry marks in each proposed schedule. In the seed 17 effect test, spot **Rush** before the group closes and move into a clear lane. For **Chorus**, draw one member away until the links break. Require visible cues and a usable escape before first damage. Test formation changes separately. No effect, formation or combination has live approval. A failed reveal or unsupported effect holds the variant.
+The [reviewed configuration](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/CelestialPath.ini) and [combat loop](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/source/combat_loop.c) describe configurable harness defaults. They do not implement these six objectives.
 
-### Historical controls
-
-Keep the exact [#28 objectives v2](https://github.com/alkimiya-works/celestial-path/blob/6eabc27280bb4dcf14d84da3d5fba3cb8009ee60/design/data/objectives.json), [#31 tiers v2](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/tiers.json), [modifiers v2](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/modifiers.json) and [#32 rewards v3](https://github.com/alkimiya-works/celestial-path/blob/12d675586ef77a3411da4d810b4f6faf2ed0f300/design/data/rewards.json) for regression tests. Those runs included one boss. The old fast, typical and slow models added 8, 23.3 and 39.7 s respectively. Combined stress added zero. For example, a fall that skipped 23.3 s of a 499.4 s typical Purge raised equal-value clears per active hour by about 4.9%. Ordinary Purge already projects 476.10 s.
-
-The geometry comparison uses the same pack order and layout constraints. Compare the six route identities and all fourteen site variants against the ordinary drafts separately. Tier v2 still references objective v2. Matching geometry alone cannot verify a v3 run. Never display the older labels from pinned inputs. Re-pin the reviewed #28, #31 and #32 data together before integration and invalidate stale previews.
+1. Before a pack of `n` require `2n + 16` free tracker entries out of 1024. A full pack needs 64, tails of 22/20/12 need 60/56/40. Budget companions and reserve. Track counts accumulate within a run. An ordinary plan cannot silently shorten on capacity loss.
+2. Pace requests at a nominal 150 ms. The full pack spans 23 intervals or 3.45 s from first to last request without stalls. Wait at least 2000 ms after the previous pack's **last request**. No timing assumption about binding or contact follows.
+3. Count **all earlier live primaries together**, including pending withdrawals. Two allow admission, three block. With one from each of two older packs, up to 26 primaries can be alive. Count pending binds, companions and bodies separately. Only a positive FPS sample below 15 with live primaries triggers the FPS hold. Zero means no sample. At 15 or with no live primaries this check passes.
+4. For ordinary trials also require safe placement, available control, resolved binds and reconciliation of [replacement debt](#withdrawal-and-replacement). Keep unfinished earlier goals through overlap. `[Combat] MaxRunSeconds=900` and `[Density] MaxRunSeconds=1800` are separate. Override the default `[Density] Boss=1` with **`Boss=0`** for ordinary tests. Independently disable rewards and verify suppression. The harness still checks its boss delay and can reach reward handling. Tier elapsed test limits are 1200/1500/1500/1800/1800 s from run start, subject to [#17](https://github.com/alkimiya-works/celestial-path/issues/17). The production limit remains open.
 
 ## Layout screen
 
-Use direct cues on the Starpath preview. **Converging** brings packs closer, so keep room to turn. **Receding** places them farther out, giving time to rush one flank. **of Close Ranks** bunches each pack together. **of Open Ranks** spreads its members out, so watch for a straggler at the edge. Only test legal combinations for the selected tier.
+Use [tier v3 and modifier limits](https://github.com/alkimiya-works/celestial-path/blob/94b89fea701c76689d5a84dab28c9e0ecee43686/design/TIERS.md#spacing-and-overlap). All seven previous spreads fell below 5.5 m. For zero-based pack `p`, take angle `a = 60° × (p mod 6)` from current forward. At each request, rotate with the current facing and translate with the current player. Add `R × (sin a, cos a)` and `S × (sin b, cos b)` in local XZ where `b = a + 15° × j` for zero-based slot `j`. Keep the denominator **24** even on a tail. Twelve slots end at 165°. The 0.5 m actor offset says nothing about entry height.
 
-In the [player-relative layout](../source/combat_loop.c), pack p of N starts at angle a = 360° × p/N from current forward. Member j of M adds a smaller offset at b = a + 360° × j/M. Count both from zero. XZ offsets are R × (sin a, cos a) + S × (sin b, cos b) in that request's frame. Two packs oppose, three start 120° apart. A triple spans √(R² + S² − RS) to R + S from the player, a quartet R − S to R + S. Those bearings describe a still player only. The [0.5 m spawn offset](../source/CelestialPath.ini) applies to actors, never to entry height.
+Start with R/S = 14/6 m. Take the tier's prefix and suffix quotas once per card. Exclude Receding with Close Ranks. Require R within 12.5–18 m, S within 5.5–8 m, R−S ≥ 7 m, R+S ≤ 26 m, member chord `2S sin(π/24) ≥ 1.4 m` and stationary adjacent circle gap `R−2S ≥ 1.5 m`. Higher risk means R ≤ 13 or R+S ≥ 25. Only higher IV and V match their cards. Exclude otherwise legal standard IV `16/6.5`, `16/7` and standard V `17/7.5`. These are proposed screens. No hitbox clearance has been measured.
 
-Keep one active encounter with 6, 8, 9 or 12 primaries. Respect 9 ≤ R ≤ 16, 1.5 ≤ S ≤ 5, R − S ≥ 6, R + S ≤ 20 m, tier quotas and exclusions. At 150 ms per request (test to 250 ms), first to last takes 0.75–2.75 s across those sizes before stalls. Measure actual time and binding. The entry ring is just a control. Allow at least 4 m of retreat beyond the moving opening. Each card sets Q to test its own maneuver.
+**How much ground to inspect.** Measure distance `d` from the eventual settled landing to the player at the start of each pack. Q is the proposed playable radius for the player. Allow 4 m of movement during issuance and an additional 4 m for pursuit. For any heading, inspect through `d + 4 + R + S + 4`. Start the next pack anywhere through Q. Keep at least 4 m to retreat beyond the moving opening. Also screen a [#48 replacement](https://github.com/alkimiya-works/celestial-path/issues/48) at up to 20 m with a further 2 m landing-error probe. W rounds `Q + 4 + max(largest R+S, 22) + 4` up to whole metres. These assumptions define a survey extent only. A moving survivor can exceed it. Recheck actual positions, swept paths and attack clearance continuously.
 
-**A moving start.** Center the survey on the settled player landing. Q is the proposed player radius. W is the radius to inspect for actors, attacks and escapes. For each next fight measure horizontal distance d from the landing at handoff. Test up to D = 4 m additional displacement at **any** request, including during separate boss probes. Budget 4 m beyond pack placement for pursuit. Keep the historical allowance T beyond a 10 m boss request for separate tests of a step, reposition, charge, thrust or landing. These are design probes. They give no speed limit, safe overrun or collision guarantee.
+| Site in test order | Card R/S (m) | Moving opening, max R+S+4 | Q | Pack at Q with pursuit, in pair order | W incl. replacement |
+| --- | --- | ---: | ---: | --- | ---: |
+| Stone Altar | 14/6 | 24 | 28 | 56 | 58 |
+| Stonemire | 14/6 | 24 | 29 | 57 | 59 |
+| Sunrise | 13.5/6, 16/6 | 26 | 31 | 58.5, 61 | 61 |
+| Icemoor | 14/5.5, 14/6.25 | 24.25 | 30 | 57.5, 58.25 | 60 |
+| Red Mountain | 13/5.5 | 22.5 | 27 | 53.5 | 57 |
+| Abyss 0089 | 13.5/6, 16/6 | 26 | 31 | 58.5, 61 | 61 |
+| Abyss 0009 | 12.5/5.5, 18/7.5, 18/8 | 30 | 34 | 60, 67.5, 68 | 68 |
 
-- Start inside Q. Require d + D + R + S + 4 ≤ W for a pack. The separate boss fixture checks d + D + 10 + T ≤ W. Take W as the ceiling of the larger estimate at d = Q. Never assume recentering. Separately measure warning overrun, path, camera, attack and knockback. If actual travel exceeds the allowance, hold and resurvey.
-- At every request check the actual pose and swept space against the observed connected floor. Require access from within Q to every target and exit, even when an actor starts beyond Q. A hole, gate, height break, lost sight line or stranding can veto a radial pass. An unwalked sector stays unverified.
-- Replay every ordered shape still at entry, at Q/2 moving outward 4 m with a quarter-turn, then at Q moving outward 4 m with a half-turn. Replay the historical boss probe from both displaced finishes facing out and in. These are offline stress traces. Never steer the player over an edge to reproduce one.
+**Counterexamples for [#37](https://github.com/alkimiya-works/celestial-path/issues/37#issuecomment-7656839718).** All are offline. With a default chord of 1.566 m, a 0.2 m step toward the previous slot leaves 1.366 m. A −60° turn between packs can put the next first member on an earlier survivor. Staying still can do the same six packs later. At Stone Altar, drifting 8 m instead of 4 at Q raises 56 to 60 m, beyond W. At the opposite edge a straggler could be 56 + 28 = 84 m away. The [50 m observation](../RESEARCH.md#51-poc-2-combat-loop-anchors-static-2026-12-12-live-verified-in-poc-2-030-poc2) gives no guaranteed pursuit or despawn threshold here.
 
-| Site | Moving opening R + S + D | Pack at Q incl. pursuit | T | Historical boss at Q incl. travel | Opposite player after opening / later start¹ |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Stone Altar | 18.5 | 45.5 | 6 | 43 | 41.5 / 64.5 |
-| Stonemire | 18.5 | 46.5 | 10 | 48 | 42.5 / 66.5 |
-| Sunrise | 20.5 | 49.5 | 10 | 49 | 45.5 / 70.5 |
-| Icemoor | 20 | 49 | 14 | 53 | 45 / 70 |
-| Red Mountain | 18 | 44 | 8 | 44 | 40 / 62 |
-| Abyss 0089 | 16.5 | 41.5 | 6 | 41 | 37.5 / 58.5 |
-| Abyss 0009 | 24 | 56 | 16 | 58 | 52 / 80 |
+Across 24 site-layout schedules before editions, the checker replays **282 packs and 6,588 slots**. For each pack it tests a stationary frame and two synthetic traces starting at Q/2 and Q, advancing 4 m along +Z while turning 90° and 180° respectively. Hold earlier occupants fixed at selected points, two from pack one at the first transition and one each from the preceding two packs thereafter. Keep earlier requests fixed for the spacing screen. **548 of 564** moving traces contain at least one pair closer than 1.4 m. This measures constructed conflicts, never their frequency in play. Every one of the 258 transitions also has a forced overlap under the separate −60° test.
 
-¹ Metres on XZ. A stationary straggler at d + D + R + S and a player who later reaches the opposite side at Q could be Q + d + D + R + S apart before pursuit or vertical separation. Use d = 0 and Q respectively. The **52 m** example at Abyss 0009 already exceeds the [50 m despawn distance observed in PoC 2](../RESEARCH.md#51-poc-2-combat-loop-anchors-static-2026-12-12-live-verified-in-poc-2-030-poc2). All seven later extremes exceed it. That value predicts neither retention below 50 nor loss above. Measure actual XZ and 3D separation, farthest living identity, visibility, chase, return and any loss at shorter distances too. Repeat separately for a #41 candidate.
-
-**Placement holds for engine review.** Suppose a walk at Stone Altar found only 44 m clear in the travel direction. A moving opening plus pursuit needs 22.5 m, yet a second fight starting at 23 m needs 45.5 m. Hold it. Even with all 46 m clear, a handoff 4 m outside Q with another 4 m of movement needs 49.5 m. [#37](https://github.com/alkimiya-works/celestial-path/issues/37) requests a current-pose viability check that should flag this before starting. A start at Q also fails at 49.5 m if drift reaches 8 m during binding. A stationary turn of −180° between two packs or −120° between three can also stack their first members. Hold these traces. A handoff check alone cannot bound later requests. Engine needs to demonstrate a conservative bound through issuance or recheck before each request and stop unsafe work. Treat that as an open detail of #37. No automatic terrain repair, forced pose or new placement mode assumed.
+**Hold at every request** unless position, facing, pending placements, older opponents, props, camera, connected ground and escape space are safe. Record the first rejected pack/group/slot, pose, obstruction and last safe state. Cancel unsafe queued work, account for earlier actors, preserve Abort and require explicit reconciliation. Never project across a wall, recenter, drop a goal or turn a rejected placement into a seal.
 
 ## Field cards
 
-Use the [shared protocol](#maintainer-protocol) on each card. Try both decisions from the same start and compare footage across all four stages. Fight names refer to #28 in order. A route is a choice of approach on whatever connected surface the walk reveals. No cover, marker, fixed heading or return to center is required. Cross Q only on a walked escape with [#22](https://github.com/alkimiya-works/celestial-path/issues/22) available. Check warning and re-entry, then declared failure separately. A warning cannot prevent a fall.
+Only the maintainer runs the [protocol](#maintainer-protocol). Each card starts with empty entry, a walk through Q and inspection toward W on verified ground only. Follow with one pack and a living abort to the saved departure. Test both variants and headings separately. Every route below is hypothetical.
 
 ### The First Gap
 
-*Alustin spots a gap between the two bands. Can you keep it open long enough to turn?* Look for a level circuit in the field beside the altar. `questinfo` has `Quest_Node_Crim_DesolateStoneAltar_Ogre_Boss` in BD. Assume no encounter or unlocking event. No site-specific level path relied on.
+*White Crow needs one lane left open beside the altar.* Both quest tables contain `Quest_Node_Crim_DesolateStoneAltar_Ogre_Boss`. Require a level circuit independent of its event.
 
-- [ ] **Opening.** Enter at Stone Altar. Walk the 23 m loop and survey to 46 m. Check altar collision, water, quest barriers and both rear diagonals. Keep 4.5 m beyond the moving opening to back out. Probe four bandits. In `fork` a build that hits a whole group can clear the front four and retreat through the gap. On a return run, try a mobile build. Turn on the rear four first and see whether you can meet `ring` from the other flank without being surrounded.
-- [ ] **Pressure.** Finish `shear` off center. Watch both rear approaches of `ring` from the cleared flank, then retreat along it. Does the last pack appear behind the altar? In Crossroads use the extra `fork` to change the angle before `wall`.
-- [ ] **Turn.** Contrast the axe and mace groups in `wall` with the paired bolas of `cross`. Reverse the circuit at the extra `shear` in Crossroads. Try sweeping from one spot. Hold if the pressure still feels unchanged during Turn.
-- [ ] **Final approach.** Leave the last `cross` with the cleared flank behind you. Test whether the extra `fork` changes which way you finish. Confirm the last bandit resolves the sweep once. On replay abort before that death and verify return. Accept a reusable exit. Reject an ogre lock, repeatable fall or stationary sweep that erases the flank choice.
+- [ ] **Stone Altar · field.** Check collision, water and both rear diagonals. Compare clearing the `fork` group and backing out against turning toward the next approach with two survivors. In Crossroads, reverse direction at the extra Pressure pack. Abort behind the altar and verify return. Reject an ogre lock or a stationary sweep that erases the choice.
 
 ### Names in the Mire
 
-*White Crow watches the guards. When a leader falls, only that leader’s escorts scatter.* Seek dry intersecting lanes around one low sight break. Neither water nor cover is established by the name. No site-specific level path relied on.
+*Every fallen leader opens a gap. Which one puts the couriers in reach?* Find two dry lines of approach in the ruins. Water and cover remain unconfirmed.
 
-- [ ] **Opening.** Enter at Stonemire and confirm the landmark. Walk both diagonals to 24 m and survey to 48 m. Look for water, stairs or broken crossings. Use the 5.5 m reserve for a lateral reveal. Probe one leader group. In `pair` a close-range build can strike the nearest dagger first to clear a way out. On a return run, try a ranged build. Sidestep for a view of the leader with two escorts. Removing that leader first could expose the couriers before the other flank closes.
-- [ ] **Pressure.** In `relay` keep the four-courier pack in sight while the leader's flank empties. Cut back along the dry diagonal to collect the last courier. In Dispatch compare that scan with finding the lone guarded leader in `screen`.
-- [ ] **Turn.** Use `column` to test whether an unguarded dagger still reads through bolas. Reverse the diagonal before another `relay`. Compare `trio` in Dispatch where the leader changes slot. Hold if the same perch solves every reveal or repeated target searches outlast the fights.
-- [ ] **Final approach.** Turn from `net` couriers to three daggers in `court`. End with a crosswise escape along the diagonal after up to nine escorts leave. Confirm each departure and check that the last leader cannot trigger a second clear. Abort out of sight and verify return. Accept a clear second angle. Reject a dry path that strands an escort or allows attacks through a barrier.
+- [ ] **Stonemire · ruins.** Verify the region despite the gate prefix. Walk both diagonals and check stairs and broken crossings. Take the first guarded dagger up close, then sidestep on replay to reveal a courier. Compare Dispatch's exposed leaders. In the last three `court` groups check up to nine escorts leave under the right owners. Abort out of sight and verify return. Reject through-wall hits or a stranded escort.
 
 ### Borrowed Colors
 
-*A raider and a Hernand soldier close ranks. White Crow asks how many soldiers you can spare.* Seek open ground without a fence through the ring. Near Sunrise, nine base `stageinfo` names starting with `LevelSequencerSpawn_Faction_` have spawn points within 25 m in 3D, including the lead, with Y from 630.00 to 630.28. That small spread merits a walk. It cannot establish terrain height between samples. B level `levelsequencerspawn_faction_m11_m05` matches the schedule name. BD quest `Quest_Node_Her_SunrisePlainBanditCamp_I_Reoccupation` flags phase risk.
+*White Crow asks how many soldiers you can spare.* Nine base `LevelSequencerSpawn_Faction_` samples within 25 m in 3D span Y 630.00–630.28. They leave the ground between samples unknown. Check `levelsequencerspawn_faction_m11_m05` and both copies of `Quest_Node_Her_SunrisePlainBanditCamp_I_Reoccupation`.
 
-- [ ] **Opening.** Obtain the grounded player transform and region first. Enter at Sunrise. Walk to 25 m and survey to 50 m across available phases. Check fences, ditches and a 4.5 m turning reserve. Probe two soldiers and two raiders. In `fork` meet both groups or draw one across the plain. Carry the angle into `oath` and identify a side before contact.
-- [ ] **Pressure.** Cut across `vow` to spare the soldiers, then withdraw across the previous approach and choose the opposite side in the next `vow`. Compare ending Pressure on `line` with the all-bandit `cross` in Broken Ranks. Check for a uniform hidden among late bindings.
-- [ ] **Turn.** Move from `oath` to the smaller `vow` on a new heading. Have the tester call out four versus six before closing. Try standing still through the following sweeps. Hold if ordinary fights in Broken Ranks make the next pact a surprise with no readable choice.
-- [ ] **Final approach.** Take opposite sides in `oath` and `line`. Finish facing along the longest observed lane with both sides in sight until departures resolve. Abort during withdrawal and verify camp state and return. Accept two readable choices without crime. Reject a phase-dependent escape or a camp prop splitting either side.
+- [ ] **Sunrise · field.** Require the player transform first. Inspect camp phases, ditches, fences and props. Start with the bandit sweep, then identify both sides in pack two before choosing an approach. Alternate which side to spare. Compare the two sweep packs at the start of Pressure in Broken Ranks. Abort during withdrawal and check camp state on return. Reject a hidden side, crime or phase-dependent exit.
 
 ### The Empty Watch
 
-*The watch has fallen silent. One scattered bandit can still keep the rift open.* Seek a broad apron outside any quest-controlled interior. BD quest `Quest_Node_Her_IcemoorCastleRuins_Block` and B level `quest_node_her_icemoorcastleruins_block` warrant checking for a barrier.
+*One bandit beyond the fallen watch can keep the Wound open.* Seek a broad exterior apron. Both copies of `Quest_Node_Her_IcemoorCastleRuins_Block` and base `quest_node_her_icemoorcastleruins_block` flag a possible barrier.
 
-- [ ] **Opening.** Enter at Icemoor. Trace a 25 m fan and survey to 53 m. Check gates, bridge gaps, water and ledges. Keep 5 m for a lateral dodge. Probe one spread pack. Chase the widest silhouette in `fork` or let it close and watch the opposite four.
-- [ ] **Pressure.** Pull a trailing member of `split` back across the fan. Can the player still see the far group when turning into the two triples of `shear`? Use Crossroads' extra `fork` to finish on the other diagonal before `wall`.
-- [ ] **Turn.** Alternate chasing the paired bolas of `cross` and meeting `wall` closer in. In Crossroads let the extra `shear` draw the camera back to the short side. Compare waiting at the apex. Hold repeated searches for a single missing outline or a tiring out-and-back after every pack.
-- [ ] **Final approach.** Pull the last `cross` inward, leaving a long clear diagonal and space to step off it. Check both finishes after the extra `fork`. Confirm a distant bandit can return to the fight from either side. Abort alive and verify return. Accept a recoverable wide chase. Reject a reproducible plunge or a target stranded beyond a locked crossing.
+- [ ] **Icemoor · ruins.** Inspect gates, bridge gaps, water and ledges. Chase the widest silhouette or let it close while keeping the next sector visible. Change diagonals for Crossroads. Compare tighter and wider groups, then abort with the last bandit alive and verify return. Reject a locked crossing, a reproducible plunge or repeated searches for a lost target.
 
 ### The Wrong Standard
 
-*Three captains rally under the wrong standard. Whose guards block your way out?* Seek a single open yard. Both quest tables list `Quest_Node_Crim_RedMountainFort_Reoccupation`. B levels include `castlegrant_node_crim_redmountainfort_0001_phase00_00` and `reblockading_node_crim_redmountainfort`. D adds `castlegrant_node_crim_redmountainfort_0001_phase05_00` and `gate_redmountainfort_0001_phase00_00`. Three base faction spawn samples within 25 m give Y 662.08–662.30. They say nothing about wall or gate state.
+*Three captains rally in the final approach. Which guard blocks the retreat?* Check both copies of `Quest_Node_Crim_RedMountainFort_Reoccupation`. Base includes `castlegrant_node_crim_redmountainfort_0001_phase00_00` and `reblockading_node_crim_redmountainfort`. DLC adds `castlegrant_node_crim_redmountainfort_0001_phase05_00` and `gate_redmountainfort_0001_phase00_00`. Three nearby base faction samples span Y 662.08–662.30.
 
-- [ ] **Opening.** Enter at Red Mountain. Walk to 22 m and survey to 44 m in each available phase. Keep a 4 m retreat inside one yard. Test upper floors, camera traps and gate state. Probe a leader pack facing the suspected exit. In `pair` release the guarded flank or slip through for a courier while escorts close.
-- [ ] **Pressure.** In `relay` back into a vacated lane while tracking the independent couriers. Does the perimeter hide a bola behind a departing escort? Try the two-pack `wing` in Dispatch from the tightest observed turn. Verify the opposite leader stays active.
-- [ ] **Turn.** Compare clearing a guarded exit in `column` with turning on the exposed leaders. In Dispatch find the single escort in `screen`, then attack the three exposed daggers in `trio`. Hold if repeated close turns force blind swings or waiting by a gate wins every time.
-- [ ] **Final approach.** Leave `net` clear of the perimeter. In `court` remove the captain blocking lateral movement last, then first on replay. Verify the escorts leave on each side without a gate transition. Abort near the gate and check return. Accept both finishes across tested phases. Reject through-wall hits or a mandatory gate transition.
+- [ ] **Red Mountain · stronghold.** Compare phases and active content in one open yard. Test rooms, gates, upper floors and camera traps. Clear one guarded flank or slip across to the couriers. Compare Dispatch at the same higher-risk spacing. Abort beside a closed door and verify return. Reject an unreachable room, a required gate transition or a prop-damage notice.
 
 ### The Short Way Back
 
-*White Crow sees old enemies protecting each other. Break the pact and let the survivors go.* Seek a self-contained Abyss floor. B levels `abyssisland_0089_phase00_00` and `abyssbridge_0089_phase00_00` justify a bridge check. The landing marker discrepancy could span different elevations.
+*Break the pact without chasing the spared side across the void.* Base `abyssisland_0089_phase00_00` and `abyssbridge_0089_phase00_00` suggest a bridge check.
 
-- [ ] **Opening.** Confirm the receiving floor at Abyss 0089. Trace 21 m and inspect to 42 m, stopping short of drops. Keep 4.5 m for an inward turn. Probe a mixed pack pulled inward. Pivot through the nearer four of `fork` or circle both groups before choosing a side in `oath`.
-- [ ] **Pressure.** In `vow` try sparing the side nearest the suspected edge. Back inward without losing the other side behind the camera. Compare `line` with Broken Ranks' closing `cross`. Neither choice should require crossing a bridge.
-- [ ] **Turn.** Finish `oath` facing away from the suspected bridge, then switch priority in `vow`. Can the player see the remaining pair after turning? Compare a stationary inward pull through the long sweep stretch of Broken Ranks. Hold if every choice becomes the same edge defense.
-- [ ] **Final approach.** Break `oath` and `line` in quick succession, finishing with a clear inward dodge after withdrawals. Face both ways on verified floor and check whether departing soldiers hide a raider. Abort on the turn and check return. Accept both turns. Reject a bridge-only chase or a reliable way to dump a side over the rim.
+- [ ] **Abyss 0089 · held before transfer.** After [arrival safeguards](#maintainer-protocol), verify one continuous floor and the 15.8 m height discrepancy. Pivot inward or circle a flank on safe ground. Spare alternating sides and compare the longer sweep stretch in Broken Ranks. Abort on the turn and verify return. Reject a bridge-only chase or repeatable rim shortcut.
 
 ### The Last Landing
 
-*Alustin warns you to keep the farthest bandit in sight. Lose that one and the whole group can draw you away from safety.* Reserve this for the widest uninterrupted island floor. B levels `abyssisland_0009_phase00_00`, `abyssbridge_0009_phase00_00` and `abyssisland_story_0009_phase01_00` raise bridge and story-state questions. The 50.2 m Y discrepancy makes this the last test.
+*Alustin warns that chasing the last bandit may cost the retreat.* Base `abyssisland_0009_phase00_00`, `abyssbridge_0009_phase00_00` and `abyssisland_story_0009_phase01_00` raise bridge and phase risks.
 
-- [ ] **Opening.** Confirm the receiving floor at Abyss 0009. Trace 28 m and inspect to 58 m only on continuous ground. Reserve 4 m for a turn while tracking the far side. Probe one spread group. Rush `fork` while tracking the opposite silhouette or draw the distant group inward.
-- [ ] **Pressure.** Finish `shear` away from entry and turn through the next `ring`. Record the farthest rear member before and after the chase. On Crossroads' extra `fork` reverse toward that member's former side. Test pursuit without relying on a story bridge.
-- [ ] **Turn.** Use `cross` to switch attention between two wide bola groups. Try drawing all approaches to one spot instead. On Crossroads reverse during the additional `shear`. Hold any distant disappearance, or repeated long retrievals that make the slow route feel empty.
-- [ ] **Final approach.** Keep the final `cross` in view on the way inward. Leave open ground behind for a retreat without losing the farthest group. Compare a wide finish after the extra `fork`. Track the last bandit from both approaches. Abort at the widest turn and verify return. Accept reachable landings. Reject dependence on another platform, forced falls or a blind exit.
-
-### Separate boss fixtures
-
-Keep these historical movement and abort tests for [#41](https://github.com/alkimiya-works/celestial-path/issues/41) only. The [site draft](data/tilesets.json) retains `boss`, `boss_runout_m` and `boss_forward_m` for reproducibility. None selects a boss, reward, entry condition or clock for an ordinary run. Each pairing needs its own review.
-
-| Site | Candidate and test on confirmed ground |
-| --- | --- |
-| Stone Altar | Give Sizlek room for both blades, a backstep and a counter. Abort mid-pair. |
-| Stonemire | Cross Walter’s aim and check reacquisition through smoke. Abort out of sight. |
-| Sunrise | Check lateral room to cross Walter’s aim along the longest lane. |
-| Icemoor | Track Bradie Gu’s charge through a second pass. Reject an endpoint beyond a drop or locked crossing. |
-| Red Mountain | Dodge Gregor’s final thrust across the yard without passing a gate. Abort near the gate. |
-| Abyss 0089 | Test Sizlek facing both ways. Read the second blade before countering. Abort on the turn. |
-| Abyss 0009 | Track Priscus’s projectile and landing over two cycles. Abort airborne if possible. Verify bar removal and reject a blind exit. |
-
-## Maintainer protocol
-
-Only after approval, a [full save backup, dedicated slot and cloud sync precautions](../AGENTS.md#core-engineering-rules). Record build, DLC, phase, loadout, camera, difficulty and `MainField` departure transform. Disable auto-start, grants and progression. No campaign interactions, unlocks or gate changes. Stop whenever a capability or measurement is missing. Follow [#17](https://github.com/alkimiya-works/celestial-path/issues/17) and the [engine contract](ENGINE_CONTRACT.md). No live tests are part of this survey.
-
-**Order.** Spend the first two entries on empty Stone Altar and Stonemire walks. Advance Stone Altar first for a clean sweep baseline. Hold Stonemire combat until departures work. Then compare Sunrise's wider faction fight with the tight turn at 0089 once both landings are known. Try Icemoor before the fort's phase matrix. Leave 0009 for last. Advance independently if a transform is missing.
-
-| Stage | Entries | What must work before continuing |
-| --- | ---: | --- |
-| Empty | 1 per site | Confirm grounded player XYZ, yaw, region, controls and return. Under `_disableGamePlayTrigger=1` (CP-Q9), inspect gates, bridges, ledges, water, quest locks and phases. Walk both directions, eight spokes, both radii and escape lines. Log height changes and nearest obstructions by bearing. Stop short of hazards. Hold unseen sectors. A new landing needs a fresh survey. |
-| Probe | 1 per site | After [#30 identity clearance](https://github.com/alkimiya-works/celestial-path/issues/30) and [#18](https://github.com/alkimiya-works/celestial-path/issues/18), test the card's four-member probe. Exclude native type 4 and unresolved actors before requesting. Break sight, observe each path back, test turns and camera. Abort alive. Walking cannot establish AI pathing. |
-| Reference | 1 per site | Reproduce the single 3×4 pack control. Keep the separate boss tests outside this sequence. |
-| Turnover | 2 per variant | After #37 offline replays and capacity checks, run the first two fights. Finish off center, change heading during issuance and verify the last bind. Repeat toward the edge on verified ground and abort between fights. Test unsafe starts offline. |
-| Intermediate | 1 per variant | Run Opening only, 53 or 73 planned primaries. Compare each new angle with the control. Include a boundary warning and safe re-entry. Verify zero boss requests and no completion in this diagnostic slice. |
-| Full runs | 5 per variant | Ordinary, fastest focused, burst, repeat the shortest and slow full sweep. Try staying still on the burst pass. Reverse priority on replay where compatible. Check all three stage changes and both finishes. Add runs for an untested heading, stance or withdrawal choice. |
-| Stops | 4 per variant, plus 1 for Hunt or Twisted Alliance | Separate mid-bind abort, timeout, terminal death and declared boundary failure. Add an abort during pending withdrawal where applicable. Cancel queued work, verify safe return and a clean next entry. Check a recoverable fall separately. |
-
-**Test budget.** For the stages above, count 3 shared entries + 2 × (12 or 13) = **27 or 29** per site. Stop at the first failed gate. Test the alternate from Opening with the same site, loadout, tier and layout. Never inherit the normal result. Budget extra tests for revival, build comparisons, additional phases and modifiers.
-
-**Historical budget.** The old plan added four [boss tests](BOSS_PLAYTEST.md#run-order) per site, bringing it to 31 or 33 entries, 225 per build and state across all seven and 450 for two configurations. Preserve the unscaled control and candidate kill and living abort cases separately. Try both finishes. Require readable attacks, counterplay, HP bar, recovery and cleanup. A fall cannot pass an audition.
-
-### Repeat visits and revival
-
-- **Build comparison.** Keep the variant, start, draw and layout fixed. At [Stone Altar](#the-first-gap) compare clearing the front with a wide attack against turning early with a mobile build. Record which flank remains free as the third group arrives in `ring`. At [Stonemire](#names-in-the-mire) compare closing on the near leader with taking a ranged angle on the guarded one. Record when the couriers become visible and how many escorts withdraw. Repeat each choice. Hold if the terrain makes one approach impossible or the same stationary tactic always wins. These are loadout comparisons, with no new powers enabled.
-- **Recoverable fall.** With a revival left, Alustin and White Crow bring the player back near the current encounter in the same rift. Their help fades with each revival away from the player's world. [#22](https://github.com/alkimiya-works/celestial-path/issues/22) must verify safe nearby ground, a usable route back, no immediate hazard and no shortcut past a gate, pack or boundary. Test both field policies separately. With no verified safe point, hold the site, stop the test safely and record the unresolved recovery case. Never infer a spawn from the entry XYZ or move the player across unverified ground.
-- **Continuity.** Compare before and after a fall during a marked fight and a pending withdrawal. Preserve the same run, objective progress, defeated actors, confirmed earnings, drawn effects and one settlement identity. No reset, portal exit, new ticket, repeat investment or duplicate credit. Test repeated falls, forced withdrawals, reload and late callbacks. No revival count, coordinate or runtime support is established.
-
-### Record each attempt
-
-1. **Trace the route.** Log each request pose, settled slot, time to first contact, last bind, chosen target, retreat, farthest living separation, lost sight and recovery. Record each stage's new decision and ask when the player started repeating one solution. Count stalled transitions, searches, shortcuts, abandoned slow sweeps, exits from Q, failed landings, reacquisitions and available player exits. Compare both final headings. Escalate missing diagnostics.
-2. **Reconcile actors.** Separate cumulative requests from peaks for pending, living primaries, dependents and bodies. Record failed requests, bindings, deaths by source, personal kills, withdrawals and unresolved actors. Keep unique run, attempt, encounter, pack, slot and spawn instance through reuse. Under [#21](https://github.com/alkimiya-works/celestial-path/issues/21), [confirmed deaths](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7647002535) of active designated targets count once regardless of killer, including falls during binding of later slots. Only confirmed player kills add personal credit. Ignore stale or duplicate events, dependents, cleanup and withdrawals.
-3. **Gate each transition.** Combine same-update deaths before choosing survivors. Finish binding all planned slots before selective retirement. Confirm each survivor's departure. Other groups stay active. Require the local goal, every slot dead or confirmed withdrawn, no pending requests, safe cleanup, capacity and placement before advancing. Track bodies through reclamation. Never reuse an outstanding slot. After the last objective and all required departures, account for dependents and settle once with zero boss requests. Verify a duplicate final event cannot pay again. The [PoC 2 loop](../source/combat_loop.c) can test payout on a refused boss request. Block that path before any map test.
-4. **Stop safely.** Preserve abort → player death → timeout → declared boundary failure before same-update progress as a historical stop control. A recoverable fall needs the [separate continuity test](#repeat-visits-and-revival). Distinguish **Run abandoned** and **Run failed** from a revival. A warning alone leaves time and credit running. For a last fighter, courier or leader, compare a reachable control with refusal, live stranding or disappearance without a confirmed death. None of the latter advances the counter. Keep the goal, block the next request, show **Encounter unresolved** and leave Abort available. Record the exact pose and cause for [#24](https://github.com/alkimiya-works/celestial-path/issues/24). Recovery for missing targets, grace and costs remain open.
-5. **Verify every exit.** Freeze the attempt, cancel queued work, account for late bindings and departures, retire all owned actors, dependents and bodies, remove hostility and HUD. Verify departure point, orientation, controls, NPCs, soldiers, crime and quest state in `MainField`. Check save and reload there after a clean batch. Stop on failed return, accumulation, frame stalls, leakage, unexpected grant or campaign effects.
-
-**Time and exposure.** Count a bound primary once on its first live exchange, including an observed attack, playable approach or player engagement while alive. Use timecoded footage and identity logs. Exclude boss, children, repeated aggro, unseen survivors and bind or death alone. Measure from player control through final objective resolution and confirmed departures. Sum pack combat and purposeful movement outside combat once. Time placement, revival, departure waits, cleanup, search stalls, menus, idle, loading and return separately. Credit no waiting or boss time. A configured deadline runs from first pack request through resolution including stalls.
-
-**Verdict.** Record a dated site decision for each exact build, content state, phase, settled transform, layout, objective, variant and marked group draw. Accept for further review only after both routes, all transitions, meaningful choices, readable threats, minimum exposure and time, safe nearby revival and clean exits pass. Hold an unmeasured result, any clear under 300 active seconds or outside 100–300 contacts, and investigate the shortest run. Keep repeatably short layouts withheld. Reject a reproduced obstruction, exploit, stationary solution erasing all decisions, or fatigue that makes the player abandon the route. Preserve every valid quick clear.
+- [ ] **Abyss 0009 · held before transfer.** Verify the 50.2 m height discrepancy and widest circuit last. Compare intercepting the close layout with drawing the two distant layouts inward. Reverse during the extra Pressure pack in Crossroads. Abort at the widest safe turn and verify return. Reject a blind landing, mandatory story platform or repeated loss of pursuit.
 
 ## Availability and rewards
 
-**Owner decisions · 2026-12-13.** Celestial Path will have its own ARPG progression so players with finished vanilla equipment can keep developing a build. Regular drops still matter. The design lets them invest Star Remnants in harder maps, gear refinement or character specialisation to change the next fight. An optional boss mission could open a new build option. [#39](https://github.com/alkimiya-works/celestial-path/issues/39) covers mechanisms. Skill-granting Abyss Gear, a passive tree, raised caps, rates, individual costs, storage and effects outside maps remain unapproved.
+All combinations are **held**, even where a column shows no dependency. Each row covers two mutually exclusive editions. The [reward cards](https://github.com/alkimiya-works/celestial-path/blob/4c601e040aa48283bb80d39170209c6646ef101b/design/data/rewards.json) use revision `overlap.1`. Odds apply to either material quantity 1/2/3 or one socket item of rank I/II/III. Higher risk is already priced in. M denotes material, S denotes socket. Loss columns isolate each missing dependency under otherwise hypothetical approvals.
 
-Only basic Tier I entry is free. Opening a new higher-tier Starpath spends one ticket. After final failure on the last ticket, earn a replacement at a lower tier. No same-tier protection, upgrade odds, guarantee or return table is implied. A revival continues the same run.
+| Site | Tier · route | Material | Socket | Odds (%) | Without #29 | Without Component |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stone Altar | I · Purge | Scale | Destruction | 93/6/1 | — | — |
+| Stone Altar | I · Crossroads | Scale | Destruction | 93/6/1 | — | — |
+| Stonemire | I · Hunt | Component | Insight | 88/10/2 | M + S | M |
+| Stonemire | I · Dispatch | Component | Insight | 88/10/2 | M + S | M |
+| Sunrise | II · Twisted Alliance | Component | Destruction | 79/18/3 | M + S | M |
+| Sunrise | II · Broken Ranks | Component | Destruction | 79/18/3 | M + S | M |
+| Icemoor | III · Purge | Scale | Destruction | 79/18/3 | — | — |
+| Icemoor | III · Crossroads | Scale | Destruction | 79/18/3 | — | — |
+| Red Mountain | IV higher · Hunt | Component | Insight | 59/33/8 | M + S | M |
+| Red Mountain | IV higher · Dispatch | Component | Insight | 59/33/8 | M + S | M |
+| Abyss 0089 | II · Twisted Alliance | Component | Insight | 79/18/3 | M + S | M |
+| Abyss 0089 | II · Broken Ranks | Component | Insight | 79/18/3 | M + S | M |
+| Abyss 0009 | V higher · Purge | Scale | Destruction | 57/35/8 | — | — |
+| Abyss 0009 | V higher · Crossroads | Scale | Destruction | 57/35/8 | — | — |
 
-On final failure or voluntary abandonment, keep confirmed Star Remnants earned in combat and forfeit only the completion bonus. Sealing the Wound earns that bonus once per run. Unconfirmed events establish no earnings. Recording currency needs separate engine support. The vanilla completion request is independent.
+- **Withdrawal loss.** Stonemire and Red Mountain each need Hunt and Dispatch. Sunrise and Abyss 0089 each need Twisted Alliance and Broken Ranks. Across one run of each route at each site in one edition, withdrawal maxima sum to `2 × (62 + 38) + 2 × (62 + 40) = 404`. Counting each permitted layout separately gives 608. These are scenario totals, never simultaneous actors.
+- **Electrical Component** means `Item_gimmick_attach_mechanical_powerplant_0001` on exactly those four sites. A component hold removes only their material editions. Lose 16 of 28 choices without #29, 8 without the item and **16 with both** because all eight overlap. At layout level the same counts are 24, 12 and 24 of 48. Repeat independently for base and active DLC. A site-specific failure removes its own affected cards only.
+- **Fresh path under [#35](https://github.com/alkimiya-works/celestial-path/issues/35).** Without #29, Stone Altar remains a hypothetical root but neither II is reachable in either edition. The same stop applies to materials alone without Component. If withdrawals work, independently approved Sunrise Destruction or 0089 Insight can reopen II, then Icemoor reaches III. IV also needs Red Mountain Insight to reach V while Component is held. Never switch a saved choice. Preserve earlier seals. Changing the variant alone repairs neither dependency.
 
-[#32 rewards v4](https://github.com/alkimiya-works/celestial-path/blob/dc51ee0a8d7317dc93e3747cbfe450f90ace21ef/design/data/rewards.json) maps each site, tier and objective to the two proposed editions below. Both variants need separate evidence. The [endgame direction](https://github.com/alkimiya-works/celestial-path/issues/15#issuecomment-7651378848) keeps earlier grant fixtures out of player offers. Higher risk follows R − S = 6 or R + S = 20 here. No terrain premium.
+### Profile handoff
 
-| Sites | Risk | Material edition | Socket edition |
-| --- | --- | --- | --- |
-| Stone Altar, Icemoor | Standard | Aeserion's Scale | Destruction |
-| Stonemire | Standard | Electrical Component | Insight |
-| Sunrise | Standard | Electrical Component | Destruction |
-| Abyss 0089 | Standard | Electrical Component | Insight |
-| Red Mountain | Higher | Electrical Component | Insight |
-| Abyss 0009 | Higher | Aeserion's Scale | Destruction |
+For [Atlas](https://github.com/alkimiya-works/celestial-path/pull/45), join on site, objective, variant, edition and exact R/S pair. The reviewed `37ddca2` node names and edition families agree. Its objective v3 reference and old single-pair layouts cannot authorize these v4 previews. Consume `anchor` as evidence only, require a separately approved `landing.confirmed_transform`, and enumerate `trial.radius_spread_m` before drawing. Keep [#20](https://github.com/alkimiya-works/celestial-path/issues/20) and [#42](https://github.com/alkimiya-works/celestial-path/issues/42) responsible for durable state.
 
-- **Structure.** [Schema v2](data/tilesets.json) replaces the fixed pack shape with `trial.schedules`. Join `trial.objective` to #28's `id` plus the exact `variant`, then expand its four stages in order. The internal ID `twisted_chronicle` displays as **Twisted Alliance**. Reject unknown, stale or incomplete inputs. The offline screen checks 14 trials, 371 fights, 1,028 packs, 3,894 slots and 14 separate historical boss envelopes. Geometry runs without the reward draft.
-- **Evidence.** Each `site_approval` is held. Each separate `reward_proof` slot is null. Even a passing geometry review needs independent proof for the exact site, settled transform, build, content, ID, variant, tier, band, risk, marked groups, layout including affixes, edition, ordered outcomes, quantities, odds, access and delivery mode. Require socket equipment review separately. **All 28 combinations are withheld.** The live allowlist is empty.
-- **Atlas handoff.** [#16](https://github.com/alkimiya-works/celestial-path/issues/16) needs the resolved plan, roster and evidence revisions, visible hold reason and actual counters. [#36](https://github.com/alkimiya-works/celestial-path/issues/36) must compare at load and again before entry or spending. Preserve history and reject changes. For [#35](https://github.com/alkimiya-works/celestial-path/issues/35), removing Electrical Component blocks **both Tier II material routes**. Removing #29 blocks both sites across editions. Never substitute another edition or presume alternate approval.
-- **Shortcut audit.** Measure pre-contact falls, failed attempts, incidental drops and full cycle time. For #32 budget two additional sets of ten attempts per tested route and comparable vanilla circuits. Flag repeated advantages above 20% for review. For vanilla rewards, observe at most one request per committed clear, zero on stops. [Delivery](https://github.com/alkimiya-works/celestial-path/issues/19) and [receipt](https://github.com/alkimiya-works/celestial-path/issues/33) are separate. Never repeat an uncertain grant.
+1. Store tickets, points, Star Remnants, progression, builds, choices and history only under `%LOCALAPPDATA%\CelestialPath\`. No campaign save changes. Freeze the site revision, build, content, phase, field, verified transform, boundary, both v4 hashes, resolved roster, ordered marks and seed, affixes, risk, costs, clocks, aid, family, outcomes, delivery and approvals. Recheck at load and before opening under [#36](https://github.com/alkimiya-works/celestial-path/issues/36). Reject stale or unsupported inputs before travel or spend.
+2. Basic I is free. A valid new opening above I consumes one ticket once. Confirm any optional investment separately. Earn another lost last ticket from below. Never reroll or recharge on revival. Deduplicate by ordinary kind and run (profile lineage plus ID). Keep confirmed combat earnings and ordinary drops on failure or abandonment. No withdrawal earnings. Reserve the sealing bonus for success.
+3. **Rift sealed** requires every pack bound, all goals resolved, every primary confirmed dead or departed, dependents accounted for and zero pending requests or replacement debt. Zero boss requests. Commit one result and at most one vanilla delivery intent. [#19](https://github.com/alkimiya-works/celestial-path/issues/19) leaves inventory versus ground open. The [owner's CP-Q16 note](https://github.com/alkimiya-works/celestial-path/blob/0e5d1361943bb78ec2cd3e00e45e9f8ea75c8873/PLAN.md#6-open-questions) reports hard-to-see or floating drops. Ground is a test path only. Never promise fallback, dispatch both ways or retry an ambiguous receipt. Reconcile under [#33](https://github.com/alkimiya-works/celestial-path/issues/33).
+
+## Maintainer protocol
+
+**Maintainer only.** Require approval, a [full backup and dedicated test slot](../AGENTS.md#core-engineering-rules), cloud-sync precautions, diagnostics and safe return. Disable auto-start, grants and real progression. Record build, field, content, phase, loadout, camera, difficulty and original `MainField` departure transform. No quest, faction, campaign or gate changes. Repeat each qualified configuration independently.
+
+1. **Before control.** Replay [#22 arrival and return](https://github.com/alkimiya-works/celestial-path/issues/22#issuecomment-7656840576) offline first. Separate transfer request, observed arrival and grounded control. Simulate late floor load, a fall before control, abort during transfer, delayed arrival after abort and failed return. Suppress the first pack. An entry fault costs no aid and records no combat defeat. Preserve the opening record for reconciliation, with no repeat debit, automatic ticket or completion grant. Stop on unverified return. **Both Abyss sites stay closed even to first arrival until safe recovery is demonstrated.**
+2. **Empty walk.** Advance in order Stone Altar → Stonemire → Sunrise → Icemoor → Red Mountain → Abyss 0089 → Abyss 0009. With a safe entry candidate verify settled XYZ and yaw, region, movement, menu and return. With gameplay triggers disabled check gates, bridges, locked phases, props, water, cliffs, navmesh gaps and exits on eight bearings in both directions. Walk Q and inspect W only where safe. Hold unseen sectors. A changed transform requires a new screen.
+3. **Combat ladder.** After [actor screening](https://github.com/alkimiya-works/celestial-path/issues/18) and [placement proof](https://github.com/alkimiya-works/celestial-path/issues/37#issuecomment-7656839718), probe one suitable actor, then a full pack and living abort. Try two packs with 0/1/2 earlier primaries, prove three block, then try three packs (72 planned). No interim seals. Test each full route, layout and edition separately, including the partial tail, an earlier survivor at the last goal, stationary burst, fast focused, repeated fastest, ordinary and slow sweeps. Stop on a hazard or missing diagnostic.
+4. **Failure and exit.** Test abort during bind and withdrawal, exhausted aid, elapsed timeout, boundary warning/re-entry, declared failure and technical interruption. Resolve stops before same-update progress. Cancel queued work. Account for late bindings, owned companions and bodies. Check HUD and hostility reset, original position and facing, controls, NPCs, merchant, soldiers, crime, quest state, clean reload and next entry. Under [#47](https://github.com/alkimiya-works/celestial-path/issues/47), isolate destructible props until scoped protection is proven. Verify no instance notice or carried bounty and unchanged campaign behavior. A missing notice alone cannot prove save safety.
+
+### Withdrawal and replacement
+
+[Selective withdrawal](https://github.com/alkimiya-works/celestial-path/issues/29#issuecomment-7656840108) retires a resolved survivor. [Replacement](https://github.com/alkimiya-works/celestial-path/issues/48) preserves the original goal. The local `reports/spawn-guard-build-2026-12-13.md` at `142725f` describes offline checks of `0.4.0-dev.5` only. CHII still needs to demonstrate each of these cases.
+
+- Reproduce a reachable indoor fight, a blocked room, vertical separation, moving pursuit, a waiting crowd and a 30 s pause in the Atlas, inventory and other menus. Check long hitches. Pauses should add no stall evidence. Compare 5 s settling, 20 s without progress and 8 s when over 4 m vertically displaced. A reachable indoor path remains eligible. Measure actual positions against both a prior player point 6–20 m away and the 5 m fallback ring. Neither proves reachability. Reject unsafe placements.
+- Keep the run, pack, group, slot, goal, affiliation, marks and owner across a change of actor generation. Retire the old instance and account for dependents. A queued substitute counts toward the earlier budget. The ordinary proposal additionally holds new admission and settlement until retirement and rebind or lawful cancellation are confirmed, even with only one queued. Refusal, exhaustion or disappearance leaves a required goal unresolved under [#24](https://github.com/alkimiya-works/celestial-path/issues/24). Show **Encounter unresolved**, preserve Abort and return safely. Never credit guard removal.
+- Replace a Hunt leader between two mixed groups. Only a real confirmed death releases its own surviving escorts. Break a pact with another pack alive. Cancel any queued replacement of a spared slot and verify it stays gone. Require per-owner departure proof. Under [#21](https://github.com/alkimiya-works/celestial-path/issues/21) apply confirmed designated deaths once regardless of killer, including a real fall before removal. Batch deaths and finish binding that pack before withdrawing survivors. Record player kills separately. Duplicate leaves, cleanup and stale generations give no credit or extra settlement.
+
+### Repeat visits and revival
+
+Compare [Crowd, Focus, Guard and Hybrid](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/data/progression.json) as held hypotheses. Fix the start, heading, draw and route. At Stone Altar record the lane left open. At Stonemire record when the courier becomes visible. Reverse priorities and compare shortcuts, repeated searches, fatigue and abandoned runs. Do not assume working build effects.
+
+After control, test a fall during binding, withdrawal and final proof. With aid left, Alustin and White Crow would revive the player near that fight in the same run. Require verified footing, a route back, no immediate hazard and no shortcut. Block new packs and defer the seal until recovery. Preserve opponents, marks, deaths, earnings, pending departures and one settlement identity. Stop for reconciliation if no safe point exists. Test `RoguelikeField` and the instant-revive restriction in `BossRushField` independently under [#22](https://github.com/alkimiya-works/celestial-path/issues/22#issuecomment-7654530184). Only the former is proposed here. Aid limits and recovery support remain open.
 
 ## Reproduce
 
-Run these offline checks from the repository root with Python 3.14 and the six pinned Git blobs available locally. The [survey](../analysis/design/survey_tilesets.py) checks each exact Git blob ID. First replay the historical controls with and without the old reward fixture. Then append the ordinary objective and reward drafts for comparison. Never relabel the older tier baseline or substitute a branch tip.
+Run from the checkout root with standard-library Python 3.14. The [survey](../analysis/design/survey_tilesets.py) reads the local site draft and each present upstream draft under `design/data/`. Only absent upstream files use [review fixtures](../analysis/design/fixtures/pr34/README.md). Each source prints **CHECKOUT** or **FIXTURE pr34**. No Git history, network, game files or profile required.
 
 ```powershell
-$py = "python"
-$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-& $py -IB -X utf8 -m json.tool design/data/tilesets.json > $null
-& $py -IB -X utf8 analysis/design/survey_tilesets.py --negative
-$obj = '6eabc27280bb4dcf14d84da3d5fba3cb8009ee60'
-$tier = 'a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228'
-$pay = '12d675586ef77a3411da4d810b4f6faf2ed0f300'
-$ordinary = '4c5abd722d171acf8f209a5d62d51f08eee897b0'
-$cards = 'dc51ee0a8d7317dc93e3747cbfe450f90ace21ef'
-$refs = "${obj}:design/data/objectives.json", "${tier}:design/data/tiers.json",
-        "${tier}:design/data/modifiers.json", "${pay}:design/data/rewards.json",
-        "${ordinary}:design/data/objectives.json", "${cards}:design/data/rewards.json"
-$blobs = & $py -IB -X utf8 -c "import base64, subprocess, sys
-for ref in sys.argv[1:]:
-    print(base64.b64encode(subprocess.check_output(['git', 'show', ref])).decode())" $refs
-if ($LASTEXITCODE -ne 0) { throw 'Missing pinned Git objects' }
-$blobs[0..2] | & $py -IB -X utf8 analysis/design/survey_tilesets.py --inputs --negative
-$blobs[0..3] | & $py -IB -X utf8 analysis/design/survey_tilesets.py --inputs --rewards --negative
-$blobs | & $py -IB -X utf8 analysis/design/survey_tilesets.py --inputs --rewards --ordinary --negative
+python -IB -X utf8 analysis/design/survey_tilesets.py
+python -IB -X utf8 analysis/design/survey_tilesets.py --negative
 ```
 
-The earlier [archive survey](#entry-evidence) used the [boss reader](../analysis/design/survey_bosses.py), [resolver](../analysis/resolve_keys.py) and CDMW `0.12.0-alpha.8` on both table sets and level indexes. Its optional `--archives` mode is outside this offline naming pass. No archive or live result was refreshed.
+For integrated review add `--data-dir PATH` pointing to a directory containing all five current upstream JSON files. Missing, malformed or incompatible inputs fail. The local tileset file is always required.
+
+### Import observations
+
+Run `python -IB -X utf8 analysis/design/survey_tilesets.py --observations trial.json` with one manually annotated seed-17 effect trial. Add `edition` (`material` or `socket`) to the [tier annotation](https://github.com/alkimiya-works/celestial-path/blob/94b89fea701c76689d5a84dab28c9e0ecee43686/analysis/design/check_tiers.py). Keep `site`, `tier`, `risk`, `radius_m`, `spread_m` and a nested `observation` with these fields.
+
+| Fields | Required evidence |
+| --- | --- |
+| `run`, `build`, `footage`, `route_sha256`, `resolved_sha256` | Unique run label, comparison build, timecoded footage reference and both reviewed hashes. |
+| `elapsed_ms`, `active_ms` | Positive elapsed milliseconds from control to resolution and ordered disjoint integer `[start, end)` windows. Count combat and purposeful movement once. Exclude menus, idle, stalls, loading, recovery, cleanup, dispatch and return. |
+| `exchanges` | One `[time_ms, pack, group, slot, generation]` per first live exchange. Use one-based identity values. Count a reachable approach, attack or player engagement while alive, once per original slot across replacements. |
+
+Use **footage only** for contacts. A bind, kill, withdrawal, companion or harness counter alone supplies none. Manually correlate timestamps and generations with the logs. Record peak primaries, pending requests, companions, bodies, refusals, FPS and pump stalls separately. Missing evidence stays unknown. Import checks structure and totals only. No write-back, live approval or automatic penalty for a fast clear.
