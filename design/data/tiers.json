@@ -1,15 +1,14 @@
 {
-  "schema_version": 1,
-  "status": "pending_playtest",
+  "schema_version": 2,
+  "status": "hold_for_live_verification",
   "shared": {
     "field": "RoguelikeField",
-    "pack_count": 3,
-    "pack_size": 4,
-    "elite_slots": {
-      "purge": { "count": 0, "out_of": 12 },
-      "hunt": { "count": 3, "out_of": 12 },
-      "twisted_chronicle": { "count": 0, "out_of": 12 }
-    },
+    "objective_schema_version": 2,
+    "active_encounters": 1,
+    "primary_limit_per_encounter": 12,
+    "minimum_active_s": 300,
+    "preferred_faced": [100, 300],
+    "elite_role": "leader",
     "layout": {
       "type": "player_relative_ring",
       "radius_m": 12,
@@ -22,9 +21,64 @@
       "max_hp_add": 0,
       "refill_current": false,
       "multipliers": { "hp": 1, "damage": 1, "defence": 1, "speed": 1 }
-    },
-    "handoff_budget_s": 5
+    }
   },
+  "routes": [
+    {
+      "id": "purge",
+      "variant": "normal",
+      "encounters": 23,
+      "pack_count": 65,
+      "encounters_by_shape": { "2x3": 2, "2x4": 2, "3x3": 6, "3x4": 13 },
+      "elites": { "count": 0, "out_of": 238 },
+      "active_s": { "fast": 356.08, "typical": 499.40, "slow": 631.83, "combined_stress": 276.12 }
+    },
+    {
+      "id": "purge",
+      "variant": "crossroads",
+      "encounters": 26,
+      "pack_count": 71,
+      "encounters_by_shape": { "2x3": 3, "2x4": 4, "3x3": 6, "3x4": 13 },
+      "elites": { "count": 0, "out_of": 260 },
+      "active_s": { "fast": 388.25, "typical": 542.30, "slow": 685.45, "combined_stress": 301.86 }
+    },
+    {
+      "id": "hunt",
+      "variant": "normal",
+      "encounters": 28,
+      "pack_count": 78,
+      "encounters_by_shape": { "2x3": 0, "2x4": 6, "3x3": 4, "3x4": 18 },
+      "elites": { "count": 67, "out_of": 300 },
+      "active_s": { "fast": 356.08, "typical": 559.85, "slow": 782.95, "combined_stress": 276.12 }
+    },
+    {
+      "id": "hunt",
+      "variant": "dispatch",
+      "encounters": 28,
+      "pack_count": 78,
+      "encounters_by_shape": { "2x3": 0, "2x4": 6, "3x3": 4, "3x4": 18 },
+      "elites": { "count": 70, "out_of": 300 },
+      "active_s": { "fast": 391.18, "typical": 583.25, "slow": 782.95, "combined_stress": 304.20 }
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "normal",
+      "encounters": 28,
+      "pack_count": 77,
+      "encounters_by_shape": { "2x3": 1, "2x4": 6, "3x3": 2, "3x4": 19 },
+      "elites": { "count": 0, "out_of": 300 },
+      "active_s": { "fast": 356.08, "typical": 573.80, "slow": 806.20, "combined_stress": 276.12 }
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "broken_ranks",
+      "encounters": 28,
+      "pack_count": 77,
+      "encounters_by_shape": { "2x3": 1, "2x4": 6, "3x3": 2, "3x4": 19 },
+      "elites": { "count": 0, "out_of": 300 },
+      "active_s": { "fast": 388.25, "typical": 590.30, "slow": 797.95, "combined_stress": 301.86 }
+    }
+  ],
   "tiers": [
     {
       "tier": 1,
@@ -35,7 +89,6 @@
         "MiddleBoss_Sizlek_DualDagger_50801",
         "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
       ],
-      "target_s": { "packs": 30, "boss": 30, "total": 65 },
       "reward_band": "I"
     },
     {
@@ -47,7 +100,6 @@
         "MiddleBoss_Sizlek_DualDagger_50801",
         "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
       ],
-      "target_s": { "packs": 35, "boss": 30, "total": 70 },
       "reward_band": "II"
     },
     {
@@ -60,7 +112,6 @@
         "MiddleBoss_Gregor_TwoHandHalberd_50807",
         "Boss_Satyros"
       ],
-      "target_s": { "packs": 35, "boss": 35, "total": 75 },
       "reward_band": "III"
     },
     {
@@ -72,7 +123,6 @@
         "MiddleBoss_Gregor_TwoHandHalberd_50807",
         "Boss_Void_Knight_1"
       ],
-      "target_s": { "packs": 40, "boss": 35, "total": 80 },
       "reward_band": "IV"
     },
     {
@@ -84,7 +134,6 @@
         "Boss_AncientPriscus_60014",
         "Boss_GearhornRENW_55510"
       ],
-      "target_s": { "packs": 40, "boss": 40, "total": 85 },
       "reward_band": "V"
     }
   ]

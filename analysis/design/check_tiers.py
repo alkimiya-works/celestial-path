@@ -1,216 +1,394 @@
-"""Check the proposed Atlas rolls against design drafts. No runtime or archive access."""
+"""Verify the full-map tier proposal without writing files, spawning actors or accessing the network."""
 
-import json
-import re
-import sys
 from collections import Counter
+from decimal import Decimal as D, ROUND_DOWN, ROUND_HALF_UP
 from itertools import product
+import json
 from pathlib import Path
+import re
+import subprocess
+import sys
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
-
-
-def read(path):
-    return path.read_text(encoding="utf-8")
+PIN = "6eabc27280bb4dcf14d84da3d5fba3cb8009ee60"
+DOC = (DESIGN / "TIERS.md").read_text("utf-8")
+HOLD = "hold_for_live_verification"
 
 
 def draft(name):
+    path = DESIGN / "data" / f"{name}.json"
     if name == "objectives" and sys.argv[1:] == ["-"]:
-        data = json.load(sys.stdin)
+        return json.load(sys.stdin, parse_float=D)
+    if name == "objectives" and not path.exists():
+        # Read just the pending draft, without checking out or running code from that branch.
+        ref = PIN + ":design/data/objectives.json"
+        try:
+            raw = subprocess.check_output(["git", "show", ref], cwd=ROOT, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError:
+            raise SystemExit("Missing pinned objective draft. See design/TIERS.md for the stdin command.") from None
     else:
-        data = json.loads(read(DESIGN / "data" / f"{name}.json"))
-    assert data["schema_version"] == 1 and data["status"] == "pending_playtest", name
-    return data
+        raw = path.read_bytes()
+    return json.loads(raw, parse_float=D)
 
 
-def check_recipes(shared, recipes):
-    evidence = json.loads(read(ROOT / "data/2.06.1/poc2_keys.json"))
-    names = {row["name"] for row in evidence["resolved"] if row["table"] == "characterinfo"
+def check_contract(data, shared):
+    base, setup = data["shared"], data["shared"]["setup"]
+    gates = data["admission"]
+    assert gates["tiers"] == ["I", "II", "III", "IV", "V"] and gates["minimum_scale"] == [50, 100]
+    assert data["chapters"] == ["Opening", "Pressure", "Turn", "Final approach"]
+    assert shared["objective_schema_version"] == data["schema_version"] == 2
+    assert shared["preferred_faced"] == gates["preferred_faced"] == [100, 300]
+    assert shared["minimum_active_s"] == gates["minimum_active_s"] == 300
+    assert shared["field"] == data["example_field"] == "RoguelikeField"
+    assert shared["active_encounters"] == setup["active_encounters"] == 1
+    assert shared["primary_limit_per_encounter"] == setup["primary_limit_per_encounter"] == 12
+    assert shared["layout"] == dict(type="player_relative_ring", radius_m=12, spread_m=2.5, interval_ms=150)
+    assert setup["layout"] == shared["layout"]["type"] and setup["spawn_interval_ms"] == [150, 250]
+    assert shared["all_actors"] == dict(hp_stat="Hp", max_hp_add=0, refill_current=False,
+                                        multipliers=dict(hp=1, damage=1, defence=1, speed=1))
+    assert base["contacts"]["actual_faced"] is None and base["contacts"]["actual_active_s"] is None
+    assert base["contacts"]["count_once"] == "first_live_exchange_with_bound_primary"
+    assert base["credit"]["identity"] == ["run", "attempt", "encounter", "pack", "slot", "spawn_instance"]
+    assert not base["credit"]["killer_required"] and base["credit"]["player_kills"] == "confirmed_player_source_only"
+    boss = base["boss"]
+    assert shared["boss_count"] == boss["count"] == boss["reward_requests_per_cleared_run"] == 1
+    assert boss["reward_requests_otherwise"] == 0 and boss["clear"] == "first_confirmed_death_of_active_boss"
+    assert set(boss["requires"]) == {"all_encounters_settled", "no_outstanding_requests", "safe_capacity_and_placement"}
+    assert base["stop_before_progress"] == ["abort", "player_death", "timeout", "boundary_failure"]
+    rows = json.loads((ROOT / "data/2.06.1/poc2_keys.json").read_bytes())["resolved"]
+    names = {row["name"] for row in rows if row["table"] == "characterinfo"
              and set(row["archives"]) == {"characterinfo", "characterinfo.dlc_01"}}
-    actors = recipes["actors"]
+    actors = data["actors"]
     assert len(actors) == len(set(actors.values())) == 7 and set(actors.values()) <= names
     assert all(alias in name.lower() for alias, name in actors.items())
-    rules = recipes["shared"]
-    setup, boss = rules["setup"], rules["boss"]
-    layout = shared["layout"]
-    assert shared["field"] == recipes["example_field"] == "RoguelikeField"
-    assert setup["layout"] == layout["type"] == "player_relative_ring"
-    low, high = setup["spawn_interval_ms"]
-    assert 150 <= low <= layout["interval_ms"] <= high <= 250
-    assert setup["pack_count"] == shared["pack_count"] == 3
-    assert setup["pack_size"] == shared["pack_size"] == 4
-    assert boss["count"] == shared["boss_count"] == 1
-    assert boss["requires"] == [
-        "all_pack_slots_bound", "objective_met", "every_pack_member_confirmed_dead_or_withdrawn",
-    ]
-    assert boss["reward_requests_per_cleared_run"] == 1 and boss["reward_requests_otherwise"] == 0
-    assert not rules["credit"]["killer_required"]
-    assert rules["credit"]["player_kills"] == "confirmed_player_source_only"
-    assert rules["stop_before_progress"] == ["abort", "player_death", "timeout", "boundary_failure"]
-    assert shared["all_actors"] == {
-        "hp_stat": "Hp", "max_hp_add": 0, "refill_current": False,
-        "multipliers": dict(hp=1, damage=1, defence=1, speed=1),
-    }
-    expected = {
-        "purge": ({"bandit": 4}, {"bandit": 12}, "all"),
-        "hunt": ({"leader": 1, "escort": 3}, {"leader": 3}, "all"),
-        "twisted_chronicle": ({"soldier": 2, "bandit": 2}, {"soldier": 6, "bandit": 6}, "any"),
-    }
-    ordinary = {"axe", "mace", "bola"}
-    allowed = dict(bandit=ordinary, escort=ordinary, leader={"dagger"}, soldier={"shield", "sword", "spear"})
-    assert Counter(o["id"] for o in recipes["objectives"]) == Counter(expected.keys())
-    assert shared["elite_slots"].keys() == expected.keys()
-    for obj in recipes["objectives"]:
-        key = obj["id"]
-        roles, goals, match = expected[key]
-        assert len(obj["packs"]) == setup["pack_count"]
-        totals = Counter()
-        for pack in obj["packs"]:
-            assert {r: len(group) for r, group in pack.items()} == roles
-            for role, group in pack.items():
-                assert set(group) <= (allowed[role] & actors.keys())
-                totals[role] += len(group)
-        assert totals.total() == shared["pack_count"] * shared["pack_size"] == 12
-        assert shared["elite_slots"][key] == {"count": totals["leader"], "out_of": totals.total()}
-        assert (obj["goals"], obj["match"]) == (goals, match)
-        assert all(totals[r] == n and f"{{{r}}}/{n}" in obj["hud"]["progress"] for r, n in goals.items())
-        assert obj["hostility"] == ("twisted" if key == "twisted_chronicle" else "standard")
-        if key == "purge":
-            assert "{packs}/3" in obj["hud"]["progress"]
-        if key == "hunt":
-            assert obj["on_leader_death"] == "withdraw_living_escorts_of_same_pack"
-        if key == "twisted_chronicle":
-            assert obj["on_goal_met"] == "withdraw_living_remainder"
 
 
-def layouts(row, shared, pool):
-    tier = row["tier"]
+def rounded(value):
+    return value.quantize(D(".01"), rounding=ROUND_HALF_UP)
+
+
+def timing(data, total, minimum, mixed, chapters):
+    """Use the objective scenarios, including one boss and no credit for turnover."""
+    t = data["timing"]
+    control = t["control"]
+    rates = [((row["pack_s"] - row["binding_s"]) / control["primaries"]).quantize(D(".01"), rounding=ROUND_DOWN)
+             for row in (control["standard"], control["mixed"])]
+    assert rates == [D("1.95"), D("2.10")]
+    out = {}
+    for pace in ("fast", "typical", "slow"):
+        case = t[pace]
+        deaths = minimum + (total - minimum) * case["optional_death_fraction"]
+        pact = deaths - (total - mixed) if mixed else 0
+        combat = (deaths - pact) * rates[0] + pact * (rates[0] if pace == "fast" else rates[1])
+        move = (chapters - 1) * case["move_per_chapter_change_s"]
+        out[pace] = combat * case["pack_time_factor"] + move + case["boss_s"]
+    cases = {case["id"]: case for case in t["stress"]}
+    for key, case in cases.items():
+        out[key] = minimum * rates[0] * case["pack_time_factor"] + case["boss_s"]
+    extreme = data["alternates"]["stress"]
+    assert extreme["pre_contact_deaths"] == 2 and extreme["pack_time_case"] == "extreme"
+    assert extreme["boss_s"] == extreme["move_per_chapter_change_s"] == 0
+    engaged = minimum - extreme["pre_contact_deaths"]
+    cost = rates[0] * cases[extreme["pack_time_case"]]["pack_time_factor"]
+    out["early_fall"] = engaged * rates[0] * cases["burst_fall"]["pack_time_factor"]
+    out["combined_stress"] = engaged * cost
+    out["four_early"] = (engaged - 2) * cost
+    floor = data["admission"]["minimum_active_s"]
+    assert out["slow"] > out["typical"] > out["fast"] >= floor
+    misses = {key for key, value in out.items() if value < floor}
+    if minimum == 238:
+        assert misses == {"early_fall", "extreme", "combined_stress", "four_early"}
+    else:
+        assert misses == ({"four_early"} if minimum == 260 else set())
+    return {k: rounded(v) for k, v in out.items()}
+
+
+def expand(data, shared, route, row):
+    """Return a comparable ordered plan including each chapter, formation and actor identity."""
+    recipes = data["encounters"]
+    if "variant" in route:
+        assert recipes.keys().isdisjoint(data["alternates"]["encounters"])
+        recipes = recipes | data["alternates"]["encounters"]
+    chapters = route["schedule"]
+    plan, objective = route["plan"], route["id"]
+    assert len(chapters) == len(data["chapters"]) == 4 and all(chapters)
+    shapes, roles, kinds = Counter(), Counter(), Counter()
+    packs = minimum = 0
+    resolved = []
+    for index, chapter in enumerate(chapters):
+        for key in chapter:
+            fight = recipes[key]
+            groups, kind = fight["packs"], fight["rule"]
+            rule = data["rules"][kind]
+            n, sizes = len(groups), {len(g) for g in groups}
+            size, = sizes
+            assert n in (2, 3) and size in (3, 4) and n * size <= shared["primary_limit_per_encounter"]
+            shapes[f"{n}x{size}"] += 1
+            packs += n
+            kinds[kind] += 1
+            local = Counter()
+            roster = []
+            for group in groups:
+                party = []
+                for alias in group:
+                    role, = [r for r, names in rule["roles"].items() if alias in names]
+                    party.append((data["actors"][alias], role))
+                    local[role] += 1
+                if kind == "pursuit":
+                    assert group.count("dagger") == 1 or set(group) == {"bola"}
+                if kind == "pact":
+                    assert sum(a in rule["roles"]["soldier"] for a in group) == 2
+                roster.append(tuple(party))
+            assert rule["hostility"] == ("twisted" if kind == "pact" else "standard")
+            assert rule["withdraw"] == {"pact": "living_remainder_on_goal", "sweep": "none",
+                                        "pursuit": "same_pack_escorts_on_leader_death"}[kind]
+            assert rule["match"] == ("any" if kind == "pact" else "all")
+            goals = [local[role] for role in rule["targets"] if local[role]]
+            minimum += min(goals) if rule["match"] == "any" else sum(goals)
+            roles.update(local)
+            resolved.append((index, key, kind, tuple(roster)))
+    assert set(kinds) == {"purge": {"sweep"}, "hunt": {"pursuit"}, "twisted_chronicle": {"sweep", "pact"}}[objective]
+    total = roles.total()
+    assert len(resolved) == plan["encounters"] == row["encounters"] and packs == row["pack_count"]
+    assert shapes == Counter(row["encounters_by_shape"]) and kinds["pact"] == plan["pacts"]
+    assert total == plan["planned_primaries"] and roles == plan["role_counts"]
+    assert shared["elite_role"] == "leader" and row["elites"] == dict(count=roles["leader"], out_of=total)
+    assert minimum == plan["minimum_target_deaths"] and total - minimum == plan["max_withdrawals"]
+    assert plan["projected_faced"] == dict(fast=minimum, typical=(total + minimum) // 2)
+    lo, hi = shared["preferred_faced"]
+    assert lo <= minimum <= total <= hi
+    times = timing(data, total, minimum, roles["soldier"] + roles["raider"], len(chapters))
+    assert times["fast"] == plan["fast_active_s"] and times["typical"] == plan["typical_active_s"]
+    if "variant" in route:
+        assert times["combined_stress"] == plan["combined_stress_s"]
+    keys = ("fast", "typical", "slow", "combined_stress")
+    assert row["active_s"] == {k: times[k] for k in keys}
+    label = route["title"]
+    counts = " / ".join(str(shapes[s]) for s in ("2x3", "2x4", "3x3", "3x4"))
+    labels = ("bandit", "leader", "courier", "escort", "soldier", "raider")
+    composition = ", ".join(f"{roles[r]} {r}s" for r in labels if roles[r])
+    summary = (f'| {label} | {len(resolved)} | {counts} | {packs} | {roles["leader"]}/{total} | {composition} | '
+               f'{minimum} | {total - minimum} | {minimum} / {plan["projected_faced"]["typical"]} |')
+    assert summary in DOC, label
+    assert "| " + " | ".join([label, *(str(times[k]) for k in (*keys, "four_early"))]) + " |" in DOC
+    print(label, packs, "packs", total, "planned", minimum, "required", {k: str(v) for k, v in times.items()})
+    return tuple(resolved)
+
+
+class Layout(NamedTuple):
+    radius: int | D
+    spread: int | D
+    prefix: str | None
+    suffix: str | None
+    risk: str
+
+
+def layouts(tier, baseline, pool):
     limits, selection = pool["limits"], pool["selection"]
-    baseline = shared["layout"]
-    options = []
-    for slot, field, quota in (("prefix", "radius_m", row["prefixes"]), ("suffix", "spread_m", row["suffixes"])):
-        choices = []
+    assert selection == dict(scope="whole_schedule_before_entry", order=["prefix", "suffix"],
+                             sort_by=["radius_m", "spread_m"], weight_per_legal_tuple=1,
+                             excluded_pairs=[["unfurled", "tight_binding"]],
+                             on_empty="withhold_chronicle", on_stale="withhold_chronicle")
+    assert limits == dict(radius_m=[9, 16], spread_m=[1.5, 5],
+                          min_radius_minus_spread_m=6, max_radius_plus_spread_m=20)
+    t = tier["tier"]
+    axes = []
+    for slot, field, quota in (("prefix", "radius_m", tier["prefixes"]), ("suffix", "spread_m", tier["suffixes"])):
+        axis = {}
         for mod in pool["modifiers"]:
-            if mod["slot"] == slot:
-                assert mod["set"] == field
-                values = mod["values_by_tier"][tier - 1]
-                assert values == sorted(set(values))
-                for value in values:
-                    assert limits[field][0] <= value <= limits[field][1] and value != baseline[field]
-                    assert (value < baseline[field]) == (mod["id"] in {"folded", "tight_binding"})
-                    choices.append((mod["id"], value))
-        assert int(bool(choices)) == quota, (tier, slot)
-        options.append(choices or [(None, baseline[field])])
-
-    legal, rejected = [], Counter()
-    for (prefix, radius), (suffix, spread) in product(*options):
-        if [prefix, suffix] in selection["excluded_pairs"]:
-            rejected["pair"] += 1
-        elif radius - spread < limits["min_radius_minus_spread_m"]:
-            rejected["inner"] += 1
-        elif radius + spread > limits["max_radius_plus_spread_m"]:
-            rejected["outer"] += 1
-        else:
-            legal.append((radius, spread))
-    assert len(legal) == len(set(legal)) > 0 and rejected.total() == [0, 0, 0, 1, 5][tier - 1]
-    for index, choices in enumerate(options):
-        assert {value for _, value in choices} == {pair[index] for pair in legal}, (tier, choices)
-    print(f"T{tier} radius/spread (m) {legal}, excluded {dict(rejected)}")
+            if mod["slot"] != slot:
+                continue
+            assert mod["set"] == field
+            values = mod["values_by_tier"]
+            assert len(values) == 5
+            symbol = "R" if field == "radius_m" else "S"
+            cells = [mod["name"], mod["preview"], symbol] + [" or ".join(map(str, v)) or "—" for v in values]
+            assert "| " + " | ".join(cells) + " |" in DOC, mod["id"]
+            for value in values[t - 1]:
+                assert value != baseline[field] and value not in axis
+                assert limits[field][0] <= value <= limits[field][1]
+                assert (value < baseline[field]) == (mod["id"] in {"folded", "tight_binding"})
+                axis[value] = mod["id"]
+        assert int(bool(axis)) == quota
+        axes.append(axis or {baseline[field]: None})
+    legal = {}
+    for r, s in product(*axes):
+        p, q = axes[0][r], axes[1][s]
+        if [p, q] in selection["excluded_pairs"]:
+            continue
+        if r - s < limits["min_radius_minus_spread_m"] or r + s > limits["max_radius_plus_spread_m"]:
+            continue
+        risk = "higher" if r == 9 or r - s == 6 or r + s == 20 else "standard"
+        legal[r, s] = Layout(r, s, p, q, risk)
+    for i, axis in enumerate(axes):
+        assert set(axis) == {pair[i] for pair in legal}, (t, axis)
+    expected = [
+        [(12, 2.5)], [(10, 2.5), (14, 2.5)], [(12, 1.5), (12, 4)],
+        [(10, 1.5), (10, 4), (14, 4)], [(9, 1.5), (15, 4), (15, 5), (16, 4)],
+    ]
+    assert sorted(legal) == expected[t - 1]
+    assert len(axes[0]) * len(axes[1]) == [1, 2, 2, 4, 9][t - 1]
     return legal
 
 
-def check_tickets(pairs):
-    """Model every possible site approval subset, including no passed layouts."""
-    def draw(approved, ticket):
-        valid = [pair for pair in pairs if pair in approved]
-        return valid[ticket] if 0 <= ticket < len(valid) else None
+class Trial(NamedTuple):
+    """Synthetic full approvals for testing only. No live approvals are supplied."""
+    source: str
+    site: str
+    build: str
+    entry: str
+    band: str
+    objective: str
+    variant: str
+    schedule: tuple
+    boss: str
+    layout: Layout
+    offer: str
 
-    for flags in product((False, True), repeat=len(pairs)):
-        allowed = [pair for pair, passed in zip(pairs, flags) if passed]
-        assert [draw(set(allowed), i) for i in range(len(allowed))] == allowed
-        assert draw(set(allowed), -1) is None and draw(set(allowed), len(allowed)) is None
+
+def check_draws(trials, schedules):
+    def draw(eligible, ticket):
+        ordered = sorted(eligible, key=lambda x: x.layout[:2])
+        return ordered[ticket] if 0 <= ticket < len(ordered) else None
+
+    def revalidate(saved, eligible):
+        if saved is None or not saved.offer:
+            return None
+        return next((current for current in eligible if current == saved), None)
+
+    for flags in product((False, True), repeat=len(trials)):
+        eligible = [x for x, flag in zip(trials, flags) if flag]
+        shuffled = eligible[::-1]
+        assert draw(shuffled, -1) is None and draw(shuffled, len(eligible)) is None
+        for ticket, planned in enumerate(eligible):
+            saved = draw(shuffled, ticket)
+            # The same saved plan is checked at load and once more before travel.
+            loaded = revalidate(saved, shuffled)
+            assert loaded == planned and revalidate(loaded, eligible) == planned
+            revoked = [x for x in eligible if x != planned]
+            assert revalidate(loaded, revoked) is None
+            assert draw(revoked, ticket) != saved
+    for saved in trials:
+        assert revalidate(None, trials) is None and revalidate(saved, []) is None
+        alternate, = [key for key in schedules if key[0] == saved.objective and key[1] != saved.variant]
+        stale = [
+            saved._replace(build="updated"), saved._replace(site="different site"),
+            saved._replace(entry="changed facing"), saved._replace(offer="changed reward"),
+            saved._replace(source="base" if saved.source != "base" else "dlc_01"),
+            saved._replace(boss="other boss"), saved._replace(layout=saved.layout._replace(risk="changed")),
+            saved._replace(schedule=saved.schedule[::-1]),
+            saved._replace(variant=alternate[1], schedule=schedules[alternate]),
+        ]
+        assert revalidate(saved, stale) is None
+    return 2 ** len(trials)
+
+
+def check_completion(schedule, rules):
+    """Replay map-level signals. Local settlement and a bound terminal boss are explicit inputs."""
+    def requests(events):
+        next_fight = 0
+        for event in events:
+            if event in rules["stop_before_progress"]:
+                return 0
+            if event == next_fight and next_fight < len(schedule):
+                next_fight += 1
+            if event == "boss_death" and next_fight == len(schedule):
+                return rules["boss"]["reward_requests_per_cleared_run"]
+        return 0
+
+    settled = list(range(len(schedule)))
+    tail = ["boss_death", "boss_death", "receipt", "return", "reload"]
+    assert requests(settled) == 0 and requests(settled + tail) == 1
+    for i in settled:
+        assert requests(settled[:i] + ["outstanding"] + settled[i + 1:] + tail) == 0
+        assert requests(settled[:i] + settled + tail) == 1
+    for stop in rules["stop_before_progress"]:
+        assert requests(settled + [stop] + tail) == 0
+
+
+def check_matrix(tiers, pool, bosses, schedules, bands):
+    index = {b["name"]: b for b in bosses["candidates"]}
+    assert len(index) == len(bosses["candidates"]) == 8
+    assert {n for row in tiers["tiers"] for n in row["candidates"]} == index.keys()
+    assert [m["id"] for m in pool["modifiers"]] == ["folded", "unfurled", "tight_binding", "loose_leaves"]
+    counts, rejected, subsets = Counter(), 0, 0
+    all_pairs = set(product((9, 10, 12, 14, 15, 16), (1.5, 2.5, 4, 5)))
+    for t, (row, band) in enumerate(zip(tiers["tiers"], bands, strict=True), 1):
+        assert row["tier"] == t and row["reward_band"] == band and row["boss_band"]
+        assert "target_s" not in row
+        candidates = row["candidates"]
+        assert candidates and len(set(candidates)) == len(candidates)
+        assert any("base" in index[n]["sources"] for n in candidates)
+        for name in candidates:
+            boss = index[name]
+            low, high = boss["tier_band"]
+            assert low <= t <= high and boss["_spawnActorType"] in (3, 5, 6) and not boss["_isBlocked"]
+        legal = layouts(row, tiers["shared"]["layout"], pool)
+        assert {k for k, v in legal.items() if v.risk == "higher"} == (
+            set() if t < 4 else {(10, 4)} if t == 4 else {(9, 1.5), (15, 5), (16, 4)})
+        for source, name, key in product(("base", "dlc_01"), index, schedules):
+            trials = []
+            for pair in sorted(all_pairs):
+                if name not in candidates or source not in index[name]["sources"] or pair not in legal:
+                    rejected += 1
+                    continue
+                assert source != "base" or name not in ("Boss_Satyros", "Boss_Void_Knight_1")
+                trials.append(Trial(source, "test site", "build", "entry", band, *key,
+                                    schedules[key], name, legal[pair], "test offer"))
+                counts[source] += 1
+            if trials:
+                subsets += check_draws(trials, schedules)
+    assert counts == {"base": 126, "dlc_01": 156} and rejected == 11238 and subsets == 792
+    print("Synthetic combinations", dict(counts), rejected, "rejected,", subsets, "site filters")
 
 
 def check_links():
     count = 0
     for page in DESIGN.glob("*.md"):
-        for link in re.findall(r"\]\(([^)]+)\)", read(page)):
+        for link in re.findall(r"\]\(([^)]+)\)", page.read_text("utf-8")):
             if link.startswith("https://"):
                 continue
             path, _, fragment = link.partition("#")
             target = page.parent / path if path else page
             assert target.exists(), (page.name, link)
             if fragment:
-                headers = re.findall(r"^#+ (.*)$", read(target), re.M)
+                headers = re.findall(r"^#+ (.*)$", target.read_text("utf-8"), re.M)
                 assert fragment in {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headers}, link
             count += 1
     print(f"{count} local links including anchors")
 
 
 def main():
-    if not __debug__:
-        raise SystemExit("Run without -O to enable the design assertions.")
-    if sys.argv[1:] not in ([], ["-"]):
-        raise SystemExit("Usage: check_tiers.py [-]  (use - to read objectives.json from stdin)")
-    if len(sys.argv) == 1 and not (DESIGN / "data/objectives.json").exists():
-        raise SystemExit("Supply the pending objective draft on stdin with - as shown in design/TIERS.md.")
-    tiers, pool, bosses = map(draft, ("tiers", "modifiers", "bosses"))
+    if not __debug__ or sys.argv[1:] not in ([], ["-"]):
+        raise SystemExit("Run check_tiers.py [-] without -O. Use - for objectives.json on stdin.")
+    tiers, pool, data, bosses = map(draft, ("tiers", "modifiers", "objectives", "bosses"))
+    assert all(d["schema_version"] == 2 and d["status"] == HOLD for d in (tiers, pool, data))
+    assert bosses["schema_version"] == 1 and bosses["status"] == "pending_playtest"
     shared = tiers["shared"]
-    check_recipes(shared, draft("objectives"))
-    assert shared["layout"] == dict(type="player_relative_ring", radius_m=12, spread_m=2.5, interval_ms=150)
-    assert shared["handoff_budget_s"] == 5
-    assert pool["selection"] == dict(order=["prefix", "suffix"], weight_per_legal_tuple=1,
-                                     excluded_pairs=[["unfurled", "tight_binding"]], on_empty="withhold_chronicle")
-    assert pool["limits"] == dict(radius_m=[9, 16], spread_m=[1.5, 5],
-                                  min_radius_minus_spread_m=6, max_radius_plus_spread_m=20)
-    doc = read(DESIGN / "TIERS.md")
-    mods = pool["modifiers"]
-    assert [m["id"] for m in mods] == ["folded", "unfurled", "tight_binding", "loose_leaves"]
-    for mod in mods:
-        values = mod["values_by_tier"]
-        assert len(values) == 5 and any(values)
-        axis = {"radius_m": "R", "spread_m": "S"}[mod["set"]]
-        cells = [mod["name"], mod["preview"], axis] + [" or ".join(map(str, v)) or "—" for v in values]
-        assert "| " + " | ".join(cells) + " |" in doc, mod["id"]
-    index = {b["name"]: b for b in bosses["candidates"]}
-    assert len(index) == len(bosses["candidates"]) == 8
-    assert {name for row in tiers["tiers"] for name in row["candidates"]} == index.keys()
-    assert [t["tier"] for t in tiers["tiers"]] == [1, 2, 3, 4, 5]
-    expected = [
-        [(12, 2.5)], [(10, 2.5), (14, 2.5)], [(12, 1.5), (12, 4)],
-        [(10, 1.5), (10, 4), (14, 4)], [(9, 1.5), (15, 4), (15, 5), (16, 4)],
-    ]
-    counts = Counter()
-    risk = set()
-    for row, band, pairs in zip(tiers["tiers"], ["I", "II", "III", "IV", "V"], expected, strict=True):
-        tier, target = row["tier"], row["target_s"]
-        assert row["reward_band"] == band and row["boss_band"]
-        assert target["packs"] + shared["handoff_budget_s"] + target["boss"] == target["total"]
-        assert target["packs"] == 30 + 5 * (row["prefixes"] + row["suffixes"])
-        assert target["boss"] == 30 + 5 * ((tier - 1) // 2)
-        assert f'| {target["packs"]} + 5 + {target["boss"]} = {target["total"]} | {band} |' in doc
-        legal = layouts(row, shared, pool)
-        assert legal == pairs, tier
-        check_tickets(legal)
-        risk.update((r, s) for r, s in legal if r == 9 or r - s == 6 or r + s == 20)
-        assert len(set(row["candidates"])) == len(row["candidates"])
-        for name in row["candidates"]:
-            boss = index[name]
-            low, high = boss["tier_band"]
-            assert low <= tier <= high and boss["_spawnActorType"] in (3, 5, 6) and not boss["_isBlocked"]
-        for source in ("base", "dlc_01"):
-            available = [n for n in row["candidates"] if source in index[n]["sources"]]
-            assert available, (tier, source)
-            if source == "base":
-                assert not {"Boss_Satyros", "Boss_Void_Knight_1"}.intersection(available)
-            scenarios = set(product(shared["elite_slots"], legal, available))
-            assert len(scenarios) == 3 * len(legal) * len(available)
-            counts[source] += len(scenarios)
-    assert risk == {(10, 4), (9, 1.5), (15, 5), (16, 4)}
-    assert counts == {"base": 63, "dlc_01": 78}
-    print(f"Offline combinations by archive {dict(counts)}. Live eligibility unknown.")
+    check_contract(data, shared)
+    normal = {(o["id"], "normal"): o for o in data["objectives"]}
+    alts = {(o["id"], o["variant"]): o for o in data["alternates"]["routes"]}
+    assert len(data["objectives"]) == len(normal) == len(data["alternates"]["routes"]) == len(alts) == 3
+    assert normal.keys().isdisjoint(alts)
+    routes = normal | alts
+    schedules = {}
+    for row in tiers["routes"]:
+        key = row["id"], row["variant"]
+        assert key not in schedules
+        schedules[key] = expand(data, shared, routes[key], row)
+        check_completion(schedules[key], data["shared"])
+    assert schedules.keys() == routes.keys() and len(set(schedules.values())) == 6
+    for key in alts:
+        assert schedules[key][0] == schedules[key[0], "normal"][0]
+        assert schedules[key][-1] == schedules[key[0], "normal"][-1]
+        standard, alternate = normal[key[0], "normal"]["plan"], alts[key]["plan"]
+        rate = rounded(100 * standard["typical_active_s"] / alternate["typical_active_s"])
+        assert f"{rate}%" in DOC
+    check_matrix(tiers, pool, bosses, schedules, data["admission"]["tiers"])
     check_links()
+    print("Offline only. All schedules held.")
 
 
 if __name__ == "__main__":

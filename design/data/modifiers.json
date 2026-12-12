@@ -1,11 +1,14 @@
 {
-  "schema_version": 1,
-  "status": "pending_playtest",
+  "schema_version": 2,
+  "status": "hold_for_live_verification",
   "selection": {
+    "scope": "whole_schedule_before_entry",
     "order": ["prefix", "suffix"],
+    "sort_by": ["radius_m", "spread_m"],
     "weight_per_legal_tuple": 1,
     "excluded_pairs": [["unfurled", "tight_binding"]],
-    "on_empty": "withhold_chronicle"
+    "on_empty": "withhold_chronicle",
+    "on_stale": "withhold_chronicle"
   },
   "limits": {
     "radius_m": [9, 16],
@@ -20,7 +23,7 @@
       "name": "Folded",
       "set": "radius_m",
       "values_by_tier": [[], [10], [], [10], [9]],
-      "preview": "Packs start closer. Pick a gap before they close in."
+      "preview": "Packs start closer. Keep an exit as the last group arrives."
     },
     {
       "id": "unfurled",
@@ -28,7 +31,7 @@
       "name": "Unfurled",
       "set": "radius_m",
       "values_by_tier": [[], [14], [], [14], [15, 16]],
-      "preview": "Packs start farther out. Rush one group before the others join it."
+      "preview": "Packs start farther out. Rush one flank before the others join it."
     },
     {
       "id": "tight_binding",
@@ -36,7 +39,7 @@
       "name": "of the Tight Binding",
       "set": "spread_m",
       "values_by_tier": [[], [], [1.5], [1.5], [1.5]],
-      "preview": "Each pack starts bunched up. Circle to expose a target or hit the group together."
+      "preview": "Each pack starts bunched up. Circle to pick a target or strike the cluster."
     },
     {
       "id": "loose_leaves",
@@ -44,7 +47,7 @@
       "name": "of the Loose Leaves",
       "set": "spread_m",
       "values_by_tier": [[], [], [4], [4], [4, 5]],
-      "preview": "Each pack fans out. Watch the outer fighters before you commit to the middle."
+      "preview": "Each pack fans out. Watch the edges when you turn on the next group."
     }
   ]
 }
