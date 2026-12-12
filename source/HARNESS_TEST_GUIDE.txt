@@ -1,5 +1,24 @@
-Celestial Path -- Spawn Verification Harness v0.4.0-dev.1 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
-=============================================================================================================
+Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.2 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+===============================================================================================================
+
+[What's New in 0.4.0-dev.2]
+  - Density test (map-scale spawn count + load test), only inside Field 200 / 300:
+      Ctrl+Alt+D          : density run, [Density] Total = 238 actors
+      Shift + Ctrl+Alt+D  : stress run, [Density] StressTotal = 300 actors (same pack rules)
+      Atlas sidebar       : "Density Test (238)" / "Stress Test (300)" buttons next to the run buttons
+    The [Spawn] PackKeys bandits arrive in packs of 24 (238 = 10 packs, 300 = 13 packs), each from the next of
+    6 directions, about 14 m from you. The next pack comes once 2 or fewer bandits of the earlier packs are
+    still alive, so at most 26 are alive at once. It also waits at least 2 s after the previous pack, and
+    while the game runs below 15 fps. After the last kill the run continues as usual (boss, reward, COMPLETE).
+    Ctrl+Alt+8 aborts at any time.
+  - Run HUD: while a run is live in Field 200 / 300 and the Atlas is closed, a small panel on the left shows
+    slain / planned, remaining (and how many are on the field), pack (and "next at 2 left"), boss, run time
+    and fps. It takes no input and does not change the cursor. It stays 10 s after the run ends.
+    [Overlay] RunHud=0 turns it off.
+  - Load lines in the log: every 10 s and at each pack start, "Load (...)" gives alive / companions / bodies,
+    fps and worst frame, and the server pump time. The run ends with one "Density summary" line.
+  - Quiet logging: a density run writes the first 40 per-actor lines, then only counts them (every log line
+    is flushed to disk, which would itself slow the game). Refusals and anomalies are always written.
 
 [What's New in 0.4.0-dev.1]
   - Spawn verification harness: spawn any [TestSpawn] candidate by name, in front of you, inside Field 200 / 300.
@@ -28,9 +47,10 @@ Celestial Path -- Spawn Verification Harness v0.4.0-dev.1 Live Test Guide (Crims
 [1] Staged Live Verification
 
   A. Startup
-     - Log: "Celestial Path 0.4.0-dev.1 (... spawn verification harness ...)".
+     - Log: "Celestial Path 0.4.0-dev.2 (... spawn verification harness + density test ...)".
      - Log: "Test spawn harness: 3 candidates (3 names), 8.0m ahead, forced hostile, HP scaling off, companion
        delay 1000 ms." followed by one "candidate #N: <name> = <key>" line each.
+     - Log: "Density test: total=238 stress=300 (plan cap 504) pack=24 nextAt<=2 ... run HUD on ...".
 
   B. Enter RoguelikeField (200) with Ctrl+Alt+2. Wait until the world has loaded.
 
@@ -67,13 +87,47 @@ Celestial Path -- Spawn Verification Harness v0.4.0-dev.1 Live Test Guide (Crims
 
   I. Return to MainField with Ctrl+Alt+4. NPCs nearby behave normally; no crime or wanted status.
 
-[2] Testing boss candidates
+[2] Density and load test (Field 200)
+  Optional first pass: with the game closed, set [Density] Total=60 to see three packs end to end quickly,
+  then put it back to 238.
+
+  A. Enter RoguelikeField (200) with Ctrl+Alt+2. Stand somewhere open. Press Ctrl+Alt+D.
+     - Log: "Run #N START field=200 profile=density: 238 actors in 10 packs of 24, next pack when <=2 are left
+       alive (at most 26 alive), ...".
+     - Log: "Load (pack 1 start, 24 actors, waited 0.0s) ...".
+     - HUD (left side): "CHRONICLE - DENSITY TEST  SPAWNING", Slain 0 / 238, Remaining 238, Pack 1 / 10.
+       One bandit appears about every 0.15 s, so a full pack takes about 3.6 s.
+  B. Fight. Check while you play:
+     - The HUD counts match what you see: Slain goes up by one per kill, "on field" matches the bandits around
+       you, Remaining = 238 - slain (minus any that vanished, and any spawn the game refused).
+     - A "Refused N spawns" line on the HUD means the game turned spawns down. The cheat-spawn ceiling is still
+       unmeasured (CP-Q6), so note when it started and how many were alive; the log has the refusal code.
+     - The next pack starts only when 2 or fewer are left, from a new direction; never more than 26 alive.
+     - Whether the pacing feels right (pack size, how early the next pack comes). [Density] WaveSize and
+       NextWaveAt change it with the game closed.
+     - Whether the game stutters, how low the HUD fps goes, and when (many alive? many bodies? a new pack?).
+     - Bodies disappear about 4 s after death.
+  C. After the last kill: boss (about 3 s later), reward, "RUN COMPLETE" on the HUD for 10 s.
+     - Log: "Density summary (density): planned=238 attempted=238 slain=... gone=... | peak alive=...
+       companions=... bodies=... | min fps=... worst frame=...ms | pump max=...ms | ...".
+  D. Stress run: press Shift+Ctrl+Alt+D (300 actors, 13 packs, same pack rules). The same checks, with the
+     focus on frame rate over a longer run: when it drops, and whether it recovers once the field thins out.
+     For a heavier load, raise [Density] WaveSize or NextWaveAt (each at most 60) with the game closed: at most
+     WaveSize + NextWaveAt are alive at once.
+  E. Abort: during a run, press Ctrl+Alt+8. Every living bandit leaves; the HUD shows "RUN FAILED" for 10 s
+     (an abort is recorded as a failed run); the log has a "Density summary" line.
+  F. Ctrl+Alt+6 during a run: "Run counts: profile=density slain=... pack=.../10 ... peaks ...".
+  G. Return to MainField with Ctrl+Alt+4. The HUD disappears.
+
+[3] Testing boss candidates
   1. With the game closed, put up to 16 internal character names into [TestSpawn] Names.
   2. Run: python -I analysis/resolve_keys.py --write   (it refuses unknown, blocked or unspawnable rows).
   3. Redeploy CelestialPath.ini. In game, cycle through the list with Ctrl+Alt+0. For each candidate, note:
      does the AI engage, does it use its own patterns, does an HP bar appear, does it leave cleanly
      when killed or aborted, and what the companion lines say.
 
-[3] What to send back
+[4] What to send back
   - CelestialPath.log (it is overwritten on every launch: copy it before restarting the game).
   - Per candidate: what appeared at the spawn spot, whether it fought, its patterns, the HP bar.
+  - Density / stress runs: how long the run took, where the frame rate dropped, whether the HUD counts
+    matched what you saw, and a screenshot of the HUD if anything looked wrong.
