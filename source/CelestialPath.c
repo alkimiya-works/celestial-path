@@ -35,7 +35,7 @@
 #include "gates_2_06_1.h"
 #include "overlay_bridge.h"
 
-#define CP_VERSION "0.4.0-dev.2"
+#define CP_VERSION "0.4.0-dev.3"
 
 /* Return addresses verified by verify_gates.py against CrimsonDesert.exe 1.0.0.3850. */
 #define CP_RET_LOADSLOT_QUEUE          0x98EC6D5u  /* LoadSlot's QueueRequest call (soft .sxdata gate) */

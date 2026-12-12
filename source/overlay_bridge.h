@@ -22,7 +22,7 @@ typedef enum CpUiAction {
 
 /* [TestSpawn] candidate list shared with the overlay (names are ASCII internal character names). */
 #define CP_TEST_SPAWN_MAX 16u
-#define CP_TEST_NAME_LEN 48u
+#define CP_TEST_NAME_LEN 64u   /* longest 2.06.1 boss candidate name is 49 characters */
 
 typedef enum CpRunProfile {
     CP_RUN_PROFILE_STANDARD = 0,     /* bandit packs */

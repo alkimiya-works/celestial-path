@@ -11,7 +11,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Spawn",
@@ -22,7 +28,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Spawn",
@@ -33,7 +45,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Spawn",
@@ -44,7 +62,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Spawn",
@@ -55,7 +79,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Spawn",
@@ -66,7 +96,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Boss",
@@ -77,7 +113,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "Boss",
@@ -108,7 +150,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "TestSpawn",
@@ -119,7 +167,13 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     },
     {
       "section": "TestSpawn",
@@ -130,7 +184,147 @@
         "characterinfo",
         "characterinfo.dlc_01"
       ],
-      "spawn_actor_type": 3
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "MiddleBoss_Sizlek_DualDagger_50801",
+      "key": 1002617,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101",
+      "key": 1002624,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
+      "key": 1000914,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "Boss_Satyros",
+      "key": 1004275,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "MiddleBoss_Gregor_TwoHandHalberd_50807",
+      "key": 1002618,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "Boss_Void_Knight_1",
+      "key": 1004269,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "Boss_AncientPriscus_60014",
+      "key": 1002650,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
+    },
+    {
+      "section": "TestSpawn",
+      "name": "Boss_GearhornRENW_55510",
+      "key": 1002037,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3,
+      "companion_screen": {
+        "_isHirable": 0,
+        "_mercenaryInfo": 255,
+        "_ownedMercenaryCharacterInfo": 0,
+        "_vehicleInfo": 0
+      }
     }
   ],
   "problems": []

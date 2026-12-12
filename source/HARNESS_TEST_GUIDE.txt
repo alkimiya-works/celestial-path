@@ -1,5 +1,15 @@
-Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.2 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.3 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
 ===============================================================================================================
+
+[What's New in 0.4.0-dev.3]
+  - Boss candidates: [TestSpawn] now lists the design track's eight boss candidates after the three PoC 2
+    actors (11 in all): #3 Sizlek, #4 Walter Lanford, #5 Bradie Gu, #6 Satyros (DLC), #7 Gregor,
+    #8 Knight of Void (DLC), #9 Priscus, #10 Clockwork White Horn. See [3].
+  - Mercenary/summon screen: analysis/resolve_keys.py now refuses any character that could reach the
+    persisted mercenary, pet or mount data (_spawnActorType 4, or any hire, mercenary or vehicle link).
+    All 11 candidates pass.
+  - Longer names (up to 63 characters) show in full in the log and the Atlas list.
+  - Nothing else changed since 0.4.0-dev.2; [2] (density test) is the same.
 
 [What's New in 0.4.0-dev.2]
   - Density test (map-scale spawn count + load test), only inside Field 200 / 300:
@@ -41,14 +51,15 @@ Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.2 Live Test Guide (Cri
   2. Use the dedicated TEST save slot.
   3. Close CrimsonDesert.exe before files are deployed.
   4. Check CelestialPath.ini [TestSpawn]: Names and Keys have the same number of entries
-     (python -I analysis/resolve_keys.py --write fills Keys from Names; at most 16 names).
+     (python -I analysis/resolve_keys.py --write fills Keys from Names; at most 16 names; it refuses
+     mercenaries, summons, pets and mounts).
   5. Load the test slot somewhere outdoors and quiet.
 
 [1] Staged Live Verification
 
   A. Startup
-     - Log: "Celestial Path 0.4.0-dev.2 (... spawn verification harness + density test ...)".
-     - Log: "Test spawn harness: 3 candidates (3 names), 8.0m ahead, forced hostile, HP scaling off, companion
+     - Log: "Celestial Path 0.4.0-dev.3 (... spawn verification harness + density test ...)".
+     - Log: "Test spawn harness: 11 candidates (11 names), 8.0m ahead, forced hostile, HP scaling off, companion
        delay 1000 ms." followed by one "candidate #N: <name> = <key>" line each.
      - Log: "Density test: total=238 stress=300 (plan cap 504) pack=24 nextAt<=2 ... run HUD on ...".
 
@@ -119,15 +130,30 @@ Celestial Path -- Spawn Harness + Density Test v0.4.0-dev.2 Live Test Guide (Cri
   F. Ctrl+Alt+6 during a run: "Run counts: profile=density slain=... pack=.../10 ... peaks ...".
   G. Return to MainField with Ctrl+Alt+4. The HUD disappears.
 
-[3] Testing boss candidates
-  1. With the game closed, put up to 16 internal character names into [TestSpawn] Names.
-  2. Run: python -I analysis/resolve_keys.py --write   (it refuses unknown, blocked or unspawnable rows).
-  3. Redeploy CelestialPath.ini. In game, cycle through the list with Ctrl+Alt+0. For each candidate, note:
-     does the AI engage, does it use its own patterns, does an HP bar appear, does it leave cleanly
-     when killed or aborted, and what the companion lines say.
+[3] Boss candidates (#3 - #10, CP-Q17)
+  The design track's trial cards (design/BOSS_CANDIDATES.md, design/BOSS_PLAYTEST.md) say what to try with
+  each one. #1 (the PoC 2 bandit leader) is the control: test it first so the others can be compared with it.
+  Satyros (#6) and Knight of Void (#8) exist only in the DLC tables.
+
+  1. Enter RoguelikeField (200) with Ctrl+Alt+2 somewhere open and flat. Use the Atlas list ("Test Spawn
+     (harness)") to pick a candidate by number, or Ctrl+Alt+0 to step through the list.
+  2. One candidate at a time. For each, note:
+     - what appears at the spawn spot (the boss alone, or extra actors: the log lists every actor created);
+     - whether it engages you, and whether it uses its own attack patterns away from its home arena;
+     - whether a boss HP bar appears;
+     - how it ends: killed ("Death (NotifyDead)" then "Reclaim (dead body)") or sent away with Ctrl+Alt+8
+       ("Reclaim (abort command)"), and whether anything stays behind.
+  3. If a candidate does nothing, gets stuck, or behaves oddly, press Ctrl+Alt+8, return with Ctrl+Alt+4 and
+     enter again before the next candidate, so every candidate starts from a fresh field.
+  4. ScaleHp stays 0 here: these are native-HP observations. [TestSpawn] ForceHostile=1 makes each candidate
+     hostile to you like a run boss.
+  5. To try other names: with the game closed, edit [TestSpawn] Names (at most 16), run
+     python -I analysis/resolve_keys.py --write (it refuses unknown, blocked, unspawnable and mercenary/summon
+     rows), and redeploy CelestialPath.ini.
 
 [4] What to send back
   - CelestialPath.log (it is overwritten on every launch: copy it before restarting the game).
-  - Per candidate: what appeared at the spawn spot, whether it fought, its patterns, the HP bar.
+  - Per candidate (#0 - #10): what appeared at the spawn spot, whether it fought, its patterns, the HP bar,
+    and how it ended.
   - Density / stress runs: how long the run took, where the frame rate dropped, whether the HUD counts
     matched what you saw, and a screenshot of the HUD if anything looked wrong.
