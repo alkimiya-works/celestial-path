@@ -3,12 +3,14 @@ param(
     [string]$BuildRoot = '',
     [string]$CacheRoot = ''
 )
-# Builds Celestial Path PoC #1.5 ASI (C11 core + C++17 standalone DX12 Dear ImGui overlay),
-# runs native selftest, headless DX12/WIC/ImGui SRV smoke test, and non-game LoadProbe.
+# Builds Celestial Path PoC #2 ASI (C11 core + combat_loop.c + C++17 standalone DX12 Dear ImGui overlay),
+# runs native selftest, headless DX12/WIC/ImGui SRV smoke test, non-game LoadProbe, and (when the game executable is
+# present) the read-only gate replay verify_gates.py.
 # Outputs:
-#   <project>\build\poc1_5\install   CelestialPath.asi, CelestialPath.ini, assets\celestial_atlas_bg.png,
-#                                    CelestialAstrolabe.field.json, POC1_5_TEST_GUIDE.txt
-#   <project>\build\poc1_5\test      CelestialPathSelfTest.exe, Dx12SmokeTest.exe, LoadProbe.exe (never installed)
+#   <project>\build\poc2\install   CelestialPath.asi, CelestialPath.ini, assets\celestial_atlas_bg.png,
+#                                  CelestialAstrolabe.field.json, POC2_TEST_GUIDE.txt
+#   <project>\build\poc2\test      CelestialPathSelfTest.exe, Dx12SmokeTest.exe, LoadProbe.exe (never installed)
+#   <project>\build\poc2\gate-verification.json
 # Never touches game or DMM folders.
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
@@ -23,7 +25,7 @@ if (-not $Zig) {
     }
 }
 if (-not (Test-Path -LiteralPath $Zig -PathType Leaf)) { throw "zig.exe not found at $Zig (set -Zig or ZIG_EXE)" }
-if (-not $BuildRoot) { $BuildRoot = Join-Path $project 'build\poc1_5' }
+if (-not $BuildRoot) { $BuildRoot = Join-Path $project 'build\poc2' }
 if (-not $CacheRoot) { $CacheRoot = Join-Path $project 'build\cache' }
 $env:ZIG_GLOBAL_CACHE_DIR = Join-Path $CacheRoot 'global'
 $env:ZIG_LOCAL_CACHE_DIR = Join-Path $CacheRoot 'local'
@@ -48,7 +50,7 @@ $imgui   = Join-Path $src 'third_party\imgui'
 $atlasPng = Join-Path $src 'assets\celestial_atlas_bg.png'
 $embedHdr = Join-Path $obj 'embedded_atlas_bg.h'
 
-# 0. Generate embedded PNG header into build\poc1_5\obj\ so DMM single-ASI deploy carries the high-res star-chart
+# 0. Generate embedded PNG header into build\poc2\obj\ so DMM single-ASI deploy carries the high-res star-chart
 $py = $env:PYTHON_EXE
 if (-not $py -or -not (Test-Path -LiteralPath $py -PathType Leaf)) {
     $venvPy = Join-Path $env:USERPROFILE 'Documents\Codex\2026-11-11\new-chat\work\venus-tools-venv\Scripts\python.exe'
@@ -129,17 +131,27 @@ $probe = Join-Path $test 'LoadProbe.exe'
 Invoke-Native 'LoadProbe compilation' $Zig @('cc', '-target', 'x86_64-windows-gnu', '-std=c11', '-O2', (Join-Path $src 'load_probe.c'), '-o', $probe)
 Invoke-Native 'LoadProbe (must stay inactive outside CrimsonDesert.exe)' $probe @($asi)
 
-# 7. Stage deployment package in build\poc1_5\install
+# 7. Read-only gate replay against the installed game executable (skipped when it is not present)
+$gameExe = $env:CRIMSON_DESERT_EXE
+if (-not $gameExe) { $gameExe = 'C:\Program Files (x86)\Steam\steamapps\common\Crimson Desert\bin64\CrimsonDesert.exe' }
+if (Test-Path -LiteralPath $gameExe -PathType Leaf) {
+    $env:PYTHONIOENCODING = 'utf-8'
+    Invoke-Native 'Gate replay (verify_gates.py)' $py @('-I', (Join-Path $src 'verify_gates.py'), $src, $gameExe, (Join-Path $BuildRoot 'gate-verification.json'))
+} else {
+    Write-Output "  Gate replay skipped: $gameExe not found (set CRIMSON_DESERT_EXE)."
+}
+
+# 8. Stage deployment package in build\poc2\install
 Copy-Item -LiteralPath (Join-Path $src 'CelestialPath.ini') -Destination (Join-Path $install 'CelestialPath.ini') -Force
 Copy-Item -LiteralPath $atlasPng -Destination (Join-Path $installAssets 'celestial_atlas_bg.png') -Force
 if (Test-Path -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json')) {
     Copy-Item -LiteralPath (Join-Path $src 'dmm\CelestialAstrolabe.field.json') -Destination (Join-Path $install 'CelestialAstrolabe.field.json') -Force
 }
-Copy-Item -LiteralPath (Join-Path $src 'POC1_5_TEST_GUIDE.txt') -Destination (Join-Path $install 'POC1_5_TEST_GUIDE.txt') -Force
+Copy-Item -LiteralPath (Join-Path $src 'POC2_TEST_GUIDE.txt') -Destination (Join-Path $install 'POC2_TEST_GUIDE.txt') -Force
 Remove-Item -LiteralPath (Join-Path $install 'CelestialPath.lib'), (Join-Path $install 'CelestialPath.pdb') -ErrorAction SilentlyContinue
 
 Get-ChildItem -LiteralPath $install -Recurse -File | Sort-Object FullName | Get-FileHash -Algorithm SHA256 | ForEach-Object {
     $rel = $_.Path.Substring($install.Length + 1)
     "SHA256 $($_.Hash)  $rel"
 }
-Write-Output 'POC1_5_BUILD_SELFTEST_DX12SMOKE_PROBE_PASSED'
+Write-Output 'POC2_BUILD_SELFTEST_DX12SMOKE_PROBE_GATES_PASSED'
