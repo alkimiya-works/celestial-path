@@ -1,4 +1,4 @@
-/* Native unit tests for Celestial Path PoC #1 pure helpers and ABI layouts. */
+/* Native unit tests for Celestial Path PoC #1 / #2 pure helpers and ABI layouts. */
 #define CP_SELF_TEST 1
 #include "CelestialPath.c"
 
@@ -121,6 +121,229 @@ int main(void) {
     CHECK(!cp_is_closable_ingame_screen(0x0Fu), "screen 0x0F (hud-play) never closed");
     CHECK(!cp_is_closable_ingame_screen(0x11u), "screen 0x11 (hud-play + interaction) never closed");
     CHECK(!cp_is_closable_ingame_screen(0x00u), "screen 0x00 never closed");
+
+    /* 10. PoC #2: Troc message, packet and payload layouts */
+    {
+        const float sp_pos[3] = {1.0f, 2.0f, 3.0f};
+        const float sp_rot[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+        const float sp_scale[3] = {1.0f, 1.0f, 1.0f};
+        uint8_t spawn[CP_SPAWN_PAYLOAD_SIZE];
+        cp_build_spawn_payload(spawn, 50025u, 0xA0000001u, sp_pos, sp_rot, sp_scale, CP_SPAWN_KIND_CHEAT, 0u);
+        uint32_t u = 0;
+        float f = 0.0f;
+        memcpy(&u, spawn + 0, 4);  CHECK(u == 50025u, "spawn +0 character key");
+        memcpy(&u, spawn + 8, 4);  CHECK(u == 0xA0000001u, "spawn +8 reference actor key");
+        memcpy(&f, spawn + 20, 4); CHECK(f == 3.0f, "spawn +12 position z");
+        memcpy(&f, spawn + 36, 4); CHECK(f == 1.0f, "spawn +24 quat w");
+        CHECK(spawn[52] == 1 && spawn[53] == 0x2A, "spawn C=1, D=0x2A");
+        memcpy(&u, spawn + 54, 4); CHECK(u == 0u, "spawn E (u32) zero");
+
+        uint8_t bytes[CP_TROC_HEADER_SIZE + CP_TROC_MAX_PAYLOAD];
+        uint16_t total = cp_build_troc_message(bytes, sizeof(bytes), 0x1234u, spawn, CP_SPAWN_PAYLOAD_SIZE);
+        uint16_t w = 0;
+        CHECK(total == CP_TROC_HEADER_SIZE + CP_SPAWN_PAYLOAD_SIZE, "troc total = header + payload");
+        memcpy(&w, bytes, 2);     CHECK(w == 0x1234u, "troc msg id");
+        CHECK(bytes[2] == 0, "troc flag byte 0");
+        memcpy(&w, bytes + 3, 2); CHECK(w == CP_SPAWN_PAYLOAD_SIZE, "troc content length");
+        CHECK(memcmp(bytes + CP_TROC_HEADER_SIZE, spawn, CP_SPAWN_PAYLOAD_SIZE) == 0, "troc content copied");
+        CHECK(cp_build_troc_message(bytes, 10u, 1u, spawn, CP_SPAWN_PAYLOAD_SIZE) == 0, "troc overflow rejected");
+        CHECK(cp_build_troc_message(bytes, sizeof(bytes), 1u, spawn, CP_TROC_MAX_PAYLOAD + 1u) == 0, "troc max payload enforced");
+
+        _Alignas(16) uint8_t packet[CP_TROC_PACKET_SIZE];
+        int sender_marker = 7;
+        cp_build_troc_packet(packet, &sender_marker, bytes, total);
+        void *pp = NULL;
+        memcpy(&pp, packet + OFF_PACKET_SENDER, sizeof(pp)); CHECK(pp == (void *)&sender_marker, "packet +0 sender");
+        memcpy(&w, packet + OFF_PACKET_TOTAL_LEN, 2);        CHECK(w == total, "packet +0x10 total");
+        memcpy(&pp, packet + OFF_PACKET_RAW_PTR, sizeof(pp)); CHECK(pp == (void *)bytes, "packet +0x18 bytes");
+        CHECK(packet[OFF_PACKET_TRUSTED] == 0, "packet +0x38 untrusted");
+
+        uint8_t kill[CP_KILL_PAYLOAD_SIZE];
+        cp_build_kill_payload(kill, 0x12345678u);
+        memcpy(&u, kill, 4);     CHECK(u == 0x12345678u, "kill target key");
+        memcpy(&u, kill + 4, 4); CHECK(u == 0u, "kill lethal flag 0");
+
+        uint8_t vary[CP_VARYSTAT_PAYLOAD_SIZE];
+        cp_build_varystat_payload(vary, 0x11u, 1000000u, 1u, -250, 1u, 1u);
+        int32_t amount = 0;
+        memcpy(&u, vary + 4, 4);      CHECK(u == 1000000u, "varystat stat key");
+        memcpy(&amount, vary + 9, 4); CHECK(vary[8] == 1 && amount == -250, "varystat op/amount");
+        CHECK(vary[13] == 1 && vary[14] == 1, "varystat modeA/modeB");
+
+        uint8_t ground[CP_ITEM_GROUND_PAYLOAD_SIZE];
+        const float drop[3] = {-10661.75f, 1801.5f, -3881.25f};
+        cp_build_item_ground_payload(ground, 720002u, 5, drop);
+        int64_t count = 0;
+        memcpy(&u, ground, 4);         CHECK(u == 720002u, "ground item key");
+        memcpy(&count, ground + 4, 8); CHECK(count == 5, "ground count");
+        memcpy(&f, ground + CP_ITEM_GROUND_OFF_DROP_POS + 4, 4); CHECK(f == 1801.5f, "ground drop pos y @206");
+        memcpy(&f, ground + CP_ITEM_GROUND_OFF_DROP_ROT + 12, 4); CHECK(f == 1.0f, "ground drop quat w @190");
+        memcpy(&f, ground + CP_ITEM_GROUND_OFF_TRANSFORM, 4);    CHECK(f == -10661.75f, "ground transform pos x @150");
+        CHECK(CP_ITEM_GROUND_OFF_DROP_POS + 12u + 18u == CP_ITEM_GROUND_PAYLOAD_SIZE, "ground layout ends at 236");
+
+        uint8_t create[CP_CREATE_ITEM_PAYLOAD_SIZE];
+        cp_build_create_item_payload(create, 720002u, 5, 65535u);
+        int64_t iid = 0;
+        memcpy(&iid, create, 8);         CHECK(iid == -1, "create instance id -1");
+        memcpy(&u, create + 8, 4);       CHECK(u == 720002u, "create item key");
+        memcpy(&count, create + 14, 8);  CHECK(count == 5, "create count");
+        CHECK(create[93] == 0 && create[361] == 1, "create socket count 0, trailing flag 1");
+    }
+
+    /* 11. PoC #2: pack layout, spawn plan, key list parser */
+    {
+        float off[3];
+        cp_pack_member_offset(3u, 1u, 0u, 0u, 12.0f, 2.5f, 0.5f, off);
+        CHECK(fabsf(off[0]) < 1e-4f && fabsf(off[2] - 12.0f) < 1e-4f && off[1] == 0.5f, "pack 0 straight ahead");
+        float max_r = 0.0f, min_r = 1e9f;
+        for (uint32_t p = 0; p < 3; ++p)
+            for (uint32_t m = 0; m < 4; ++m) {
+                cp_pack_member_offset(3u, 4u, p, m, 12.0f, 2.5f, 0.5f, off);
+                float r = sqrtf(off[0] * off[0] + off[2] * off[2]);
+                if (r > max_r) max_r = r;
+                if (r < min_r) min_r = r;
+            }
+        CHECK(min_r >= 9.4f && max_r <= 14.6f, "members stay within radius +- spread");
+
+        const uint32_t packs_k[3] = {50025u, 50028u, 50027u};
+        const uint32_t twisted_k[3] = {53201u, 53202u, 53228u};
+        uint32_t ck = 0, member = 0;
+        uint8_t role = 0, pack = 0;
+        cp_plan_spawn(0u, CP_PROFILE_STANDARD, 4u, 2u, packs_k, 3u, twisted_k, 3u, &ck, &role, &pack, &member);
+        CHECK(role == CP_ROLE_PACK && ck == 50025u && pack == 0 && member == 0, "standard plan uses pack keys");
+        cp_plan_spawn(5u, CP_PROFILE_TWISTED, 4u, 2u, packs_k, 3u, twisted_k, 3u, &ck, &role, &pack, &member);
+        CHECK(role == CP_ROLE_TWISTED && pack == 1 && member == 1 && ck == twisted_k[2], "twisted plan: first members twisted");
+        cp_plan_spawn(6u, CP_PROFILE_TWISTED, 4u, 2u, packs_k, 3u, twisted_k, 3u, &ck, &role, &pack, &member);
+        CHECK(role == CP_ROLE_PACK && member == 2, "twisted plan: remaining members bandits");
+        cp_plan_spawn(1u, CP_PROFILE_TWISTED, 4u, 2u, packs_k, 3u, twisted_k, 0u, &ck, &role, &pack, &member);
+        CHECK(role == CP_ROLE_PACK, "twisted plan without twisted keys falls back to packs");
+
+        uint32_t keys[CP_KEY_LIST_MAX];
+        CHECK(cp_parse_u32_list(L"50025, 50028,50027", keys, CP_KEY_LIST_MAX) == 3u && keys[2] == 50027u, "key list parsed");
+        CHECK(cp_parse_u32_list(L"0x10", keys, CP_KEY_LIST_MAX) == 1u && keys[0] == 16u, "hex key parsed");
+        CHECK(cp_parse_u32_list(L"", keys, CP_KEY_LIST_MAX) == 0u, "empty list");
+        CHECK(cp_parse_u32_list(L"12,abc", keys, CP_KEY_LIST_MAX) == 0u, "malformed list rejected");
+        CHECK(cp_parse_u32_list(L"0", keys, CP_KEY_LIST_MAX) == 0u, "zero key rejected");
+        CHECK(cp_parse_u32_list(L"1,2,3,4,5,6,7,8,9", keys, CP_KEY_LIST_MAX) == 0u, "too many keys rejected");
+    }
+
+    /* 12. PoC #2: track set, key set, hostility rule */
+    {
+        static CpTrackSet ts;
+        memset(&ts, 0, sizeof(ts));
+        CHECK(cp_track_add(&ts, 0u, 1u, CP_ROLE_PACK, 0, 10u) == NULL, "key 0 never tracked");
+        CHECK(cp_track_add(&ts, 0x100u, 1u, CP_ROLE_NONE, 0, 10u) == NULL, "role NONE never tracked");
+        CHECK(cp_track_add(&ts, 0x100u, 50025u, CP_ROLE_PACK, 0, 10u) != NULL, "track add");
+        CHECK(cp_track_add(&ts, 0x100u, 50025u, CP_ROLE_PACK, 0, 11u) == &ts.e[0] && ts.count == 1, "track add is idempotent");
+        cp_track_add(&ts, 0x101u, 53201u, CP_ROLE_TWISTED, 0, 12u);
+        cp_track_add(&ts, 0x102u, 50011u, CP_ROLE_BOSS, 0, 13u);
+        CHECK(cp_track_count(&ts, CP_ROLES_PURGE, CP_TRACK_ALIVE) == 2u, "two purge actors alive");
+        CHECK(cp_track_mark_dead(&ts, 0x100u, 20u), "first death counts");
+        CHECK(!cp_track_mark_dead(&ts, 0x100u, 21u), "repeated NotifyDead ignored");
+        CHECK(!cp_track_mark_dead(&ts, 0x999u, 21u), "unknown key ignored");
+        CHECK(!cp_track_mark_gone(&ts, 0x100u, 30u) && ts.e[0].state == CP_TRACK_DEAD && ts.e[0].removed, "dead body removed stays DEAD");
+        CHECK(cp_track_mark_gone(&ts, 0x101u, 31u) && ts.e[1].state == CP_TRACK_GONE, "alive -> GONE when it vanishes");
+        CHECK(cp_track_count(&ts, CP_ROLES_PURGE, CP_TRACK_ALIVE) == 0u, "purge complete");
+        CHECK(cp_track_count(&ts, CP_ROLES_ALL, CP_TRACK_FREE) == 3u, "any-state count");
+        CHECK(cp_track_compact(&ts) == 2u && ts.count == 1u && ts.e[0].key == 0x102u, "compact keeps unresolved-not-yet entries");
+        for (uint32_t i = 0; i < CP_TRACK_MAX + 4u; ++i) cp_track_add(&ts, 0x1000u + i, 1u, CP_ROLE_PACK, 0, 1u);
+        CHECK(ts.count == CP_TRACK_MAX, "track set capped");
+
+        static volatile LONG ks[CP_KEYSET_SIZE], kr[CP_KEYSET_SIZE];
+        bool all_in = true;
+        for (uint32_t i = 1; i <= 2u * CP_TRACK_MAX; ++i)
+            all_in = all_in && cp_keyset_insert(ks, kr, 0xC0000000u + i * 977u, (uint8_t)(1u + i % 3u));
+        CHECK(all_in, "key set holds 2x the track capacity");
+        bool all_found = true;
+        for (uint32_t i = 1; i <= 2u * CP_TRACK_MAX; ++i)
+            all_found = all_found && cp_keyset_role(ks, kr, 0xC0000000u + i * 977u) == (uint8_t)(1u + i % 3u);
+        CHECK(all_found, "key set lookups");
+        CHECK(cp_keyset_role(ks, kr, 0xA0000001u) == CP_ROLE_NONE, "unknown key -> NONE");
+        CHECK(cp_keyset_role(ks, kr, 0u) == CP_ROLE_NONE, "key 0 -> NONE");
+        cp_keyset_insert(ks, kr, 0xC0000000u + 977u, CP_ROLE_BOSS);
+        CHECK(cp_keyset_role(ks, kr, 0xC0000000u + 977u) == CP_ROLE_BOSS, "re-insert updates the role");
+
+        const uint32_t player = 0xA0000123u, npc = 0x80000042u, mob = 0xC0000001u, mob2 = 0xC0000002u;
+        CHECK(cp_hostility_override(CP_ROLE_TWISTED, CP_ROLE_NONE, mob, player, true, true) == (int)CP_REL_ENEMY, "twisted vs player -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_NONE, CP_ROLE_TWISTED, player, mob, true, true) == (int)CP_REL_ENEMY, "player vs twisted -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_TWISTED, CP_ROLE_NONE, mob, player, false, true) == -1, "standard profile leaves soldiers vanilla");
+        CHECK(cp_hostility_override(CP_ROLE_PACK, CP_ROLE_TWISTED, mob, mob2, true, true) == (int)CP_REL_ALLY, "warband allied");
+        CHECK(cp_hostility_override(CP_ROLE_PACK, CP_ROLE_TWISTED, mob, mob2, true, false) == -1, "warband vanilla when disabled");
+        CHECK(cp_hostility_override(CP_ROLE_PACK, CP_ROLE_NONE, mob, npc, true, true) == -1, "non-player NPCs untouched");
+        CHECK(cp_hostility_override(CP_ROLE_BENCH, CP_ROLE_NONE, mob, player, true, true) == -1, "bench actors never forced");
+        CHECK(cp_hostility_override(CP_ROLE_TEST, CP_ROLE_NONE, mob, player, true, true) == -1, "test actors never forced");
+        CHECK(cp_hostility_override(CP_ROLE_NONE, CP_ROLE_NONE, npc, player, true, true) == -1, "MainField pairs untouched");
+    }
+
+    /* 13. PoC #2: run state machine, mailbox, start argument */
+    {
+        CpRunInputs in;
+        memset(&in, 0, sizeof(in));
+        in.phase = CP_RUN_SPAWNING; in.planned = 12; in.attempted = 5;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_SPAWNING, "spawning continues");
+        in.attempted = 12; in.purge_tracked = 0;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_FAILED, "nothing tracked -> FAILED");
+        in.purge_tracked = 10; in.purge_alive = 10;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_PURGE, "spawned -> PURGE");
+        in.phase = CP_RUN_PURGE;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_PURGE, "purge waits for kills");
+        in.purge_alive = 0;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_BOSS_PENDING, "purge done -> BOSS_PENDING");
+        in.phase = CP_RUN_BOSS_PENDING;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_BOSS_PENDING, "waits for the boss attempt");
+        in.boss_attempted = true;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_REWARD, "refused boss still tests the payout");
+        in.boss_tracked = 1; in.boss_alive = 1;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_BOSS, "boss tracked -> BOSS");
+        in.phase = CP_RUN_BOSS;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_BOSS, "boss alive");
+        in.boss_alive = 0;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_FAILED, "boss vanished without death -> FAILED");
+        in.boss_dead = 1;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_REWARD, "boss dead -> REWARD");
+        in.phase = CP_RUN_REWARD;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_REWARD, "reward pending");
+        in.reward_attempted = true;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_COMPLETE, "reward -> COMPLETE");
+        in.phase = CP_RUN_PURGE; in.player_dead = true;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_FAILED, "player death fails the run");
+        in.player_dead = false; in.timed_out = true;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_FAILED, "timeout fails the run");
+        in.phase = CP_RUN_COMPLETE;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_COMPLETE, "COMPLETE is terminal");
+        in.phase = CP_RUN_BENCH;
+        CHECK(cp_run_next_phase(&in) == CP_RUN_BENCH, "BENCH is driven by the pump");
+        CHECK(cp_run_phase_active(CP_RUN_BENCH) && cp_run_phase_active(CP_RUN_REWARD), "active phases");
+        CHECK(!cp_run_phase_active(CP_RUN_IDLE) && !cp_run_phase_active(CP_RUN_COMPLETE) &&
+              !cp_run_phase_active(CP_RUN_FAILED), "terminal phases inactive");
+
+        in.now = 5000; in.phase_since = 2000; in.boss_delay_ms = 3000;
+        CHECK(cp_boss_delay_elapsed(&in), "boss delay elapsed");
+        in.now = 4999;
+        CHECK(!cp_boss_delay_elapsed(&in), "boss delay pending");
+
+        LONG word = cp_mailbox_pack(CP_CCMD_START, cp_start_arg(200u, CP_PROFILE_TWISTED));
+        CHECK(cp_mailbox_cmd(word) == CP_CCMD_START, "mailbox command");
+        CHECK(cp_start_arg_field(cp_mailbox_arg(word)) == 200u, "mailbox field 200");
+        CHECK(cp_start_arg_profile(cp_mailbox_arg(word)) == CP_PROFILE_TWISTED, "mailbox profile");
+        word = cp_mailbox_pack(CP_CCMD_BENCH, cp_start_arg(300u, 0u));
+        CHECK(cp_mailbox_cmd(word) == CP_CCMD_BENCH && cp_start_arg_field(cp_mailbox_arg(word)) == 300u, "mailbox field 300");
+        CHECK(word != 0, "every command word is nonzero");
+        CHECK(strcmp(cp_run_phase_name(CP_RUN_BOSS_PENDING), "BOSS_PENDING") == 0, "phase names");
+    }
+
+    /* 14. Overlay bridge: combat fields */
+    {
+        CpOverlaySnapshot snap;
+        memset(&snap, 0, sizeof(snap));
+        CHECK(sizeof(snap.combat_phase_name) >= sizeof("BOSS_PENDING"), "phase name fits the snapshot");
+        CpOverlayLaunchRequest lr;
+        memset(&lr, 0, sizeof(lr));
+        lr.action = CP_UI_ACTION_COMBAT_START;
+        lr.run_profile = CP_RUN_PROFILE_TWISTED;
+        CHECK(lr.action == 4u && (uint32_t)CP_RUN_PROFILE_TWISTED == (uint32_t)CP_PROFILE_TWISTED, "UI profile ids match");
+        CHECK((uint32_t)CP_RUN_PROFILE_STANDARD == (uint32_t)CP_PROFILE_STANDARD, "UI standard profile id");
+    }
 
     if (failures) {
         fprintf(stderr, "SELFTEST FAILED (%d failures)\n", failures);
