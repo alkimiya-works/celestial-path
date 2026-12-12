@@ -1,8 +1,18 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+## Objectives · 2026-12-13
 
-## Next steps
+**[Issue #13](https://github.com/alkimiya-works/celestial-path/issues/13) · [PR #28](https://github.com/alkimiya-works/celestial-path/pull/28) · design review only.** [Draft v5](data/objectives.json) applies the [13 December profile](DENSITY.md) to [six proposed schedules](OBJECTIVES.md#six-test-routes). Each has 320 original slots in eight full packs. Each new pack can overlap 20 earlier occupants, including queued replacements. The 400-slot stress control stays separate. Preserve the [confirmed-death rule](OBJECTIVES.md#death-credit-and-overlap), zero ordinary bosses and one seal only after every obligation and dependent is resolved.
+
+- **Verified offline** with the [objective checker](../analysis/design/check_objectives.py) and [density reference](../analysis/design/check_density_reference.py). The tests compare gates, all six pairs of hashes, minimum-death paths, pact choices, [guard and withdrawal races](OBJECTIVES.md#stranded-targets), revival and final proof. Seed 17 retains both [matched examples](OBJECTIVES.md#matched-build-trials) for the [#46 v2 comparison builds](https://github.com/alkimiya-works/celestial-path/pull/46). This checks the input to objectives only.
+- **Held** pending live evidence. The historical peak of 26 cannot approve a 60-primary load. All six routes lack measured active play and contacts. Keep the target of at least 300 active seconds and honour fast clears. No contact ceiling. [#19](https://github.com/alkimiya-works/celestial-path/issues/19) leaves delivery open. Effects, entry, safe recovery, identity and settlement still require proof.
+- **Next** for design is the [v5 handoff](OBJECTIVES.md#handoff-across-iv) to #31, #32, #34, #45 and #46. Reject mixed revisions. For the maintainer, follow the [staged plan](OBJECTIVES.md#maintainer-playtest) with payouts disabled separately from the boss. Can players distinguish earlier targets after direction reuse? Can the engine cancel a spared replacement and account for every dependent? Decide aid limits, safe distance and simultaneous outcomes after testing.
+
+## Historical queue · 2026-12-12
+
+The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+
+### Next steps
 
 The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
 
@@ -15,7 +25,7 @@ The boss survey is ready for design review and handoff to engine. The other five
 | 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Propose 5–8 sites with entry sources and a route for checking gates, pack movement and return at each site. |
 | 6 | [#16 Atlas progression](https://github.com/alkimiya-works/celestial-path/issues/16) | Define unlocks, chronicle rolls and a minimal versioned profile for persistence. |
 
-## Open questions
+### Open questions
 
 | Question | Owner and evidence needed |
 | --- | --- |
