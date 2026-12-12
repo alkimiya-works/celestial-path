@@ -118,7 +118,7 @@ Ordinary drops still matter. The [maintainer reports](https://github.com/alkimiy
 
 ### Constellation
 
-The [native milestone](https://github.com/alkimiya-works/celestial-path/issues/44) is Skills → Kliff → Damiane → Oongka → **Constellation** as the fourth subtab. Test with the overlay disabled. Preserve the original pages, skill graphs and points. No third-party technique or extra skill graph is proposed. If native support fails, separately review a conditional Atlas overlay design with the same external balance, preview and confirm/cancel actions. That contingency is inactive and cannot satisfy the native milestone.
+The [native milestone](https://github.com/alkimiya-works/celestial-path/issues/44) is Skills → Kliff → Damiane → Oongka → **Constellation** as the fourth subtab. Test with the overlay disabled. Preserve the original pages, skill graphs and points. No third-party technique or extra skill graph is proposed. Keep the working Atlas overlay available while [native navigation is unverified](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7655797062). Both Atlas views use the [same star chart](https://github.com/alkimiya-works/celestial-path/issues/44#issuecomment-7656268262). A matching Constellation page in the overlay is proposed with the same external balance, preview and confirm/cancel actions. Test each native page independently with overlay rendering off.
 
 ## Handoff across I–V
 
