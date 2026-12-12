@@ -1,4 +1,4 @@
-/* Celestial Path -- Standalone DX12 Present/SwapChain + Dear ImGui Celestial Atlas overlay (PoC #1.5).
+/* Celestial Path -- Standalone DX12 Present/SwapChain + Dear ImGui Celestial Atlas overlay (PoC #1.5, PoC #2 run panel).
  *
  * Designed for clean coexistence with ReShade (bin64\dxgi.dll), Streamline / DLSS Frame Generation,
  * AMD FSR Frame Generation, and third-party ASI overlays:
@@ -125,6 +125,8 @@ struct AtlasNode {
     bool use_abyss_preset;
     bool locked;
     uint32_t accent_rgba; /* IM_COL32(r,g,b,a) */
+    uint32_t run_profile; /* CpRunProfile of the auto-started Chronicle run */
+    bool auto_start;      /* start a Chronicle run after arrival (PoC #2) */
 };
 
 static const AtlasNode kAtlasNodes[] = {
@@ -137,7 +139,8 @@ static const AtlasNode kAtlasNodes[] = {
         {"Save-Neutral Return Anchor", "Restores MainField NPCs & Merchants", "No Inventory Rollback"},
         0.50f, 0.50f,
         CP_UI_ACTION_RETURN_MAIN, 1u, false, false,
-        IM_COL32(238, 198, 114, 255)
+        IM_COL32(238, 198, 114, 255),
+        CP_RUN_PROFILE_STANDARD, false
     },
     {
         "outskirts_200",
@@ -148,7 +151,8 @@ static const AtlasNode kAtlasNodes[] = {
         {"Primary PoE Mapping Field (200)", "Ground Looting Enabled (_isLootable=1)", "Save-Blocked & Auto-Spawn Disabled"},
         0.31f, 0.36f,
         CP_UI_ACTION_ENTER_FIELD_HERE, 200u, false, false,
-        IM_COL32(102, 224, 255, 255)
+        IM_COL32(102, 224, 255, 255),
+        CP_RUN_PROFILE_STANDARD, false
     },
     {
         "crimson_siege_300",
@@ -159,7 +163,8 @@ static const AtlasNode kAtlasNodes[] = {
         {"Hardcore Trial Field (300)", "Instant Revive Disabled", "Region Alerts Suppressed"},
         0.69f, 0.36f,
         CP_UI_ACTION_ENTER_FIELD_HERE, 300u, false, false,
-        IM_COL32(236, 108, 96, 255)
+        IM_COL32(236, 108, 96, 255),
+        CP_RUN_PROFILE_STANDARD, false
     },
     {
         "abyss_sky_200",
@@ -170,7 +175,8 @@ static const AtlasNode kAtlasNodes[] = {
         {"Abyss Preset [-10661, 1801, -3881]", "Primary Mapping Field (200)", "Save-Blocked Instance"},
         0.32f, 0.67f,
         CP_UI_ACTION_ENTER_FIELD_POS, 200u, true, false,
-        IM_COL32(126, 212, 240, 255)
+        IM_COL32(126, 212, 240, 255),
+        CP_RUN_PROFILE_STANDARD, false
     },
     {
         "garden_apex_300",
@@ -181,18 +187,21 @@ static const AtlasNode kAtlasNodes[] = {
         {"Abyss Preset [-10661, 1801, -3881]", "Hardcore BossRush Field (300)", "No Instant Revive"},
         0.68f, 0.67f,
         CP_UI_ACTION_ENTER_FIELD_POS, 300u, true, false,
-        IM_COL32(230, 148, 84, 255)
+        IM_COL32(230, 148, 84, 255),
+        CP_RUN_PROFILE_STANDARD, false
     },
     {
         "umbra_horizon",
         "Umbra's Shattered Horizon",
-        "Twisted Chronicle  |  Phase 3 / PoC #2 Preview",
+        "Twisted Chronicle  |  RoguelikeField (200)  |  PoC #2",
         "V",
-        "An unstable Tier V fracture where allied factions turn hostile and mutated warbands guard an apex relic. Unlocks in Phase 3 (PoC #2).",
-        {"Multi-Pack Spawning (PoC #2)", "Scoped RelQuery Ally Hostility", "Map Boss & Ground Loot Payout"},
+        "An unstable Tier V fracture at your current location. Bandit warbands march with twisted soldiers of allied banners; "
+        "purge every pack to draw out the warband leader, then claim the relic cache it guards.",
+        {"Multi-Pack Purge + Map Boss (auto-start)", "Twisted Allies Turn Hostile (run-scoped)", "Ground Loot Payout on Boss Kill"},
         0.50f, 0.19f,
-        CP_UI_ACTION_NONE, 200u, false, true,
-        IM_COL32(174, 128, 224, 255)
+        CP_UI_ACTION_ENTER_FIELD_HERE, 200u, false, false,
+        IM_COL32(174, 128, 224, 255),
+        CP_RUN_PROFILE_TWISTED, true
     }
 };
 
@@ -894,11 +903,44 @@ void queue_launch_from_node(const AtlasNode &node, const CpOverlaySnapshot &snap
         g_pending_launch.pos[2] = snap.abyss_preset_pos[2];
     }
     snprintf(g_pending_launch.label, sizeof(g_pending_launch.label), "%s", node.title);
+    g_pending_launch.run_profile = node.run_profile;
+    g_pending_launch.auto_start = node.auto_start ? 1u : 0u;
     g_has_pending_launch = true;
     LeaveCriticalSection(&g_state_lock);
     InterlockedExchange(&g_atlas_open, 0);
-    cp_core_log("Overlay UI: queued '%s' (action=%u targetField=%u) for client frame pump.",
-                node.title, node.action, node.target_field_key);
+    cp_core_log("Overlay UI: queued '%s' (action=%u targetField=%u autoRun=%u profile=%u) for client frame pump.",
+                node.title, node.action, node.target_field_key, g_pending_launch.auto_start, node.run_profile);
+}
+
+/* PoC #2: start / abort a Chronicle run in the current instance field. */
+void queue_combat_action(uint32_t action, uint32_t profile, const char *label, bool close_atlas) {
+    EnterCriticalSection(&g_state_lock);
+    memset(&g_pending_launch, 0, sizeof(g_pending_launch));
+    g_pending_launch.action = action;
+    g_pending_launch.run_profile = profile;
+    snprintf(g_pending_launch.label, sizeof(g_pending_launch.label), "%s", label);
+    g_has_pending_launch = true;
+    LeaveCriticalSection(&g_state_lock);
+    if (close_atlas) InterlockedExchange(&g_atlas_open, 0);
+    cp_core_log("Overlay UI: queued combat action %u (profile=%u, '%s').", action, profile, label);
+}
+
+static const char *combat_boss_label(uint32_t state) {
+    switch (state) {
+    case 1: return "ALIVE";
+    case 2: return "SLAIN";
+    case 3: return "VANISHED";
+    case 4: return "REFUSED";
+    default: return "-";
+    }
+}
+
+static const char *combat_reward_label(uint32_t state) {
+    switch (state) {
+    case 1: return "PAID";
+    case 2: return "REFUSED";
+    default: return "-";
+    }
 }
 
 void draw_procedural_starfield(ImDrawList *dl, ImVec2 origin, ImVec2 size, float time_s) {
@@ -953,7 +995,7 @@ void draw_celestial_atlas_ui() {
     }
 
     /* Header bar */
-    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.45f, 1.0f), "CELESTIAL PATH  //  CELESTIAL ATLAS (PoC #1.5)");
+    ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.45f, 1.0f), "CELESTIAL PATH  //  CELESTIAL ATLAS (PoC #2)");
     ImGui::SameLine();
     ImGui::TextDisabled("  |  Wheel: Zoom  |  Right-Drag: Pan  |  ESC: Close");
     float close_btn_w = 128.0f * sc;
@@ -1137,11 +1179,12 @@ void draw_celestial_atlas_ui() {
         /* Launch / Return Action Buttons */
         if (sel.locked) {
             ImGui::BeginDisabled();
-            ImGui::Button("LOCKED (Phase 3 / PoC #2)", ImVec2(-1.0f, 40.0f * sc));
+            ImGui::Button("LOCKED", ImVec2(-1.0f, 40.0f * sc));
             ImGui::EndDisabled();
         } else {
             const char *cta = (sel.action == CP_UI_ACTION_RETURN_MAIN)
                                   ? "RETURN TO MAINFIELD (1)"
+                                  : sel.auto_start ? "OPEN CHRONICLE  (Field 200, run auto-starts)"
                                   : (sel.target_field_key == 200u ? "OPEN RIFT  (Field 200)" : "OPEN RIFT  (Field 300)");
             if (ImGui::Button(cta, ImVec2(-1.0f, 42.0f * sc))) {
                 queue_launch_from_node(sel, snap);
@@ -1152,6 +1195,36 @@ void draw_celestial_atlas_ui() {
             ImGui::Spacing();
             if (ImGui::Button("Emergency Return to MainField (1)", ImVec2(-1.0f, 32.0f * sc))) {
                 queue_launch_from_node(kAtlasNodes[0], snap);
+            }
+        }
+
+        /* PoC #2: Chronicle run control + telemetry */
+        if (snap.combat_enabled) {
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::TextColored(ImVec4(0.80f, 0.62f, 0.98f, 1.0f), "Chronicle Run");
+            bool run_active = snap.combat_phase >= 1u && snap.combat_phase <= 5u;
+            bool bench_active = snap.combat_phase == 8u;
+            bool in_run_field = snap.field_key == 200u || snap.field_key == 300u;
+            ImGui::Text("Phase: %s%s", snap.combat_phase_name[0] ? snap.combat_phase_name : "IDLE",
+                        snap.combat_profile == CP_RUN_PROFILE_TWISTED && (run_active || snap.combat_planned) ? "  (twisted)" : "");
+            ImGui::Text("Packs: %d / %d slain  |  alive %d", snap.combat_kills, snap.combat_planned, snap.combat_alive);
+            ImGui::Text("Boss: %s  |  Reward: %s", combat_boss_label(snap.combat_boss_state),
+                        combat_reward_label(snap.combat_reward_state));
+            ImGui::TextDisabled("Hostility overrides: %d  lastError: 0x%08X", snap.combat_overrides, snap.combat_last_error);
+            if (in_run_field && !run_active && !bench_active) {
+                float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+                if (ImGui::Button("Start Standard Run", ImVec2(half, 30.0f * sc)))
+                    queue_combat_action(CP_UI_ACTION_COMBAT_START, CP_RUN_PROFILE_STANDARD, "Atlas: standard run", true);
+                ImGui::SameLine();
+                if (ImGui::Button("Start Twisted Run", ImVec2(half, 30.0f * sc)))
+                    queue_combat_action(CP_UI_ACTION_COMBAT_START, CP_RUN_PROFILE_TWISTED, "Atlas: twisted run", true);
+            } else if (!in_run_field) {
+                ImGui::TextDisabled("Runs start inside Field 200 / 300.");
+            }
+            if (run_active || bench_active || snap.combat_alive > 0) {
+                if (ImGui::Button("Abort Run (spawned actors leave)", ImVec2(-1.0f, 30.0f * sc)))
+                    queue_combat_action(CP_UI_ACTION_COMBAT_ABORT, 0u, "Atlas: abort", false);
             }
         }
 
