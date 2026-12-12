@@ -131,9 +131,21 @@ Detailed disassembly evidence is recorded in [reports/phase1-static-analysis-202
 | Death notifications & stat scaling | Death `388..390` (`TrocTrNotifyHandleDeadAck`), `TrocTrVaryStatCheatReq` (347) | Kill counts and map modifier HP/damage multipliers |
 | Battle boundary UI candidates (RTTI) | `BattleBoundary`, `UIGamePlayControlCommon_CounterGauge` | Reference for zone-exit alerts & counters |
 
-### 5.1 PoC #2 Combat Loop Anchors (Static, 2026-12-12 — Not Yet Live-Verified)
+### 5.1 PoC #2 Combat Loop Anchors (Static 2026-12-12; Live-Verified in PoC #2 `0.3.0-poc2`)
 
-Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with Capstone fragment checks, 13 vtable pointer gates, 31 call checks). Build report: `reports/poc2-build-2026-12-12.md`.
+Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with Capstone fragment checks, 13 vtable pointer gates, 31 call checks). Build report: `reports/poc2-build-2026-12-12.md`. Live report: `reports/poc2-live-verification-2026-12-12.md`.
+
+- **Live-verified behavior (2026-12-12, `0.3.0-poc2`):**
+  - Troc cheat handlers called from the `ExecuteQueuedEvent` (341) server pump, with the player body as sender, all succeeded: 39 spawns, 4 `VaryStat` calls and 2 ground-loot drops, with 0 `Error.Lookup` refusals.
+  - `ICreateServerActorDesc::ApplyToActor` runs synchronously inside the spawn handler.
+    - Bandit rows `50025/50027/50028` apply twice, with consecutive keys. Soldier rows `53201/53202/53228` and boss `50011` apply once.
+    - The spawned actor is `ServerNormalInGameActor` with spawn reason `0x21`, state `0x0010` and despawn distance 50 m.
+  - `NotifyDead` reports `killer` as the source actor. Reasons seen: 8 (common), 3, 7 (self-inflicted, killer = victim), 11 and 12.
+  - `Actor::RequestLeave(0x19)` succeeded 36/36 (`res=0`, state `0x0010 → 0x0020`), on dead bodies and on living actors. Living actors are gone within 0.25 s.
+    - The game sometimes removes a cheat-spawn body by itself within about 1–4 s of death.
+  - `VaryStat` on `Hp` (`1000000`): `op=1 amount=3000` (max) followed by `op=0 amount=100 modeA=1` (refill) gives a visibly larger HP pool.
+  - `RelQuery` override (2 → 0, both directions, run actors only) made Hernand soldiers hostile to the player with no infighting and no crime. `0x260E610` did not matter in practice.
+  - The game makes no save attempts while the player is inside `RoguelikeField (200)`.
 
 - **Troc handler call (server thread):**
   - Call: `Slot2(handler_obj, u32* err, packet)`.
@@ -186,7 +198,7 @@ Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with
 
 ### Known Engine Constraints
 1. **Character Scale Vector Limitation:** Spawn packet `scale` applies reliably to client gimmicks, whereas the character path (`0xB7C8D0`) primarily consumes position and rotation—distinguish elites/mutants visually via buffs, VFX, or HUD indicators.
-2. **Child-Actor Pool Pressure:** Actors spawned via `TrocTrSpawnCharacterCheatReq` may occupy `CommonChildContainerActorComponent`; PoC #2 measures the pool with the Ctrl+Alt+9 bench (diagnostic, RTTI-checked) and reclaims dead bodies with `RequestLeave(0x19)` (§5.1).
+2. **Child-Actor Pool Pressure:** Live, cheat spawns did not occupy the player's `CommonChildContainerActorComponent`: it stayed at 3/100 across 39 spawns. The engine-wide ceiling is still unmeasured (Ctrl+Alt+9 bench, CP-Q6). Dead bodies are reclaimed with `RequestLeave(0x19)` (§5.1).
 3. **Exclude Mercenary/Summon Types (`nativeType 4`):** Prevents spillover into persisted mercenary save structures.
 4. **Name-Based Table Lookups:** Sequential row keys shift across patches; resolve every vanilla key by name across base + DLC tables.
 
@@ -213,7 +225,8 @@ Encoded as gates in `data/2.06.1/poc2_addresses.json` (43 PoC #2 code gates with
 | `reports/poc1-live-verification-2026-12-11.md` | PoC #1 (`0.1.3-poc1`) live in-game verification report |
 | `reports/poc1-5-build-2026-12-11.md` | PoC #1.5 (`0.2.0-poc1.5`) initial DX12 build & smoke-test report |
 | `reports/poc1-5-live-verification-2026-12-12.md` | PoC #1.5 (`0.2.3-poc1.5`) live in-game verification report |
-| `reports/poc2-build-2026-12-12.md` | PoC #2 (`0.3.0-poc2`) combat loop build & offline gate report (not yet live-verified) |
+| `reports/poc2-build-2026-12-12.md` | PoC #2 (`0.3.0-poc2`) combat loop build, offline gate report and DMM deployment |
+| `reports/poc2-live-verification-2026-12-12.md` | PoC #2 (`0.3.0-poc2`) live in-game verification report |
 | `analysis/resolve_troc_and_fields.py` | Batch RTTI/vtable/`Slot2` resolver for `Troc` classes |
 | `analysis/poc1_addresses.py` | PoC #1 binary signature & code-gate extractor |
 | `analysis/poc2_addresses.py` | PoC #2 extractor (adds pointer gates, call checks, Capstone fragment checks) |
