@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1336 668" width="1336" height="668" role="img" aria-labelledby="title desc" font-family="Segoe UI, DejaVu Sans, sans-serif">
+<title id="title">Celestial Atlas · Choose a Starpath</title>
+<desc id="desc">Seven stars in five tiers. Sealing Names in the Mire opens both tier II choices. Borrowed Colors is selected and on hold. Its ticket remains available.</desc>
+<rect width="1336" height="668" fill="#0a111e"/>
+<g fill="#f3d797">
+  <text x="36" y="49" font-size="26" letter-spacing="4" font-family="Georgia, serif">CELESTIAL ATLAS</text>
+  <text x="896" y="46" text-anchor="end" font-size="17" fill="#c8d5e3">Select a star to inspect a Starpath</text>
+</g>
+<path d="M28 72h875M28 587h875" stroke="#44546a"/>
+<svg x="16" y="76" width="900" height="506" viewBox="0 0 900 506" overflow="hidden">
+<defs>
+  <radialGradient id="haze"><stop stop-color="#213950"/><stop offset="1" stop-color="#0a111e"/></radialGradient>
+  <radialGradient id="aurora"><stop stop-color="#f7b952" stop-opacity=".38"/><stop offset="1" stop-color="#f7b952" stop-opacity="0"/></radialGradient>
+  <pattern id="dust" patternUnits="userSpaceOnUse" width="236" height="147">
+    <g fill="#c1d4ed" opacity=".45">
+      <circle cx="7" cy="82" r=".9"/><circle cx="88" cy="51" r=".9"/><circle cx="60" cy="114" r=".7"/><circle cx="139" cy="16" r=".6"/><circle cx="213" cy="54" r=".7"/><circle cx="164" cy="133" r="1"/><circle cx="125" cy="126" r=".6"/><circle cx="58" cy="5" r=".7"/><circle cx="200" cy="88" r=".8"/>
+      <path d="M40 57l.5 3 3 .5-3 .5-.5 3-.5-3-3-.5 3-.5Z"/>
+    </g>
+  </pattern>
+  <path id="star" d="M0-20 3-5 13-11 5-3 19 0 5 3 12 11 3 5 0 20-3 5-12 11-5 3-19 0-5-3-12-11-3-5Z"/>
+</defs>
+<rect width="900" height="506" fill="url(#haze)"/>
+<rect width="900" height="506" fill="url(#dust)"/>
+<g fill="none" stroke="#7a9aba" stroke-opacity=".18">
+  <circle cx="458" cy="250" r="231"/><circle cx="458" cy="250" r="223" stroke-dasharray="1 7"/>
+  <circle cx="458" cy="250" r="176"/><circle cx="458" cy="250" r="111" stroke-dasharray="2 8"/>
+  <ellipse cx="458" cy="250" rx="466" ry="168" transform="rotate(-21 458 250)"/>
+  <ellipse cx="458" cy="250" rx="460" ry="162" transform="rotate(21 458 250)"/>
+</g>
+<path data-from="stone_altar" data-to="sunrise" d="M96 143 L321 142" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path data-from="stone_altar" data-to="abyss_0089" d="M96 143 L321 395" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path data-from="stonemire" data-to="sunrise" d="M99 393 L321 142" fill="none" stroke="#edc988" stroke-width="2.6"/>
+<path data-from="stonemire" data-to="abyss_0089" d="M99 393 L321 395" fill="none" stroke="#edc988" stroke-width="2.6"/>
+<path data-from="sunrise" data-to="icemoor" d="M321 142 L515 265" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path data-from="abyss_0089" data-to="icemoor" d="M321 395 L515 265" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path data-from="icemoor" data-to="red_mountain" d="M515 265 L678 121" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<path data-from="red_mountain" data-to="abyss_0009" d="M678 121 L802 327" fill="none" stroke="#7c93ab" stroke-width="1.6" stroke-dasharray="6 6"/>
+<g data-site="stone_altar" transform="translate(96 143)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#e2ebfa" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#e2ebfa" transform="scale(1)"/>
+  </g>
+  <text text-anchor="middle" font-size="18" y="-52" fill="#e2ebfa" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">I · The First Gap</text>
+</g>
+<g data-site="stonemire" transform="translate(99 393)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#a4f3e2" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#a4f3e2" transform="scale(1)"/>
+    <g transform="translate(22 -20)"><circle r="11" fill="#92dfcb"/><path d="M-5 0l4 4 6-8" stroke="#122932" stroke-width="2.2" fill="none"/></g>
+  </g>
+  <text text-anchor="middle" font-size="18" y="62" fill="#a4f3e2" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">I · Names in the Mire</text>
+</g>
+<g data-site="sunrise" transform="translate(321 142)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="1"/>
+    <circle r="25" fill="#0a1422" stroke="#ffd887" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="1"/>
+    <use xlink:href="#star" fill="#ffd887" transform="scale(1)"/>
+  </g>
+  <text text-anchor="middle" font-size="18" y="-52" fill="#ffd887" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">II · Borrowed Colors</text>
+</g>
+<g data-site="abyss_0089" transform="translate(321 395)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#e2ebfa" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#e2ebfa" transform="scale(1)"/>
+  </g>
+  <text text-anchor="middle" font-size="18" y="62" fill="#e2ebfa" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">II · The Short Way Back</text>
+</g>
+<g data-site="icemoor" transform="translate(515 265)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#a0b2c5" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#a0b2c5" transform="scale(0.65)"/>
+    <g transform="translate(22 -20)" fill="none" stroke="#c0cfe1" stroke-width="1.5"><rect x="-6" y="-2" width="12" height="10" rx="2" fill="#0a1422"/><path d="M-4-2v-3a4 4 0 0 1 8 0v3"/></g>
+  </g>
+  <text text-anchor="middle" font-size="18" y="66" fill="#bdcedf" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">III · The Empty Watch</text>
+</g>
+<g data-site="red_mountain" transform="translate(678 121)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#a0b2c5" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#a0b2c5" transform="scale(0.65)"/>
+    <g transform="translate(22 -20)" fill="none" stroke="#c0cfe1" stroke-width="1.5"><rect x="-6" y="-2" width="12" height="10" rx="2" fill="#0a1422"/><path d="M-4-2v-3a4 4 0 0 1 8 0v3"/></g>
+  </g>
+  <text text-anchor="middle" font-size="18" y="-52" fill="#bdcedf" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">IV · The Wrong Standard</text>
+</g>
+<g data-site="abyss_0009" transform="translate(802 327)">
+  <g class="target">
+    <circle class="light" r="61" fill="url(#aurora)" opacity="0"/>
+    <circle r="25" fill="#0a1422" stroke="#a0b2c5" stroke-width="1.4"/>
+    <circle class="ring" r="34" fill="none" stroke="#ffda89" stroke-width="2" stroke-dasharray="49 4.4" opacity="0"/>
+    <use xlink:href="#star" fill="#a0b2c5" transform="scale(0.65)"/>
+    <g transform="translate(22 -20)" fill="none" stroke="#c0cfe1" stroke-width="1.5"><rect x="-6" y="-2" width="12" height="10" rx="2" fill="#0a1422"/><path d="M-4-2v-3a4 4 0 0 1 8 0v3"/></g>
+  </g>
+  <text text-anchor="middle" font-size="18" y="66" fill="#bdcedf" font-weight="600" stroke="#0f1b2b" stroke-width="4" paint-order="stroke">V · The Last Landing</text>
+</g>
+</svg>
+<g font-size="17" fill="#c7d3e1">
+  <path stroke="#edc988" stroke-width="2.6" d="M38 626h47"/>
+  <text x="98" y="632">Unlocked by a seal</text>
+  <path stroke="#8da6bf" stroke-width="2" stroke-dasharray="6 6" d="M292 626h47"/>
+  <text x="352" y="632">Possible unlock</text>
+  <text x="894" y="632" text-anchor="end" fill="#95a8bb">Preview only</text>
+</g>
+<rect x="936" y="20" width="380" height="628" rx="6" fill="#111e2e" stroke="#35445a"/>
+<g fill="#e4ecf6" font-size="18">
+  <text x="965" y="68" letter-spacing="2" font-size="15" fill="#edcd8e">STARPATH   /   TIER II</text>
+  <text x="965" y="114" font-size="32" font-family="Georgia, serif" fill="#ffdda1">Borrowed Colors</text>
+  <text x="965" y="149" fill="#b0c3d7">Sunrise · Pywel</text>
+  <path d="M965 176h322M965 381h322M965 507h322" stroke="#3c4b5d"/>
+  <text x="965" y="213" font-weight="600">Twisted Alliance</text>
+  <text x="965" y="245">Defeat one side in each pact.</text>
+  <text x="965" y="296" fill="#a4f3e2">Unlocked by Names in the Mire</text>
+  <text x="965" y="336">Sealing this Wound opens</text>
+  <text x="965" y="362">The Empty Watch · III</text>
+  <text x="965" y="419" fill="#edcd8e" font-weight="600">On hold</text>
+  <text x="965" y="451">Safe landing unverified.</text>
+  <text x="965" y="479">Your ticket stays with you.</text>
+  <text x="965" y="546">Tier II tickets</text>
+  <text x="1287" y="546" text-anchor="end">1 → 1</text>
+  <rect x="965" y="570" width="322" height="50" rx="4" fill="#243144" stroke="#405069"/>
+  <text x="1126" y="602" text-anchor="middle" fill="#abb8c8">Open Starpath · Unavailable</text>
+</g>
+</svg>
