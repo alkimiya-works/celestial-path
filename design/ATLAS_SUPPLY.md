@@ -1,10 +1,49 @@
-# Can the player start the next chronicle?
+# Earning the next Starpath
 
-**Study v1 · 2026-12-13 · [#16](https://github.com/alkimiya-works/celestial-path/issues/16#issuecomment-7653644473) · offline only.** No issuance rule, price, permanent benefit, profile format or live route is approved. The [Atlas v2 chart](ATLAS.md) and [v2 profile example](profile-schema.md) remain intact as earlier fixtures. Their required boss, completion evidence, times and reward joins are obsolete for ordinary maps under [#40](https://github.com/alkimiya-works/celestial-path/issues/40).
+**[Owner decision · 2026-12-13](https://github.com/alkimiya-works/celestial-path/issues/16#issuecomment-7654562482).** Basic Tier I entry costs nothing. Above I, opening a valid new Starpath consumes one ticket of that tier, including the last. A final loss or voluntary abandonment leaves it spent. Earn a new one from below. There is no free same-tier rescue. [Revival](https://github.com/alkimiya-works/celestial-path/issues/22#issuecomment-7654530184) continues the same run.
 
-**Recommendation for comparison.** Start the design review with free basic replay of an eligible unlocked map as the control. If players value carrying a scarce attempt, compare a guaranteed same-tier replacement on success, an additional independent promotion opportunity, a plain recovery run at zero and a visible limit on eligible misses. Drop the spare roll from the first protected comparison. It changes how often players need recovery but buys no faster promotion at equal success and duration. Test optional investment separately. No choice here should bind #20.
+## How a ticket becomes usable
 
-The first question for the maintainer is **what does a seal buy?** It could open basic play immediately or open the destination for a separate ticket. A second decision is whether losing the last ticket protects the attained tier or only a lower starting tier. The latter can cost several complete maps just to return to a failed fight. The [shared study](https://github.com/alkimiya-works/celestial-path/issues/39#issuecomment-7653639466) motivates this test. It supplies illustrative inputs, not observed rates.
+Three questions determine the button on the [Atlas](ATLAS.md). Has the player unlocked that location? Does this precise card pass current checks? Can the player afford the admission and any separately chosen investment? Show each answer. A ticket can exist with no eligible destination. Keep it visible and unspent. A free root with no safe approved card is a dead end too.
+
+**Proposal for testing.** Pool tickets by ordinary tier across unlocked locations. A successful seal can replace the spent ticket at II–V and independently award one at the next tier at I–IV. Apply the seal before checking successor links. Require an eligible card in the current content and approved pool at the destination for each award. Record each hit or miss once, with the destination evidence. Do not bank an unavailable roll or substitute a different card. No I stock, VI roll, automatic conversion, spare, pity counter or inventory item in this comparison. At V a second seal can replenish stock and count as another completion without opening another tier. The owner has chosen **no yield or probability**.
+
+**Cost and credit.** A preview is free. Charge only the selected opening once. Keep an optional Star Remnant investment separate. A held card consumes neither. The [profile replay](profile-schema.md#worked-records) starts at 10, spends 4 and confirms 2. A revival, duplicate event, final failure or abandonment leaves 8. A separate successful branch with a 6-unit sealing bonus ends at 14 once. Keep ordinary drops and the eligible single vanilla completion request separate. An unconfirmed receipt changes neither branch. All numbers are tests.
+
+## Losing the last III ticket
+
+Assume previously earned seals through II and independently approved material schedules. The example names the only available II source in this test, Sunrise. With both II sites eligible the player could also choose Abyss 0089. **No entry is live today.**
+
+| Step | Action | II / III held afterward | Next choice |
+| --- | --- | ---: | --- |
+| 1 | Open The Empty Watch at Icemoor with the last III. Revive near the same group, then exhaust aid and fail. | 1 / 0 | Try Borrowed Colors at Sunrise. The Icemoor seal prerequisite stays earned. |
+| 2 | Open Sunrise with the last II. Abandon after earning Star Remnants. | 0 / 0 | Return to The First Gap at Stone Altar. No same-tier rescue. |
+| 3 | Lose at Stone Altar. Basic I still costs zero. | 0 / 0 | Play any eligible I. No stock was minted. |
+| 4 | Seal I, miss the extra II roll. | 0 / 0 | Revisit I or choose another eligible I. |
+| 5 | Seal I and hit II. | 1 / 0 | Preview Sunrise. A revoked card cannot spend that II. |
+| 6 | Seal Sunrise. The same-tier and next-tier draws both hit. | 1 / 1 | Choose Icemoor again or bank III and use II. |
+
+A second fixture starts with no spare II and goes directly from step 1 to basic I. To find a source, check the requested tier for an unlocked eligible card, then walk down one tier at a time while stock is zero. Stop at the first playable source. If any intervening tier has no eligible card, show that precise break. Do not route around it. If II and III are empty and selective withdrawal is missing, even endless eligible I wins cannot restore III. A separately reviewed socket at II can bypass a component hold only after the player chooses it. It cannot replace selective withdrawal. See [per-card outages](ATLAS.md#where-the-chart-stops).
+
+Boss stock belongs to [#41](https://github.com/alkimiya-works/celestial-path/issues/41). In the fixture a lost practice opportunity decrements only that counter. An ordinary clear, loss or revival never consumes boss stock. Practice access and its rewards remain open.
+
+## How long can recovery take?
+
+**Offline estimates.** Start just after losing the last III. Stop at the first usable III replacement, before opening it. Start at II with one remaining II ticket, or at basic I with neither. Assume connected, always eligible cards, independent final successes after aid, 8 minutes per seal, 4 per loss and 30 seconds per start. Those budgets include no extra travel, loading, crafting or boss detour. One step is a whole run. Independent test draws on success give a same-tier replacement at II and a separate promotion at I or II. No fallback or guaranteed number of tries.
+
+| Final success | Extra tier on seal | II return on seal | Start | Mean starts | Mean min | Variance min² | SD min | 90th min | Still missing after 10 starts |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 90% | 20% | 100% | II | 8.64 | 70.00 | 6,339.44 | 79.62 | 171.0 | 27.51% |
+| 90% | 20% | 100% | I | 14.20 | 115.00 | 7,971.94 | 89.29 | 230.5 | 52.27% |
+| 90% | 40% | 100% | II | 3.55 | 28.75 | 807.05 | 28.41 | 64.0 | 5.67% |
+| 90% | 40% | 100% | I | 6.33 | 51.25 | 1,117.05 | 33.42 | 94.0 | 13.94% |
+| 90% | 20% | 80% | II | 13.09 | 106.00 | 15,601.44 | 124.91 | 268.5 | 40.70% |
+| 90% | 20% | 80% | I | 18.64 | 151.00 | 17,233.94 | 131.28 | 321.0 | 60.78% |
+| 70% | 20% | 100% | I | 29.59 | 216.02 | 38,337.21 | 195.80 | 471.5 | 74.20% |
+
+At 20% promotion the empty-stock player can spend nearly four hours before the 90th percentile. Doubling promotion saves 63.75 minutes on average and reduces variability. Reducing the same-tier rate to 80% sends some successful II players back to I. At 70% final success, the 20% promotion arm averages over three and a half hours. **Review with CHII** how often players should revisit lower tiers before choosing rates. Measure whether an invested run still beats a basic one per total minute including recovery, and whether abandoning a profitable first group beats sealing [under #39](https://github.com/alkimiya-works/celestial-path/issues/39).
+
+The [recovery check](../analysis/design/check_recovery.py) solves the first and second moments for states I and II. On failure return to I. On I success either stay or reach II. On II success a promotion ends the wait, otherwise retain II only on a replacement hit. For step cost `c` and next state `j`, average `c + mean[j]` and `c² + 2c × mean[j] + second[j]`. Subtract the squared mean for variance. Independently propagate half-minute probabilities to residual mass below 10⁻¹⁴, compare both moments and read quantiles. An unavailable link has no finite recovery estimate while held. A deadline, exact yield and production success distribution remain unspecified.
 
 ## What PoE 1 establishes
 
@@ -19,17 +58,11 @@ The first question for the maintainer is **what does a seal buy?** It could open
 
 **Ruthless is a separate ruleset.** In the [3.30.0 Ruthless-specific section](https://www.pathofexile.com/forum/view-thread/4013680), the three-for-one map upgrade recipe disappears, Voidstones give a minimum of at least 12 and stop converting low maps into gold. Kirac unlocks tiers more slowly, charges more gold and stops at tier 14. Do not import that cap or recipe removal into the ordinary comparison.
 
-These sources support the intuition that pursuing higher tiers can coexist with ordinary replay. They do **not** establish a universal same-tier refund on successful completion. Nor do they provide an exhaustive list of special guarantees or a measured independent promotion probability. Below, the favorable interpretation gives a full replacement even on a fast win, plus the higher ticket when it hits. It never upgrades away the replacement.
+These versioned sources provide comparisons only. They establish neither a general same-tier refund nor any Celestial Path odds. The transition rates and elapsed budgets above are local test inputs.
 
-## What the player sees
+## Historical counterfactuals
 
-After the post-Umbra check, select a site in the Great Library, through the Astrolabe or at the DLC hub. Use the same history at each entrance. On a fresh chart either eligible I seal opens the two II links. A seal remains visible if approval lapses. A tier balance cannot skip the link, select an unsupported effect or authorize a held reward.
-
-> **II · Borrowed Colors · Broken Ranks**<br>
-> Entry held · Electrical Component cannot be verified. Your II ticket is still here.<br>
-> **I · Names in the Mire** is also held if it needs that component. Inspect **The First Gap** for scales.
-
-If eligible, show the tier, site, exact schedule, risk, danger cues, reward family, full odds, ordinary balance and spend before confirmation. Show what is lost on final failure and whether recovery applies. Keep optional stakes abstract. A completion panel could say **Sealed · I returned · 5 eligible misses · II guaranteed on next eligible clear**. Show **II held · Progress unchanged**, **II full**, or **V · Highest tier** instead when appropriate. A receipt has its own line.
+**Superseded study v1.** The tables below and the [probability](../analysis/design/check_supply.py) and [ten-start](../analysis/design/check_supply_loop.py) scripts preserve the earlier investigation. Free admission above I, paid I, same-tier protection after loss, retrying a stopped attempt, spares, caps and forced promotions are **counterfactuals only**. The study uses its original #28 4c5abd7, #31 a249d5c, #32 13412a4 and #34 db19304 objects. It does not govern current admission, revival or profile recovery. Compare the [new pins and timing rules](ATLAS.md#review-inputs).
 
 | Unapproved test arm | Admission and settlement for a new ordinary run |
 | --- | --- |
@@ -43,7 +76,7 @@ All ticket arms test a **separate 20% extra ticket at the next tier** after a co
 
 **Counterexamples.** Letting the player use a recovery card at any unlocked tier would bypass the very first II roll. Giving an easier slate or freely rerolling on failure could make deliberate loss optimal. Keep the same underlying selection for the same site across loss, release it on a committed clear and recheck it whenever the inputs change. Compare a recovery route of equal base difficulty with no restored stake or premium. If withholding the stake makes an essential route impossible, recovery is conditional. The seven-site proposal has only higher-risk layouts at IV and V. A rule demanding a standard-risk layout there would strand the player. A basic entry must either allow the site's independently approved intrinsic risk or show a hold. It cannot invent an easier version.
 
-## Finite-horizon results
+### Finite-horizon results
 
 These are **exact probabilities for hypothetical inputs**. One step is one fresh ordinary start with a final outcome. There are no active-run retries or boss starts in this table. Continue farming the source tier after a promotion. Assume a valid destination and a 90% independent final success rate. The first zero is measured **after settlement**, excluding the temporary debit during a run. Without recovery, zero is absorbing even if another tier has stock. With recovery, zero means ordinary stock is empty and the next start must be basic. The first promotion is a usable ticket, or the first link opened in the free arm. It measures neither travel nor a clear at the destination.
 
@@ -75,7 +108,7 @@ Use 8 minutes per win, 4 per loss and 30 seconds preparation per start, solely f
 
 The [probability check](../analysis/design/check_supply.py) propagates exact rational mass over balance, previous result, wins, eligible misses and prior depletion. It retains promotion hits while continuing the stock experiment. An independent enumeration integrates spare branches in integer fifths and computes first-hit probabilities from each win/loss prefix. All **49,152** weighted histories match for first empty, first promotion and time through ten starts across six arms, two failure models, two protection settings and two availability calendars. Closed-form binomial checks cover fixed reserves and uninterrupted recovery through twenty. These are synthetic histories, with no player telemetry.
 
-## One player, ten starts
+### One player, ten starts
 
 The [loop check](../analysis/design/check_supply_loop.py) uses the same itinerary for every arm. Assume independently approved base material cards, an eligible post-Umbra player, a separate free practice card and no retry of a running instance. These assumptions are false for live admission today. Practice uses [Sizlek](data/bosses.json), internally `MiddleBoss_Sizlek_DualDagger_50801`, to compare one short dodge after the second blade with breaking contact and returning. Both the attack cue and the usefulness of a gear change require testing. No boss reward is priced.
 
@@ -102,59 +135,4 @@ The scale at 5 could instead support a concurrent refinement if the player alrea
 
 ### Shared high-tier comparison with #32
 
-The same checker also replays [the ten starts in the revised reward study](https://github.com/alkimiya-works/celestial-path/blob/13412a4b4cc27a1c23d850ae9b33a55dbe8f9623/design/REWARD_LOOP.md#ten-starts-at-the-library) against the ordinary objective schedule. Begin with two V tickets and one IV. No spare, backstop or last-ticket recovery in this comparison. V Purge at 1–4 includes the lost investment at 2. The other three deliveries yield one Destruction III after hypothetical same-family fusion. IV Hunt at 5 supplies two components. Lose the separate practice mission at 6. IV re-entry at 7 brings the third component and a successful promotion roll of 12. Two IV Insight pieces at 8–9 could fuse into III. On 10 compare the supplied V repeat with a new practice authorization to retest the failed opening. Both leave **IV ×1 and V ×2**. The ordinary branch yields a spare Destruction I, eight ordinary delivery decisions in total and **79.51 minutes** including setup. The practice branch forgoes that spare and keeps seven ordinary decisions. It assumes a separate new admission. The check does not award it. No socket delivery or fusion is approved.
-
-### Ordinary endings and pace
-
-The [#28 v3 proposal](https://github.com/alkimiya-works/celestial-path/blob/4c5abd722d171acf8f209a5d62d51f08eee897b0/design/OBJECTIVES.md#draw-and-replay) selects **six groups of four** already in the waves, one in each of the first two chapters and two in each later chapter. The checker independently rebuilds all six route digests and their seed 17 effect draws, including one pact per Twisted chapter. For start 1 here, seed 73 marks Dispatch fight 5, group 1 with **Fleet Script**. Meet the faster approach from an open lane. Fight 14, group 1 has **Chorus**. Draw a member out before the linked group reaches you. Losing start 3 preserves that start's selection into 4.
-
-Both effects are unapproved. Give a marker, plain-language cue and unaffected control before damage. Bind the selection to the card revision and pack identities and exclude unsupported combinations. A leader role or different formation alone proves no effect. The script draws labels only. A missing capability holds the card. There is no separate elite payout, boss request or bonus for killing optional survivors.
-
-For the shortest synthetic paths, all designated targets except the last engage and are killed by the player. A last confirmed fall before contact contributes one death and zero contacts or personal kills. A duplicate adds nothing. An actual exchange with a later survivor would count as a contact. Use new bound identities on each attempt. Ensure each local goal, all required departures, requests and cleanup have resolved before advancing. A missing target, withdrawal in place of a death, pending departure or simultaneous stop cannot settle a win. [#24](https://github.com/alkimiya-works/celestial-path/issues/24) still owns recovery for unresolved targets.
-
-| Schedule | Deaths / departures / contacts / player kills in fixture | Fast / typical active seconds, estimated | Stress / 5% less time, estimated |
-| --- | --- | ---: | ---: |
-| Purge / Hunt / Twisted, normal schedules | Timing comparison only | 348.08 each / 476.10, 536.55, 550.50 | 276.12 / 262.31 |
-| Crossroads | 260 / 0 / 259 / 259 | 380.25 / 519.00 | 301.86 / 286.77 |
-| Dispatch | 262 / 38 / 261 / 261 | 383.18 / 559.95 | 304.20 / 288.99 |
-| Broken Ranks | 260 / 40 / 259 / 259 | 380.25 / 567.00 | 301.86 / 286.77 |
-
-Subtract the old 8 fast or 23.3 typical boss seconds once. Stress already used zero boss seconds, two pre-contact deaths and 60% of 1.95 seconds per remaining required target. Credit no extra time to elites. The illustrative 295-second clear tests fast victory separately. For future admission measure **at least 300 active seconds** and prefer **100–300 distinct opponents actually engaged**. Exclude waits, binding, loading, cleanup, menus and return. No HP padding or withholding an earned win. Test materially different pursuit, sight lines and mix under the fastest build before reconsidering a short card. No ordinary timing or population target is assigned to the separate boss.
-
-## When the Atlas must stop
-
-- **Before a draw.** Both II sites and both schedules require selective departure and Electrical Component for their material offers. All 128 site subsets × four availability combinations per configuration agree. Without either proof the material route reaches at most I. With component alone missing, a separately approved Sunrise Destruction or Abyss 0089 Insight could reach III. IV would still require independent Red Mountain Insight proof. No socket can repair missing departure support at II. Neither a new II Purge nor an old boss pairing supplies approval. [#35](https://github.com/alkimiya-works/celestial-path/issues/35) needs an independently tested ordinary objective and reward, including evidence for the same site at that tier.
-- **Between attempts.** A destination revoked before settlement freezes even the fifth miss. If II becomes unavailable after a ticket was earned, retain it as held. Revalidate every saved card at load and Enter under [#36](https://github.com/alkimiya-works/celestial-path/issues/36). The study mutates content, edition, effect revision and eligibility at each check. Reject a mismatch before travel, stake, attempt or ticket debit. A changed site cannot inherit another's evidence. A prior seal survives. If no site is eligible, display the reason and exit.
-- **During a run.** Never issue recovery merely because the provisional balance is zero. Retry only on explicit #22 authorization, with the same run and a new attempt identity. In the test a stopped attempt is retried once, then abandoned. Ten additional deliberate losses at zero produce no seals, extra stock, progress, item requests or restored investment. Reject old callbacks, wrong mission kinds and duplicate terminal submissions. A successful retry must settle only once.
-- **On delivery.** Require all offered outcomes and [#38](https://github.com/alkimiya-works/celestial-path/issues/38) prerequisites before entry. Later uncertainty under [#33](https://github.com/alkimiya-works/celestial-path/issues/33) cannot revoke an earned seal or justify a second payment. Show only attributable units. A refusal or a missing grant is not a crafting input. Never retry via an automatic ground drop.
-- **On reload.** The duplicate test uses an in-memory copy, with no disk or game access. Reopening a valid preview cannot redraw. An interrupted active run with lost evidence must be quarantined, with no presumed success or mint. A backup made before a spend can resurrect a balance even if rotating the epoch rejects stale callbacks. A backup made before settlement can also lose a deserved return. Preserve suspect generations and hold uncertain spendable balances until reconciled. Decide how to restore access separately. An external profile cannot prove exactly-once delivery to the game inventory or prevent users restoring every local copy.
-
-### CHII handoff and moving inputs
-
-| Owner | Missing decision or evidence |
-| --- | --- |
-| #17, #36, #37, #40 | Require one terminal rule. Check the ordinary route digest, locked mode, seed, six ordered marks, resolved encounter order, supported combinations and approval revision. Preserve a stale preview without spending. Supply rejection reasons, same-update stop priority and evidence for confirmed leaves. Check a changed eligibility set again at commitment. |
-| #20, #22 | Decide how to serialize one entry debit, a retry authorization, a final result and separate recovery eligibility. Define how to suspend uncertain spending after rollback. A stale callback must never recreate a ticket by replaying history. |
-| #19, #33, #38 | Join an ordinary reward directly to the approved plan and one run identity. Use mission kind and unique run for settlement across all attempts. Distinguish confirmed, partial, refused and unknown delivery. Keep external settlement independent of item receipt. |
-| #35, #41, maintainer | Identify the first independently viable II card, confirm whether basic access protects a tier after loss and compare earned practice with immediate re-entry. Only the maintainer can measure real engagement, active time and the value of a changed build. |
-
-**Snapshot on 2026-12-13.** Local HEAD, origin/dev and remote dev all matched `fef72d58c28384f9462bfb3943732425522f2194` with no base delta. The following moving PRs targeted dev, were open and returned empty check, review and comment lists when examined. Empty checks imply no CI evidence. Reconcile any new heads before using their results.
-
-| Input and exact head | Reused offline | Must be replaced or rechecked |
-| --- | --- | --- |
-| [#28](https://github.com/alkimiya-works/celestial-path/pull/28) · `4c5abd722d171acf8f209a5d62d51f08eee897b0` | Ordinary terminal, v3 pack recipes, six seeded groups, roles and timing | Effect support, readability and departure evidence |
-| [#31](https://github.com/alkimiya-works/celestial-path/pull/31) · `a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228` | Route durations and stress estimates | Leader-only elite count, boss bands and timing |
-| [#32](https://github.com/alkimiya-works/celestial-path/pull/32) · `13412a4b4cc27a1c23d850ae9b33a55dbe8f9623` | v4 ordinary site, tier and objective offers, odds and shared ten starts | Proof of all outcomes, eligibility and usable receipts |
-| [#34](https://github.com/alkimiya-works/celestial-path/pull/34) · `db193044f794e2545f852768b34a4a1ce6d94cf2` | Seven named sites and 14 held schedules | Grounded entry, wave turnover, elite visibility, pace and independent reward validation |
-
-During this study #28 moved from `6eabc27280bb4dcf14d84da3d5fba3cb8009ee60` and #32 moved from `12d675586ef77a3411da4d810b4f6faf2ed0f300`. The old [Atlas checker](../analysis/design/check_atlas.py) deliberately still uses both historical inputs. Never migrate an old boss-bound preview to these new rules automatically. The newer objective and reward drafts agree on the ordinary ending. The tier and site snapshots still require independent reconciliation.
-
-Run from the repository root with those Git objects present. All commands read only local study inputs. The first checks the preserved boss-bound fixtures, the second checks supply distributions, the third exercises the proposed ordinary ending and held dependencies.
-
-```text
-python -IB -X utf8 analysis/design/check_atlas.py
-python -IB -X utf8 analysis/design/check_supply.py
-python -IB -X utf8 analysis/design/check_supply_loop.py
-```
-
-The [v0 engine contract](ENGINE_CONTRACT.md) and [PoC 2 report](../reports/poc2-live-verification-2026-12-12.md) support the small historical control. No full ordinary run, independent boss mission, circulating balance, delivery or recovery was enabled or tested in game.
+The same checker also replays [the ten starts in the historical reward study](https://github.com/alkimiya-works/celestial-path/blob/13412a4b4cc27a1c23d850ae9b33a55dbe8f9623/design/REWARD_LOOP.md#ten-starts-at-the-library) against the ordinary objective schedule. Begin with two V tickets and one IV. No spare, backstop or last-ticket recovery in this comparison. V Purge at 1–4 includes the lost investment at 2. The other three deliveries yield one Destruction III after hypothetical same-family fusion. IV Hunt at 5 supplies two components. Lose the separate practice mission at 6. IV re-entry at 7 brings the third component and a successful promotion roll of 12. Two IV Insight pieces at 8–9 could fuse into III. On 10 compare the supplied V repeat with a new practice authorization to retest the failed opening. Both leave **IV ×1 and V ×2**. The ordinary branch yields a spare Destruction I, eight ordinary delivery decisions in total and **79.51 minutes** including setup. The practice branch forgoes that spare and keeps seven ordinary decisions. It assumes a separate new admission. The check does not award it. No socket delivery or fusion is approved.

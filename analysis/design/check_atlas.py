@@ -1,24 +1,27 @@
-"""Offline design checks. Only synthetic approvals and embedded profile examples."""
+"""Offline design checks. Synthetic approvals only. Read pinned content directly from Git."""
 
 import hashlib
 import json
-import re
 import subprocess
+import sys
 from collections import Counter
 from copy import deepcopy
 from itertools import product
 from pathlib import Path
-from uuid import UUID
+
+# -I omits the script directory. Reuse only local, independently written controls.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_supply_loop import encounters as replay_draw, objective as replay_targets
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
-TIER_REF = "a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228"
+TIER_REF = "fe5400e6f5b850e651f14173b49183e8c4d4cafc"
 REFS = {
-    "tilesets": "db193044f794e2545f852768b34a4a1ce6d94cf2",
-    "objectives": "6eabc27280bb4dcf14d84da3d5fba3cb8009ee60",
+    "tilesets": "87b6b29b44c58b1489ccd02972ca8cac3164c42b",
+    "objectives": "318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717",
     "tiers": TIER_REF,
     "modifiers": TIER_REF,
-    "rewards": "12d675586ef77a3411da4d810b4f6faf2ed0f300",
+    "rewards": "1b2441585526a710aa921ad63423b5b33da2d953",
 }
 
 
@@ -28,15 +31,15 @@ def unique(pairs):
     return result
 
 
-def read(name):
+def read(name, ref=None):
     path = DESIGN / "data" / f"{name}.json"
     if name not in REFS:
         raw = path.read_bytes()
     else:
-        obj = f"{REFS[name]}:design/data/{name}.json"
+        obj = f"{ref or REFS[name]}:design/data/{name}.json"
         raw = subprocess.check_output(["git", "show", obj], cwd=ROOT)
     data = json.loads(raw, object_pairs_hook=unique)
-    assert data["schema_version"] == {"rewards": 3, "bosses": 1}.get(name, 2)
+    assert data["schema_version"] == {"rewards": 4, "atlas": 3, "objectives": 3}.get(name, 2)
     return data
 
 
@@ -54,11 +57,18 @@ def unlocked(nodes, cleared):
 
 
 def graph(data, sites):
-    assert data["graph_revision"] == "alpha-2"
+    assert data["graph_revision"] == "alpha-3"
+    assert data["admission"] == dict(new_run_cost_by_tier=[0, 1, 1, 1, 1],
+        stock="ordinary_by_tier", debit="valid_new_opening_once", last_ticket_loss="earn_from_below",
+        investment="separate_optional", revival="same_run_near_encounter", boss_stock="independent",
+        ticket_yield=None, aid_limit=None)
     assert data["status"] == "pending_playtest" and data["live_approvals"] == []
     assert data["field"] == "RoguelikeField"
-    assert data["access"]["gate"] == "post_umbra"
-    assert data["access"]["sandbox_override"] == "story_gate_only"
+    assert data["access"] == dict(
+        gate="post_umbra", quest="Quest_Caliburn_Boss_MyurdinUmbra",
+        knowledge=["Knowledge_Unique_MyurdinUmbra", "Knowledge_Umbra_Boss"],
+        primary_hub="Region_Node_Abyssone_0002", dlc_01_hub="Region_Node_Abyssone_GardenofTrials",
+        trigger="Celestial Astrolabe", sandbox_override="story_gate_only")
     nodes = index(data["nodes"], "site")
     assert len(nodes) == 7 and nodes.keys() == sites.keys()
     assert [n["tier"] for n in nodes.values()] == [1, 1, 2, 2, 3, 4, 5]
@@ -96,9 +106,10 @@ def draw(choices, approved, ticket):
     return dict(ticket=ticket, **survivors[ticket])
 
 
-def quote(rewards, tier, trial, edition):
-    boss = index(rewards["boss_cards"], "boss")[trial["boss"]]
-    family = boss[edition][trial["objective"]]
+def quote(rewards, tier, trial, edition, site):
+    offer = index(rewards["ordinary_cards"], "site")[site]
+    assert (offer["tier"], offer["objective"]) == (trial["tier"], trial["objective"])
+    family = offer[edition]
     page = rewards["families"][family]
     assert page["review"] == edition
     names = page["items"] * (3 if edition == "material" else 1)
@@ -130,7 +141,24 @@ def reject(check, *args):
     raise AssertionError(f"{check.__name__} accepted an invalid fixture")
 
 
-def schedule(obj, route, timing):
+def verify_display(obj):
+    """Check #28's nine text edits. The seven in shared and elite_draw affect hashing."""
+    base = read("objectives", "4c5abd722d171acf8f209a5d62d51f08eee897b0")
+    expected = deepcopy(base)
+    expected["shared"]["hud"].update(setup="Opening Starpath", abort="Run abandoned",
+                                      player_death="You fell", run_failed="Run failed")
+    draw = expected["elite_draw"]
+    draw["formation"]["turnleaf"]["tell"] = "Inward arrow • Rear to point"
+    draw["effect"]["fleet_script"]["tell"] = "Rush • Two chevrons • Closing fast"
+    draw["effect"]["chorus"]["tell"] = "Chorus • Linked rings • Stronger hits together"
+    expected["objectives"][2].update(title="Twisted Alliance", preview=(
+        "Clear the bandit groups. Break each pact by defeating all Hernand soldiers or all raiders. "
+        "The survivors withdraw."))
+    assert expected == obj and obj["shared"]["hud"]["clear"] == "Rift sealed"
+    return obj | {"shared": base["shared"], "elite_draw": base["elite_draw"]}
+
+
+def schedule(obj, route, timing, hash_inputs):
     """Expand every occurrence, including repeated recipes. Keep chapter boundaries."""
     lookup = obj["encounters"]
     if timing["variant"] != "normal":
@@ -170,11 +198,28 @@ def schedule(obj, route, timing):
     assert roles == plan["role_counts"] and pacts == plan["pacts"]
     assert roles.total() == plan["planned_primaries"]
     assert (required, roles.total() - required) == (plan["minimum_target_deaths"], plan["max_withdrawals"])
-    for pace in ("fast", "typical"):
-        assert 100 <= plan["projected_faced"][pace] <= 300
-        assert plan[pace + "_active_s"] == timing["active_s"][pace] >= 300
-    assert (timing["active_s"]["combined_stress"] < 300) == (timing["variant"] == "normal")
-    return dict(chapters=chapters, plan=plan, timing=timing)
+    # #31 v2 includes a historical boss in three columns. Project from v3 directly.
+    legacy = timing["active_s"]
+    for pace, delta in (("fast", 8), ("typical", 23.3), ("slow", 39.7)):
+        assert round(plan[pace + "_active_s"] + delta, 2) == legacy[pace]
+    assert all(100 <= n <= 300 for n in plan["projected_faced"].values())
+    assert plan["stress_faced"] == required - 2
+    assert plan["combined_stress_s"] == legacy["combined_stress"] == round((required - 2) * 1.17, 2)
+    assert (plan["combined_stress_s"] < 300) == (timing["variant"] == "normal")
+    assert plan["growth_stress_s"] == round(plan["combined_stress_s"] * .95, 2) < 300
+    seed = obj["elite_draw"]["fixture_seed"]
+    _, marks = replay_draw(route, hash_inputs, seed)
+    assert seed == 17 and marks == plan["fixture_draw"] and packs == plan["pack_count"]
+    assert len(marks) == plan["marked_packs"] == 6 and plan["marked_primaries"] == 24
+    assert replay_targets(route, hash_inputs, 1, 1, seed) == (
+        required, plan["max_withdrawals"], required - 1, required - 1)
+    for problem in ("withdrawn_target", "disappearance", "stop_same_update"):
+        assert replay_targets(route, hash_inputs, 1, 1, seed, problem) is None
+    if plan["max_withdrawals"]:
+        assert replay_targets(route, hash_inputs, 1, 1, seed, "leave_pending") is None
+    return dict(chapters=chapters, plan=plan, seed=seed, marks=marks, mode="effect",
+                revision=obj["elite_draw"]["revision"], display=fingerprint(obj),
+                roster=fingerprint([e for chapter in chapters for e in chapter]))
 
 
 def trials(atlas, nodes, tiles):
@@ -184,24 +229,37 @@ def trials(atlas, nodes, tiles):
     assert atlas["route"]["chapters"] == obj["chapters"]
     for spec in (obj["admission"], tiles["admission"], tiers["shared"], atlas["route"]):
         assert spec["minimum_active_s"] == 300 and spec["preferred_faced"] == [100, 300]
-    assert atlas["route"]["final_boss_count"] == tiers["shared"]["boss_count"] == 1
+    compatible = verify_display(obj)
+    reject(verify_display, compatible)
+    assert tiers["shared"]["objective_schema_version"] == 2 and tiers["shared"]["boss_count"] == 1
+    assert atlas["route"]["objective_schema_version"] == obj["schema_version"]
+    assert atlas["route"]["reward_schema_version"] == rewards["schema_version"]
+    assert not obj["elite_draw"]["live_allowlist"] and obj["elite_draw"]["status"] == "withheld"
+    terminal = obj["shared"]["terminal"]
+    assert atlas["route"]["kind"] == terminal["kind"] == rewards["scope"] == "ordinary"
+    assert atlas["route"]["final_boss_count"] == terminal["boss_count"] == terminal["boss_requests"] == 0
+    assert terminal["settlements_per_clear"] == terminal["reward_requests_per_cleared_run"] == 1
+    assert terminal["reward_requests_otherwise"] == rewards["boss_requests"] == 0
+    assert not rewards["elite_bonus"] and not rewards["withdrawal_penalty"]
+    assert all(spec["settlement_identity"] == ["kind", "run"] for spec in (atlas["route"], terminal, rewards))
     assert rewards["requests_per_run"] == 1 and rewards["requests_per_encounter"] == 0
-    assert rewards["trigger"] == "committed_boss_clear"
+    assert rewards["trigger"] == atlas["route"]["terminal"] == terminal["clear"]
+    assert terminal["clear"] == "last_objective_and_confirmed_departures"
     assert rewards["outcome_order"] == ["regular", "double", "rare"]
     assert mods["selection"]["weight_per_legal_tuple"] == 1
     recipes = unique([((r["id"], r.get("variant", "normal")), r)
                       for r in obj["objectives"] + obj["alternates"]["routes"]])
     times = unique([((r["id"], r["variant"]), r) for r in tiers["routes"]])
     assert recipes.keys() == times.keys() and len(times) == 6
-    routes = {k: schedule(obj, r, times[k]) for k, r in recipes.items()}
+    routes = {k: schedule(obj, r, times[k], compatible) for k, r in recipes.items()}
     rows, sites = index(tiers["tiers"], "tier"), index(tiles["sites"])
-    bosses = index(read("bosses")["candidates"], "name")
+    assert nodes.keys() == index(rewards["ordinary_cards"], "site").keys()
+    assert len({r["plan"]["route_sha256"] for r in routes.values()}) == 6
     totals = Counter()
     cards = {}
     for site, node in nodes.items():
         trial = sites[site]["trial"]
-        tier, boss, objective = rows[node["tier"]], trial["boss"], trial["objective"]
-        assert {"base", "dlc_01"} <= set(bosses[boss]["sources"]) and boss in tier["candidates"]
+        tier, objective = rows[node["tier"]], trial["objective"]
         assert node["objective"] == objective
         variants = index(trial["schedules"], "variant")
         assert node["variants"] == list(variants) == [v for o, v in routes if o == objective]
@@ -221,22 +279,23 @@ def trials(atlas, nodes, tiles):
             assert evidence["site_approval"] == "hold"
             assert evidence["reward_proof"] == dict(material=None, socket=None)
             route = routes[objective, variant]
-            totals.update(fights=route["plan"]["encounters"], packs=route["timing"]["pack_count"],
-                          slots=route["plan"]["planned_primaries"], bosses=1)
+            totals.update(fights=route["plan"]["encounters"], packs=route["plan"]["pack_count"],
+                          slots=route["plan"]["planned_primaries"], bosses=terminal["boss_requests"])
             for edition in ("material", "socket"):
-                offer = quote(rewards, tier, trial, edition)
+                offer = quote(rewards, tier, trial, edition, site)
                 assert offer["family"] == node["editions"][edition]
                 draws = Counter(outcome(offer, i) for i in range(100))
                 assert draws == {(name, n): pct for name, n, pct in offer["outcomes"]}
                 cards[site, variant, edition] = dict(
                     site=site, tier=node["tier"], objective=objective, variant=variant,
-                    boss=boss, layout=layout, quote=offer, route=route)
-    assert totals == dict(fights=371, packs=1028, slots=3894, bosses=14)
+                    terminal=terminal, layout=layout, quote=offer, route=route,
+                    region=node["region"], pins=REFS, graph=atlas["graph_revision"])
+    assert totals == dict(fights=371, packs=1028, slots=3894, bosses=0)
     assert len(cards) == 28
     journey = ["stone_altar", "abyss_0089", "icemoor", "red_mountain", "abyss_0009"]
-    seconds = sum(cards[s, "normal", "material"]["route"]["timing"]["active_s"]["typical"]
+    seconds = sum(cards[s, "normal", "material"]["route"]["plan"]["typical_active_s"]
                   for s in journey)
-    assert round(seconds, 2) == 2631.85
+    assert round(seconds, 2) == 2515.35
     fort = cards["red_mountain", "normal", "material"]["quote"]
     assert outcome(fort, 59) == ("Item_gimmick_attach_mechanical_powerplant_0001", 2)
     print("Held survey:", dict(totals), "28 schedule/edition pairs, 2800 outcome tickets")
@@ -260,7 +319,7 @@ def reachability(nodes, cards, content):
         result = set()
         for key in pool:
             card = cards[key]
-            dependencies = {card["site"], card["boss"], card["objective"], card["quote"]["family"]}
+            dependencies = {key, card["site"], card["variant"], card["objective"], card["quote"]["family"]}
             if card["route"]["plan"]["max_withdrawals"]:
                 dependencies.add("withdrawal")
             if dependencies.isdisjoint(blocked):
@@ -282,9 +341,24 @@ def reachability(nodes, cards, content):
         assert [counts[i] for i in range(6)] == [32, 24, 36, 18, 9, 9]
         outages = [highest(eligible(pool, {s})) for s in nodes]
         assert outages == [5, 5, 5, 5, 2, 3, 4]
-        for field, expected in [("boss", [5, 5, 5, 5, 2, 3, 4]), ("objective", [2, 3, 1, 1, 2, 3, 2])]:
-            assert [highest(eligible(pool, {cards[s, "normal", "material"][field]}))
-                    for s in nodes] == expected
+        assert [highest(eligible(pool, {nodes[s]["objective"]})) for s in nodes] == [2, 3, 1, 1, 2, 3, 2]
+        for key in pool:
+            assert eligible({key}, {key}) == set()
+            assert eligible({key}, set()) == {key[0]}
+            for blocked in ("withdrawal", "component", "scale", "destruction", "insight"):
+                depends = (bool(cards[key]["route"]["plan"]["max_withdrawals"])
+                           if blocked == "withdrawal" else cards[key]["quote"]["family"] == blocked)
+                assert bool(eligible({key}, {blocked})) != depends
+        # Cross site outages with both shared dependencies on these exact, current cards.
+        for flags in product((False, True), repeat=len(nodes)):
+            held = {s for s, off in zip(nodes, flags, strict=True) if off}
+            for leave, component in product((False, True), repeat=2):
+                blocked = held | (set() if leave else {"withdrawal"}) | (set() if component else {"component"})
+                active = eligible(pool, blocked)
+                tiers = {nodes[s]["tier"] for s in active}
+                assert highest(active) == min(set(range(1, 7)) - tiers) - 1
+                if not leave or (pool == materials and not component):
+                    assert highest(active) <= 1
         assert highest(eligible(pool, {"withdrawal"})) == 1
         assert highest(eligible(pool, {"withdrawal", "component"})) == 1
         assert highest(eligible(pool, {"component"})) == (1 if pool == materials else 5)
@@ -324,20 +398,24 @@ def fixture(card, content):
         transform=scope + "/settled-1", phase=scope + "/phase-1", sources=content + "/names-1",
         layout_order=[card["layout"]], time_limit_s=None, interval_ms=150,
         site_proof=scope + "/site-1", reward_proof=edition + "/reward-1",
-        safety=scope + "/roster-boss-1", turnover=scope + "/capacity-1",
+        safety=scope + "/roster-1", turnover=scope + "/capacity-1",
         access=edition + "/access-1", delivery=edition + "/delivery-1",
         equipment=edition + "/equipment-1" if offer["edition"] == "socket" else None,
         outcomes=[edition + f"/outcome-{i}" for i in range(3)],
-        story=True, boss_available=True, withdrawal=True,
+        story=True, withdrawal=True, safe_point=scope + "/nearby-1", aid=1,
+        effect_support=scope + "/effects-1", reveal=scope + "/cue-1", cleanup=scope + "/return-1",
+        investment=0, price_revision="test-1", build_options="fixture-specialisation",
         active_s=360, contacts=route["plan"]["projected_faced"]["fast"])
 
 
 def preview(current):
     """Test the comparison contract against fresh evidence, never against saved approvals."""
     card = current["card"]
-    for gate in ("story", "boss_available", "site_proof", "safety", "turnover",
+    for gate in ("story", "safe_point", "site_proof", "effect_support", "reveal", "cleanup", "safety", "turnover",
                  "reward_proof", "access", "delivery", "transform", "sources"):
         assert current[gate], gate
+    assert integer(current["aid"]) and integer(current["investment"])
+    assert card["terminal"]["boss_requests"] == 0 and card["terminal"]["kind"] == "ordinary"
     assert current["active_s"] >= 300 and 100 <= current["contacts"] <= 300
     if card["route"]["plan"]["max_withdrawals"]:
         assert current["withdrawal"]
@@ -346,7 +424,11 @@ def preview(current):
     assert len(current["outcomes"]) == 3 and all(current["outcomes"])
     assert current["layout_order"][card["layout"]["ticket"]] == card["layout"]
     visible = {k: v for k, v in card.items() if k != "route"}
+    route = card["route"]
     return dict(**visible, content=current["content"], build=current["build"],
+                route_sha256=route["plan"]["route_sha256"], roster=route["roster"],
+                draw={k: route[k] for k in ("seed", "revision", "mode", "marks")},
+                aid=current["aid"], investment=current["investment"], build_options=current["build_options"],
                 time_limit_s=current["time_limit_s"], comparison=fingerprint(current))
 
 
@@ -376,9 +458,13 @@ def check_changes(cards, content):
             "transform": "changed", "phase": "changed", "sources": "changed",
             "content": "dlc_01" if content == "base" else "base",
             "build": "changed", "site_proof": None, "reward_proof": None, "story": False,
-            "boss_available": False, "turnover": None, "safety": None, "access": None,
+            "safe_point": None, "turnover": None, "safety": None, "access": None,
             "active_s": 299, "contacts": 99, "delivery": None, "time_limit_s": 900,
-            "card.boss": "Boss_Void_Knight_1", "card.tier": 0,
+            "card.terminal.boss_requests": 1, "card.tier": 0, "card.graph": "unknown",
+            "effect_support": None, "reveal": None, "cleanup": None, "aid": 0, "investment": 4,
+            "price_revision": "stale", "build_options": "changed", "card.route.seed": 18,
+            "card.route.mode": "formation", "card.route.marks": [], "card.route.revision": "stale",
+            "card.route.roster": "changed", "card.route.plan.route_sha256": "changed",
             "card.quote.risk": "changed", "card.variant": "changed",
             "card.quote.mode": "ground", "card.quote.outcomes.0.1": 99,
             "card.quote.outcomes.0.2": 0, "card.quote.outcomes.2.0": "changed",
@@ -417,182 +503,6 @@ def check_turnover():
     assert not safe(0, 0, 46, outstanding=1)
 
 
-def migrate_fixture(old, nodes, new_epoch):
-    """Only the unpublished, previously validated example. Never restore a roll."""
-    if old["schema_version"] == 2:
-        return old
-    assert (old["schema_version"], old["graph_revision"]) == (1, "alpha-1")
-    assert set(old["cleared"]) <= nodes.keys() and old["active"] is None
-    for row in old["history"]:
-        assert row["tier"] == nodes[row["site"]]["tier"]
-    return dict(old, epoch=new_epoch, schema_version=2, graph_revision="alpha-2",
-                revision=old["revision"] + 1, plans=[], unlocked=unlocked(nodes, set(old["cleared"])),
-                history=[dict(row, legacy=True) for row in old["history"]])
-
-
-def check_profile(p, nodes, fixtures, revision):
-    assert integer(p["schema_version"]) and p["schema_version"] == 2
-    assert p["graph_revision"] == revision and UUID(p["epoch"])
-    assert integer(p["last_id"]) and integer(p["revision"])
-    cleared = set(p["cleared"])
-    assert p["cleared"] == [s for s in nodes if s in cleared]
-    assert p["unlocked"] == unlocked(nodes, cleared) and cleared <= set(p["unlocked"])
-    assert len(p["history"]) <= 32
-    plans = index(p["plans"])
-    ids = index(p["plans"] + p["history"])
-    assert all(integer(n, 1) and n <= p["last_id"] for n in ids)
-    if p["active"] is not None:
-        a = p["active"]
-        assert integer(a["id"], 1) and a["id"] in plans
-        assert integer(a["attempt"], 1) and a["state"] in {"running", "stopped"}
-    for plan in plans.values():
-        assert plan["site"] in p["unlocked"]
-        expected = fixtures[plan["site"], plan["variant"], plan["quote"]["edition"]]
-        assert integer(plan["layout"]["ticket"]) and integer(plan["tier"], 1)
-        validate({k: v for k, v in plan.items() if k != "id"}, fixture(expected, "base"))
-
-    stats = p["stats"]
-    results = {"clear": "clears", "failed": "failed", "abandoned": "abandoned",
-               "interrupted": "interrupted"}
-    assert set(stats) == set(results.values()) | {"personal_kills"}
-    assert all(map(integer, stats.values()))
-    total = sum(stats[key] for key in results.values())
-    assert len(p["history"]) == min(total, 32)
-    assert len(cleared) <= stats["clears"] and total + len(plans) <= p["last_id"]
-    if total <= 32:
-        assert cleared == {row["site"] for row in p["history"] if row["result"] == "clear"}
-    totals = Counter()
-    for row in p["history"]:
-        assert UUID(row["epoch"]) and integer(row["attempt"], 1)
-        assert integer(row["personal_kills"]) and row["site"] in p["unlocked"]
-        assert integer(row["tier"], 1) and row["tier"] == nodes[row["site"]]["tier"]
-        assert row["objective"] == nodes[row["site"]]["objective"]
-        if not row.get("legacy"):
-            assert row["variant"] in nodes[row["site"]]["variants"]
-            seen = row["observed"]
-            if seen is None:
-                assert row["result"] == "interrupted" and row["personal_kills"] == 0
-            else:
-                assert all(integer(v) for k, v in seen.items() if k != "boss_defeated")
-                assert seen["contacts"] <= seen["planned"] and seen["active_ms"] <= seen["elapsed_ms"]
-                assert seen["primary_deaths"] + seen["withdrawn"] + seen["unconfirmed"] <= seen["planned"]
-                assert seen["boss_defeated"] is (row["result"] == "clear")
-                if row["result"] == "clear":
-                    assert seen["primary_deaths"] >= seen["minimum_deaths"]
-                    assert seen["primary_deaths"] + seen["withdrawn"] == seen["planned"]
-                    assert seen["unconfirmed"] == 0
-
-        totals[results[row["result"]]] += 1
-        totals["personal_kills"] += row["personal_kills"]
-        reward = row["reward"]
-        if row["result"] != "clear":
-            assert reward is None
-            continue
-        assert isinstance(reward, dict) and reward["request_closed"] is True
-        assert row["site"] in cleared
-        assert integer(reward["quantity"], 1) and integer(reward["confirmed"])
-        if not row.get("legacy"):
-            assert integer(reward["draw"]) and reward["draw"] < 100
-            assert reward["edition"] in {"material", "socket"}
-        assert reward["mode"] in {"ground", "automatic"}
-        receipt = reward["receipt"]
-        assert receipt in {"confirmed", "unconfirmed", "refused", "not_sent", "dropped"}
-        assert (receipt != "dropped" or reward["mode"] == "ground")
-        assert reward["confirmed"] <= reward["quantity"] <= 3
-        if receipt == "confirmed":
-            assert reward["confirmed"] == reward["quantity"]
-        elif receipt != "unconfirmed":
-            assert reward["confirmed"] == 0
-    assert all(totals[k] <= v and (total > 32 or totals[k] == v) for k, v in stats.items())
-
-
-def check_examples(atlas, nodes, fixtures):
-    doc = (DESIGN / "profile-schema.md").read_text(encoding="utf-8")
-    examples = re.findall(r"```json\n(.*?)\n```", doc, re.S)
-    preview, success = [json.loads(e, object_pairs_hook=unique) for e in examples]
-
-    def verify(snapshot):
-        restored = json.loads(json.dumps(snapshot), object_pairs_hook=unique)
-        assert restored == snapshot
-        check_profile(restored, nodes, fixtures, atlas["graph_revision"])
-
-    verify(dict(preview, revision=0, last_id=0, plans=[]))
-    verify(preview)
-    active = dict(preview, revision=2, active=dict(id=1, attempt=1, state="running"))
-    verify(active)
-    verify(dict(active, active=dict(id=1, attempt=1, state="stopped")))
-    verify(dict(active, active=dict(id=1, attempt=2, state="running")))
-    assert success["epoch"] == active["epoch"] and success["id"] == active["active"]["id"]
-    offer = preview["plans"][0]["quote"]
-    assert outcome(offer, success["reward"]["draw"]) == (success["reward"]["item"], 2)
-    assert success["reward"]["quantity"] == 2
-    plan = fixtures["stone_altar", "normal", "material"]["route"]["plan"]
-    assert success["observed"]["settled"] == plan["encounters"]
-    assert success["observed"]["planned"] == plan["planned_primaries"]
-    assert success["observed"]["minimum_deaths"] == plan["minimum_target_deaths"]
-    sealed = dict(preview, revision=3, plans=[], history=[success], cleared=["stone_altar"],
-                  unlocked=["stone_altar", "stonemire", "sunrise", "abyss_0089"],
-                  stats=dict(preview["stats"], clears=1, personal_kills=237))
-    verify(sealed)
-    # A recovered active backup closes with no reward. A recovered clear stays closed.
-    new_epoch = "eebce7aa-ce2e-4e52-a1ee-d2012134148b"
-    interrupted = dict(success, result="interrupted", observed=None, reward=None, personal_kills=0)
-    verify(dict(preview, epoch=new_epoch, revision=3, history=[interrupted], plans=[],
-                stats=dict(preview["stats"], interrupted=1)))
-    verify(dict(sealed, revision=4, epoch=new_epoch))
-    # Old item facts stay historical. No guess about an edition, schedule or draw.
-    old_reward = dict(success["reward"])
-    del old_reward["edition"], old_reward["draw"]
-    old_clear = dict(success, reward=old_reward)
-    del old_clear["variant"], old_clear["observed"]
-    old = dict(sealed, schema_version=1, graph_revision="alpha-1", last_id=2,
-               history=[old_clear], plans=[{"id": 2, "definition": "obsolete"}])
-    migrated = migrate_fixture(old, nodes, new_epoch)
-    verify(migrated)
-    assert not migrated["plans"] and migrated["history"][0]["reward"] == old_reward
-    assert migrated == migrate_fixture(migrated, nodes, new_epoch)
-    reject(migrate_fixture, dict(old, cleared=["unknown"]), nodes, new_epoch)
-    # A preview that was current when backed up must fail with a revoked outcome.
-    backup = dict(sealed, revision=4, last_id=2, plans=[dict(preview["plans"][0], id=2)])
-    verify(backup)
-    unchanged = deepcopy(backup)
-    current = fixture(fixtures["stone_altar", "normal", "material"], "base")
-    current["outcomes"][2] = None
-    reject(validate, {k: v for k, v in backup["plans"][0].items() if k != "id"}, current)
-    assert backup == unchanged and backup["history"][0]["reward"]["request_closed"]
-    for update in (dict(unconfirmed=1), dict(boss_defeated=False), dict(primary_deaths=237)):
-        bad_row = dict(success, observed=dict(success["observed"], **update))
-        reject(verify, dict(sealed, history=[bad_row]))
-    for receipt, n in [("confirmed", 2), ("refused", 0), ("not_sent", 0)]:
-        updated = dict(success, reward=dict(success["reward"], receipt=receipt, confirmed=n))
-        verify(dict(sealed, revision=4, history=[updated]))
-    partial = dict(success["observed"], settled=0, primary_deaths=2, contacts=3,
-                   active_ms=5000, elapsed_ms=7000, boss_defeated=False)
-    abort = dict(success, id=2, result="abandoned", reward=None, personal_kills=2, observed=partial)
-    verify(dict(sealed, last_id=2, history=[success, dict(abort, result="failed")], revision=7,
-                stats=dict(sealed["stats"], failed=1, personal_kills=239)))
-    verify(dict(sealed, last_id=2, history=[success, abort], revision=7,
-                stats=dict(sealed["stats"], abandoned=1, personal_kills=239)))
-    # Evict the original success. Losing its row must not remove the unlock.
-    tail = [dict(abort, id=i) for i in range(2, 34)]
-    verify(dict(sealed, last_id=33, history=tail, revision=100,
-                stats=dict(sealed["stats"], abandoned=32, personal_kills=301)))
-    for wrong in [dict(request_closed=False), dict(receipt="confirmed", confirmed=0),
-                  dict(receipt="refused", confirmed=1), dict(receipt="dropped")]:
-        row = dict(success, reward=dict(success["reward"], **wrong))
-        reject(verify, dict(sealed, history=[row]))
-    for bad in [dict(preview, schema_version=3), dict(preview, unlocked=list(nodes)),
-                dict(preview, cleared=["icemoor"]), dict(preview, last_id=True),
-                dict(active, active=dict(id=2, attempt=1, state="running")),
-                dict(sealed, history=[success, success]), dict(sealed, history=[success, *tail]),
-                dict(sealed, plans=preview["plans"]), dict(sealed, history=[dict(success, reward=None)])]:
-        reject(verify, bad)
-    for field, value in [("content", "dlc_01"), ("time_limit_s", 0), ("boss", "unknown"),
-                         ("objective", "hunt"), ("quote", dict(offer, edition="socket")),
-                         ("layout", dict(preview["plans"][0]["layout"], ticket=1))]:
-        reject(verify, dict(preview, plans=[dict(preview["plans"][0], **{field: value})]))
-
-
 def main():
     if not __debug__:
         raise SystemExit("Run with assertions enabled")
@@ -613,8 +523,7 @@ def main():
         reachability(nodes, cards, content)
         check_changes(cards, content)
     check_turnover()
-    check_examples(atlas, nodes, cards)
-    print("Offline chart, draws, profile round-trips and invalid fixtures passed. Live pool empty.")
+    print("Six v3 route hashes and seed 17 draws passed. Live pool empty.")
 
 
 if __name__ == "__main__":

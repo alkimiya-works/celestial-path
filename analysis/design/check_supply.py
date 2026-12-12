@@ -1,4 +1,4 @@
-"""Issue 16 supply study v1. Exact offline probabilities, no runtime or profile IO."""
+"""Historical counterfactuals only. Issue 16 supply study v1. Exact offline probabilities, no runtime or profile IO."""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -145,6 +145,7 @@ def quantile(pmf, percent):
 
 
 def check():
+    print("Historical comparisons only. Protection and free paid tiers are counterfactuals.")
     paths = 0
     for policy, protect, clustered in product(VARIANTS, (False, True), (False, True)):
         closed = {2, 3, 4}

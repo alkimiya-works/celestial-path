@@ -1,6 +1,6 @@
 {
-  "schema_version": 2,
-  "graph_revision": "alpha-2",
+  "schema_version": 3,
+  "graph_revision": "alpha-3",
   "status": "pending_playtest",
   "field": "RoguelikeField",
   "access": {
@@ -12,11 +12,27 @@
     "trigger": "Celestial Astrolabe",
     "sandbox_override": "story_gate_only"
   },
+  "admission": {
+    "new_run_cost_by_tier": [0, 1, 1, 1, 1],
+    "stock": "ordinary_by_tier",
+    "debit": "valid_new_opening_once",
+    "last_ticket_loss": "earn_from_below",
+    "investment": "separate_optional",
+    "revival": "same_run_near_encounter",
+    "boss_stock": "independent",
+    "ticket_yield": null,
+    "aid_limit": null
+  },
   "route": {
+    "kind": "ordinary",
+    "objective_schema_version": 3,
+    "reward_schema_version": 4,
+    "terminal": "last_objective_and_confirmed_departures",
+    "settlement_identity": ["kind", "run"],
     "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
     "minimum_active_s": 300,
     "preferred_faced": [100, 300],
-    "final_boss_count": 1
+    "final_boss_count": 0
   },
   "nodes": [
     {

@@ -1,4 +1,4 @@
-"""Atlas supply study v1. Synthetic counterexamples only. No schema or live approvals."""
+"""Historical counterfactuals only. Atlas supply study v1. Synthetic counterexamples only. No schema or live approvals."""
 
 import json
 import subprocess
@@ -48,7 +48,7 @@ def inputs():
     assert rewards["schema_version"] == 4 and not rewards["live_allowlist"]
     assert rewards["trigger"] == "final_objective_and_required_departures_resolved"
     assert not rewards["elite_bonus"] and not rewards["withdrawal_penalty"] and not rewards["boss_requests"]
-    assert atlas["route"]["final_boss_count"] == tiers["shared"]["boss_count"] == 1
+    assert atlas["route"]["final_boss_count"] == 0 and tiers["shared"]["boss_count"] == 1
     assert DUEL in {b["name"] for b in read("bosses")["candidates"]}
     terminal = obj["shared"]["terminal"]
     assert obj["schema_version"] == 3 and terminal["kind"] == "ordinary"
@@ -503,6 +503,7 @@ def edges(pool, schedules, obj):
 
 
 def check():
+    print("Historical counterfactuals only. No free paid-tier entry or protected recovery today.")
     cards, schedules, obj = inputs()
     outages(cards)
     # Held material hypotheses only. Practice has its own admission and no map payment.
