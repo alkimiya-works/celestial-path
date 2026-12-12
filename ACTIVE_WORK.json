@@ -3,19 +3,19 @@
   "repository": "alkimiya-works/celestial-path",
   "project_board": "https://github.com/orgs/alkimiya-works/projects/1",
   "active_branch": "feature/spawn-harness",
-  "active_issue": "#18 (spawn verification harness), #19 (automatic reward grant); parent #5",
+  "active_issue": "#18 (spawn verification harness + density/load test, PR #27), #19 (automatic reward grant); parent #5",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_4_SPAWN_HARNESS_BUILT",
+  "status": "PHASE_4_DENSITY_TEST_BUILT",
   "phase": {
-    "current": "Phase 4 (Alpha MVP, Issue #5) in progress as two tracks: design (#10-#16, run by the user's own design bot; standing brief and Engine Contract v0 in #10) and engine (#17-#23).\n- #18 spawn verification harness: 0.4.0-dev.1 built and offline-verified on feature/spawn-harness (ASI 4726DD39...2838B, 253/253 gates, self-test, DX12 smoke test, LoadProbe). NOT deployed and NOT live-verified. Spawns [TestSpawn] candidates by internal name (Ctrl+Alt+0, Shift+Ctrl+Alt+0, Atlas list), logs class, relation and +3 s / +10 s movement, and tracks the second bandit actor as a companion (CP-Q18).\n- #19 automatic reward grant (CP-Q16): static analysis of the grant paths in progress; nothing implemented yet.\nPoC 2 (0.3.0-poc2) remains the deployed, live-verified build.",
-    "next": "With user approval (game closed, full save backup): deploy 0.4.0-dev.1 through DMM and run source/HARNESS_TEST_GUIDE.txt steps A-I. Then finish the #19 static analysis and design the grant."
+    "current": "Phase 4 (Alpha MVP, Issue #5) in progress as two tracks: design (#10-#16, run by the user's own design bot; standing brief and Engine Contract v0 in #10) and engine (#17-#23).\n- #18 spawn verification harness: 0.4.0-dev.1 built and offline-verified on feature/spawn-harness (PR #27). NOT deployed and NOT live-verified. Spawns [TestSpawn] candidates by internal name (Ctrl+Alt+0, Shift+Ctrl+Alt+0, Atlas list), logs class, relation and +3 s / +10 s movement, and tracks the second bandit actor as a companion (CP-Q18).\n- Density / load test + run HUD: 0.4.0-dev.2 built and offline-verified, committed to the same branch (PR #27) (ASI FA4ABB98...9217C, 253/253 gates, self-test suite 16, DX12 smoke test, LoadProbe). NOT deployed and NOT live-verified. Ctrl+Alt+D runs 238 actors, Shift runs 300, in packs of 24; the next pack comes when 2 or fewer are left alive (at most 26 alive). The HUD shows slain / remaining / on field while the Atlas is closed (CP-Q19).\n- #19 automatic reward grant (CP-Q16): GiveItem path analysed and key claims verified directly; nothing implemented yet.\nPoC 2 (0.3.0-poc2) remains the deployed, live-verified build.",
+    "next": "With user approval (game closed, full save backup): deploy 0.4.0-dev.2 through DMM and run source/HARNESS_TEST_GUIDE.txt (section 1 harness steps A-I, section 2 density and stress runs). Then continue #19."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/spawn-harness-build-2026-12-12.md",
+    "latest_report": "reports/density-test-build-2026-12-13.md",
     "poc1_5_build_report": "reports/poc1-5-build-2026-12-11.md",
     "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
@@ -35,7 +35,8 @@
     "poc2_install_dir": "build/poc2/install",
     "poc2_test_guide": "source/POC2_TEST_GUIDE.txt",
     "spawn_harness_build_report": "reports/spawn-harness-build-2026-12-12.md",
-    "harness_test_guide": "source/HARNESS_TEST_GUIDE.txt"
+    "harness_test_guide": "source/HARNESS_TEST_GUIDE.txt",
+    "density_test_build_report": "reports/density-test-build-2026-12-13.md"
   },
   "hub_design": {
     "primary": "Region_Node_Abyssone_0002 (52002, Great Library of the Abyss / abyssisland_alustin.palevel, base game)",
@@ -47,19 +48,19 @@
   "file_version": "1.0.0.3850",
   "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
   "next_steps": [
-    "#18: commit feature/spawn-harness and open a PR to dev when the user asks. With user approval, the game closed and a full save backup, deploy 0.4.0-dev.1 through DMM and run source/HARNESS_TEST_GUIDE.txt steps A-I on the test slot. Key results: the class of the second bandit actor (CP-Q18) and the vanilla relation lines",
+    "With user approval, the game closed and a full save backup, deploy 0.4.0-dev.2 through DMM and run source/HARNESS_TEST_GUIDE.txt on the test slot: section 1 (harness A-I; key results CP-Q18 companion class and the vanilla relation lines) and section 2 (density 238, then stress 300, packs of 24 with the next pack at 2 left; key results: pacing feel, HUD counts, Density summary peaks, minimum fps, pump max, refused spawns)",
     "#18 follow-up: the design track (#11) adds boss candidates to [TestSpawn] Names (at most 16); resolve them with analysis/resolve_keys.py --write and record per candidate: AI engages, own patterns, HP bar, clean leave (CP-Q17)",
-    "#19 (CP-Q16): finish the static analysis of the grant paths (TrocTrCreateItemFromTrItemValueCheatReq 0x2E337C0 and its TrItemValue parser 0x27A2E30, plus vanilla reward/drop-set paths), verify the key claims directly against CrimsonDesert.exe, record them in RESEARCH.md, then design the grant. Live test only on a dedicated slot: grant -> save -> reload -> uninstall -> reload; ground drop stays the fallback",
-    "Remaining engine issues: #17 data-driven run definitions, #20 external Atlas profile, #21 PoC 2 follow-up cleanups, #22 run failure handling, #23 dual-hub activation and Post-Umbra unlock",
-    "Optional: run the Ctrl+Alt+9 pool bench (CP-Q6) before scaling pack density in Phase 4"
+    "#19 (CP-Q16): record the verified GiveItem (0x2D4EF80) findings in RESEARCH.md, then design the grant. Live test only on a dedicated slot: grant -> save -> reload -> uninstall -> reload; ground drop stays the fallback",
+    "Remaining engine issues: #17 data-driven run definitions, #20 external Atlas profile, #21 PoC 2 follow-up cleanups, #22 run failure handling, #23 dual-hub activation and Post-Umbra unlock"
   ],
   "open_questions": [
-    "CP-Q6 (live, optional): cheat-spawn ceiling still unmeasured. Cheat spawns do not use the player child pool (3/100 across 39 spawns); TrocTrSpawnMiniGameCharacterReq ruled out",
+    "CP-Q6 (live): cheat-spawn ceiling still unmeasured. Cheat spawns do not use the player child pool (3/100 across 39 spawns); TrocTrSpawnMiniGameCharacterReq ruled out. The 0.4.0-dev.2 density/stress runs count and log refused spawns",
     "CP-Q9 (live): Default state of locked doors/bridges/stronghold phases in outdoor instances with _disableGamePlayTrigger=1",
     "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1 (PoC #2 fails the run on player death)",
     "CP-Q16 (Phase 4): save-safe automatic reward grant on map completion (direct inventory 0x2E337C0 with a validated TrItemValue, or a vanilla reward/drop-set path)",
     "CP-Q17 (Phase 4): do real boss characters keep their AI, patterns and HP bar when cheat-spawned outside their native arena? The #18 harness is built to answer it (not yet live)",
-    "CP-Q18 (Phase 4): what is the second actor that every bandit cheat spawn applies, and does it leave with its parent? Tracked as a companion by the #18 harness (not yet live)"
+    "CP-Q18 (Phase 4): what is the second actor that every bandit cheat spawn applies, and does it leave with its parent? Tracked as a companion by the #18 harness (not yet live)",
+    "CP-Q19 (Phase 4): can one run spawn, count and clean up 238-300 enemies (design #13), and at what frame-rate and server-pump cost? The 0.4.0-dev.2 density/stress runs measure it (not yet live)"
   ],
   "game_files_modified": false,
   "game_tested": true,
@@ -68,7 +69,7 @@
     "commit_style": "Conventional Commits (English)",
     "pr_and_issue_language": "en"
   },
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-13",
   "principles": [
     "save-neutral: never mutate persisted MainField quests, factions, or world state; keep atlas progression and chronicle state in %LOCALAPPDATA%\\CelestialPath\\; keep DMM trigger item strictly knowledge_info=0",
     "instance-first isolation: run maps in engine-native instance fields (RoguelikeField 200 / BossRushField 300 with _enableAutoSpawn=0, _isSaveEnabled=0, _isRollbackOnExit=0) so MainField quests, NPCs, and saves stay untouched",
@@ -94,5 +95,18 @@
     "ini_sha256": "21FADCB843B1941D82E517372E03B48AE3CF7501219421928BA5D013AD653731",
     "deployed": false,
     "live_tested": false
+  },
+  "density_test_build": {
+    "date": "2026-12-13",
+    "version": "0.4.0-dev.2",
+    "branch": "feature/spawn-harness",
+    "committed": true,
+    "asi_sha256": "FA4ABB9847D76CB5745887A0FFE03BB7B10C182E96D6434BE53F06E7D7D9217C",
+    "ini_sha256": "D51FF10201B6565F125128B0DE0988B6D8F5B98C28A856FE6A04CB565B1D820B",
+    "guide_sha256": "FA9ED15207670551A24719171DE28CE325C6E646EAC3902F693FF23EA5FADE9E",
+    "deployed": false,
+    "live_tested": false,
+    "pacing": "packs of 24 ([Density] WaveSize); next pack when <= 2 earlier-pack primaries are alive ([Density] NextWaveAt); at most 26 alive",
+    "pull_request": "#27"
   }
 }
