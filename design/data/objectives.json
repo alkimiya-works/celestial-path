@@ -385,5 +385,119 @@
         "typical_active_s": 573.8
       }
     }
-  ]
+  ],
+  "alternates": {
+    "stress": {
+      "pack_time_case": "extreme",
+      "pre_contact_deaths": 2,
+      "boss_s": 0,
+      "move_per_chapter_change_s": 0
+    },
+    "encounters": {
+      "wing": {
+        "rule": "pursuit",
+        "packs": [
+          ["dagger", "bola", "mace", "bola"],
+          ["dagger", "bola", "bola", "bola"]
+        ]
+      },
+      "trio": {
+        "rule": "pursuit",
+        "packs": [
+          ["dagger", "bola", "bola"],
+          ["bola", "dagger", "bola"],
+          ["bola", "bola", "dagger"]
+        ]
+      },
+      "screen": {
+        "rule": "pursuit",
+        "packs": [
+          ["dagger", "bola", "bola", "bola"],
+          ["dagger", "bola", "bola", "bola"],
+          ["dagger", "axe", "bola", "bola"]
+        ]
+      }
+    },
+    "routes": [
+      {
+        "id": "purge",
+        "variant": "crossroads",
+        "title": "Crossroads",
+        "schedule": [
+          ["fork", "ring", "split", "wall", "cross"],
+          ["split", "shear", "ring", "fork", "wall", "split", "cross"],
+          ["wall", "split", "cross", "shear", "wall", "ring", "split"],
+          ["fork", "wall", "shear", "split", "ring", "fork", "cross"]
+        ],
+        "plan": {
+          "encounters": 26,
+          "planned_primaries": 260,
+          "projected_faced": { "fast": 260, "typical": 260 },
+          "minimum_target_deaths": 260,
+          "max_withdrawals": 0,
+          "role_counts": {
+            "bandit": 260
+          },
+          "pacts": 0,
+          "fast_active_s": 388.25,
+          "typical_active_s": 542.3,
+          "combined_stress_s": 301.86
+        }
+      },
+      {
+        "id": "hunt",
+        "variant": "dispatch",
+        "title": "Dispatch",
+        "schedule": [
+          ["pair", "relay", "trio", "screen", "wing", "relay", "column"],
+          ["wing", "relay", "screen", "trio", "wing", "screen", "relay"],
+          ["screen", "column", "relay", "screen", "trio", "relay", "screen"],
+          ["wing", "screen", "relay", "wing", "screen", "net", "court"]
+        ],
+        "plan": {
+          "encounters": 28,
+          "planned_primaries": 300,
+          "projected_faced": { "fast": 262, "typical": 281 },
+          "minimum_target_deaths": 262,
+          "max_withdrawals": 38,
+          "role_counts": {
+            "leader": 70,
+            "escort": 38,
+            "courier": 192
+          },
+          "pacts": 0,
+          "fast_active_s": 391.18,
+          "typical_active_s": 583.25,
+          "combined_stress_s": 304.2
+        }
+      },
+      {
+        "id": "twisted_chronicle",
+        "variant": "broken_ranks",
+        "title": "Broken Ranks",
+        "schedule": [
+          ["fork", "oath", "wall", "cross", "split", "ring", "vow"],
+          ["ring", "vow", "shear", "cross", "wall", "vow", "cross"],
+          ["wall", "oath", "vow", "cross", "wall", "ring", "cross"],
+          ["wall", "fork", "split", "ring", "cross", "oath", "line"]
+        ],
+        "plan": {
+          "encounters": 28,
+          "planned_primaries": 300,
+          "projected_faced": { "fast": 260, "typical": 280 },
+          "minimum_target_deaths": 260,
+          "max_withdrawals": 40,
+          "role_counts": {
+            "bandit": 220,
+            "soldier": 40,
+            "raider": 40
+          },
+          "pacts": 8,
+          "fast_active_s": 388.25,
+          "typical_active_s": 590.3,
+          "combined_stress_s": 301.86
+        }
+      }
+    ]
+  }
 }

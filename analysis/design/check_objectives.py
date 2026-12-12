@@ -14,6 +14,7 @@ DATA = json.loads((DESIGN / "data/objectives.json").read_text("utf-8"), parse_fl
 SHARED = DATA["shared"]
 RULES = DATA["rules"]
 TIMING = DATA["timing"]
+ALTERNATES = DATA["alternates"]
 STOPS = SHARED["stop_before_progress"]
 HUNDREDTH = D("0.01")
 
@@ -54,6 +55,9 @@ def check_contract():
     assert RULES["pact"]["withdraw"] == "living_remainder_on_goal"
     assert DATA["controls"] == {"purge": "ring", "hunt": "court", "twisted_chronicle": "oath"}
     assert [o["id"] for o in DATA["objectives"]] == ["purge", "hunt", "twisted_chronicle"]
+    assert [o["id"] for o in ALTERNATES["routes"]] == [o["id"] for o in DATA["objectives"]]
+    assert [o["variant"] for o in ALTERNATES["routes"]] == ["crossroads", "dispatch", "broken_ranks"]
+    assert DATA["encounters"].keys().isdisjoint(ALTERNATES["encounters"])
     assert DATA["chapters"] == ["Opening", "Pressure", "Turn", "Final approach"]
     assert RULES["sweep"]["hud"].format(bandit=5, bandits_here=8, down=5, goal=238) in DOC
     assert RULES["pursuit"]["hud"].format(
@@ -62,8 +66,7 @@ def check_contract():
 
 
 class Encounter:
-    def __init__(self, name):
-        row = DATA["encounters"][name]
+    def __init__(self, row):
         self.kind = row["rule"]
         self.rule = RULES[self.kind]
         roles = self.rule["roles"]
@@ -143,14 +146,25 @@ def active_seconds(total, minimum, mixed, chapters):
         out[case] = rounded(fight + move + model["boss_s"])
         if case == "fast":
             out["combat"] = rounded(fight)
-    for case in TIMING["stress"]:
-        out[case["id"]] = rounded(minimum * min(rates) * case["pack_time_factor"] + case["boss_s"])
+    stress = {case["id"]: case for case in TIMING["stress"]}
+    for key, case in stress.items():
+        out[key] = rounded(minimum * min(rates) * case["pack_time_factor"] + case["boss_s"])
     floor = DATA["admission"]["minimum_active_s"]
     assert floor <= out["burst_fall"] <= out["burst"] <= out["shortcut_fall"] <= out["fast"] <= out["typical"]
-    burst = next(m for m in TIMING["stress"] if m["id"] == "burst_fall")
+    burst = stress["burst_fall"]
     cost = min(rates) * burst["pack_time_factor"]
     assert (minimum - 1) * cost >= floor and burst["boss_s"] == 0
-    assert f"{rounded((minimum - 2) * cost)} s" in DOC
+    test = ALTERNATES["stress"]
+    factor = stress[test["pack_time_case"]]["pack_time_factor"]
+    assert factor == D("0.60") and test["pre_contact_deaths"] == 2
+    assert test["boss_s"] == test["move_per_chapter_change_s"] == 0
+    engaged = minimum - test["pre_contact_deaths"]
+    out["early_fall"] = rounded(engaged * cost)
+    # Only round after testing the floor. Two further missed exchanges probe the margin.
+    per_exchange = min(rates) * factor
+    assert 256 * per_exchange < floor <= 257 * per_exchange
+    out["combined"] = engaged * per_exchange
+    out["four_early"] = (engaged - 2) * per_exchange
     return out
 
 
@@ -181,19 +195,42 @@ def check_route(obj, recipes):
     for choices in product(("soldier", "raider"), repeat=len(pacts)):
         assert counts["bandit"] + counts["leader"] + counts["courier"] + sum(
             r.counts[c] for r, c in zip(pacts, choices, strict=True)) == minimum
-    section = DOC.split("## " + obj["title"] + "\n")[1].split("\n## ")[0]
+    chapter_totals = []
+    if "variant" not in obj:
+        section = DOC.split("## " + obj["title"] + "\n")[1].split("\n## ")[0]
     for label, chapter in zip(DATA["chapters"], chapters, strict=True):
         fights = [recipes[key] for key in chapter]
         n = sum(len(r.roster) for r in fights)
         k = sum(min(r.finish_sizes) for r in fights)
-        assert f"| {label} | {n} / {k} |" in section
+        chapter_totals.append(f"{n} / {k}")
+        if "variant" not in obj:
+            assert f"| {label} | {n} / {k} |" in section
+        elif pacts:
+            assert sum(r.kind == "pact" for r in fights) == 2
     times = active_seconds(total, minimum, counts["soldier"] + counts["raider"], len(chapters))
     assert (times["fast"], times["typical"]) == (plan["fast_active_s"], plan["typical_active_s"])
-    assert f"| {len(route)} | {total} | {minimum} | {total - minimum} | {times['fast']} | {times['typical']} |" in DOC
+    summary = f"| {len(route)} | {total} | {minimum} | {total - minimum} | {times['fast']} | {times['typical']} |"
+    if "variant" in obj:
+        name = obj["variant"]
+        assert f"| {obj['title']} {summary}" in DOC
+        assert "| " + " | ".join([obj["title"], *chapter_totals]) + " |" in DOC
+        assert times["combined"] >= DATA["admission"]["minimum_active_s"]
+        assert rounded(times["combined"]) == plan["combined_stress_s"]
+        if name == "dispatch":
+            assert sum(bool(r.counts["escort"]) for r in route) == 25
+            assert RULES["pursuit"]["hud"].format(
+                leader=1, leaders_here=2, courier=2, couriers_here=3, down=3, goal=minimum) in DOC
+        else:
+            assert times["four_early"] == D("299.52") < DATA["admission"]["minimum_active_s"]
+            assert f"{rounded(times['four_early'])} seconds" in DOC
+    else:
+        assert summary in DOC
+        assert (times["early_fall"], times["extreme"], times["combined"]) == (
+            D("299.13"), D("286.46"), D("276.12"))
     if pacts:
         print(f"{2 ** len(pacts)} ways to choose a side across {len(pacts)} pacts")
     print(name, "fights/primaries/minimum/withdrawals", len(route), total, minimum, total - minimum,
-          "active seconds", {k: str(v) for k, v in times.items()})
+          "active seconds", {k: str(rounded(v)) for k, v in times.items()})
     return route, times
 
 
@@ -266,16 +303,24 @@ class Replay:
         self.batch(*(self.event(x, signal) for x in slots))
 
 
-def full_run(route, mode):
+def full_run(route, mode, early=0):
     r = Replay(route)
-    carry = 0
+    carry = pact = 0
     for i, fight in enumerate(route):
         r.start()
         assert r.index == i and not r.boss_requests and not r.reward_requests
-        r.send(fight.roster, "bind")
-        side = ("soldier", "raider")[i % 2] if mode in ("switch", "typical") else mode
+        side = ("soldier", "raider")[pact % 2] if mode in ("switch", "typical") else mode
+        pact += int(fight.kind == "pact")
         targets = [x for x, role in fight.roster.items()
                    if mode == "all" or role in {"bandit", "leader", "courier", side}]
+        fallen = targets[:early] if i == 0 else []
+        if fallen:
+            r.send(fallen, "bind")
+            r.send(fallen, "self")
+            assert not r.faced and not r.kills and not r.index
+            assert all(r.state[x] == "dead" for x in fallen)
+            targets = targets[early:]
+        r.send([x for x in fight.roster if x not in fallen], "bind")
         if mode == "typical":
             optional = [x for x in fight.roster if x not in targets]
             targets.extend(optional[:(len(optional) + carry) // 2])
@@ -418,27 +463,44 @@ def local_links():
     return count
 
 
+def exercise(obj, recipes):
+    route, times = check_route(obj, recipes)
+    plan = obj["plan"]
+    assert full_run(route, "all") == plan["planned_primaries"]
+    assert full_run(route, "typical") == plan["projected_faced"]["typical"]
+    early = ALTERNATES["stress"]["pre_contact_deaths"]
+    lo, hi = DATA["admission"]["preferred_faced"]
+    modes = ("soldier", "raider", "switch") if plan["pacts"] else ("focus",)
+    for mode in modes:
+        assert full_run(route, mode) == plan["projected_faced"]["fast"]
+        faced = full_run(route, mode, early)
+        assert faced == plan["minimum_target_deaths"] - early
+        assert lo <= faced <= hi
+        assert full_run(route, mode, early + 2) == faced - 2
+    return times
+
+
 def main():
     if not __debug__:
         raise SystemExit("Run without -O to enable checks.")
     check_contract()
-    recipes = {key: Encounter(key) for key in DATA["encounters"]}
-    masks = sum(r.check_paths() for r in recipes.values())
-    results = []
-    for obj in DATA["objectives"]:
-        route, times = check_route(obj, recipes)
-        results.append(times)
-        plan = obj["plan"]
-        assert full_run(route, "all") == plan["planned_primaries"]
-        assert full_run(route, "typical") == plan["projected_faced"]["typical"]
-        for mode in ("soldier", "raider", "switch"):
-            assert full_run(route, mode) == plan["projected_faced"]["fast"]
-    for key in ("combat", "shortcut_fall", "burst", "burst_fall", "extreme", "slow"):
-        assert "| " + " | ".join(str(t[key]) for t in results) + " |" in DOC, key
+    recipes = {key: Encounter(row) for key, row in DATA["encounters"].items()}
+    expanded = recipes | {key: Encounter(row) for key, row in ALTERNATES["encounters"].items()}
+    masks = sum(r.check_paths() for r in expanded.values())
+    results = [exercise(obj, recipes) for obj in DATA["objectives"]]
+    for key in ("combat", "shortcut_fall", "burst", "burst_fall", "early_fall", "extreme", "combined", "slow"):
+        assert "| " + " | ".join(str(rounded(t[key])) for t in results) + " |" in DOC, key
+    for obj, alt, normal in zip(DATA["objectives"], ALTERNATES["routes"], results, strict=True):
+        assert obj["schedule"][0][0] == alt["schedule"][0][0]
+        assert obj["schedule"][-1][-1] == alt["schedule"][-1][-1]
+        times = exercise(alt, expanded)
+        rates = [rounded(100 * normal[k] / times[k]) for k in ("fast", "typical")]
+        faced = alt["plan"]["minimum_target_deaths"] - ALTERNATES["stress"]["pre_contact_deaths"]
+        assert (f"| {alt['title']} | {faced} | {rounded(times['combined'])} | {times['slow']} | "
+                f"{rates[0]}% / {rates[1]}% |") in DOC
     edge_cases(recipes)
-    if any(t["extreme"] < DATA["admission"]["minimum_active_s"] for t in results):
-        print("Extreme sensitivity below target. Rework if reproduced on an intended build.")
-    print(f"{len(recipes)} recipes, {masks} death masks, {local_links()} local links, event replays passed")
+    print("Normal stress misses reproduced. Three alternates pass the combined model.")
+    print(f"{len(expanded)} recipes, {masks} death masks, {local_links()} local links, event replays passed")
     print("Offline projections only. All routes remain on hold.")
 
 
