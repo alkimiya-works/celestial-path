@@ -11,7 +11,7 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
 
-The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The standalone reward branch includes [rewards.json](data/rewards.json). The objectives, tiers, modifiers, tilesets, Atlas and progression drafts are reviewed on their respective branches. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 
@@ -24,3 +24,9 @@ The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.jso
 ## Issue flow
 
 Work through the [ordered backlog](STATUS.md) one issue per PR. Start from the latest `origin/dev`, target `dev` and use the organization template and rebase merge. Write repository artifacts in English and communicate with the maintainer in Korean. Use a Conventional Commit with the `design` scope and keep issue numbers in the PR body. [Contribution policy](https://github.com/alkimiya-works/.github/blob/main/CONTRIBUTING.md) · [PR template](https://github.com/alkimiya-works/.github/blob/main/pull_request_template.md)
+
+## Starpath rewards
+
+Revision `overlap.2` compares six 320-slot routes under objective v5 and tiers and modifiers v4. All 28 offers and 48 layout variants remain held. [Input provenance](../analysis/design/fixtures/pr32/README.md) distinguishes current route data from historical comparison budgets.
+
+[Held cards and receipts](REWARDS.md) · [Reward data](data/rewards.json) · [Combat earnings, exits and upgrade costs](REWARD_LOOP.md) · [Item research](REWARD_RESEARCH.md) · [Offline checks](REWARDS.md#reproduce)

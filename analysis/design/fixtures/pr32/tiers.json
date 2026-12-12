@@ -1,0 +1,179 @@
+{
+  "schema_version": 4,
+  "status": "hold_for_live_verification",
+  "shared": {
+    "field": "RoguelikeField",
+    "objective_schema_version": 5,
+    "minimum_active_s": 300,
+    "all_actors": {
+      "hp_stat": "Hp",
+      "max_hp_add": 0,
+      "refill_current": false,
+      "multipliers": {
+        "hp": 1,
+        "damage": 1,
+        "defence": 1,
+        "speed": 1
+      }
+    },
+    "storage": "external_profile_only",
+    "test_clock": "elapsed_since_run_start",
+    "live_allowlist": [],
+    "contact_ceiling": null,
+    "guard": {
+      "settle_ms": 5000,
+      "stall_ms": 20000,
+      "height_stall_ms": 8000,
+      "height_gap_over_m": 4,
+      "engage_m": 6,
+      "approach_m": 2,
+      "move_m": 6,
+      "breadcrumb_m": [6, 20],
+      "fallback_radius_m": 5,
+      "max_replacements": 48
+    },
+    "draw": {
+      "revision": "ink.3",
+      "mode": "effect",
+      "seed": 17
+    },
+    "test_requires_cleanup": true,
+    "density_limit_s": 1800,
+    "combat_limit_s": 900,
+    "stress_packs": 10
+  },
+  "routes": [
+    {
+      "id": "purge",
+      "variant": "normal",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 320,
+      "max_withdrawals": 0,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "eb2590223aa61158ffaec85b313847a5e9c5276b72d5e00104f5a92221ec5de1",
+      "resolved_sha256": "a166ce590c7dc40ad1c32ceaa5d096046e342f20e6015199fcf16c44396fda80"
+    },
+    {
+      "id": "hunt",
+      "variant": "normal",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 256,
+      "max_withdrawals": 64,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "0f02b90ff9325801590cce8e71e5ea4dc8e36691f712d8d3cca5629bdc9c71d9",
+      "resolved_sha256": "8a002e6ef6136a0cb542d73ff24dcf87463b83a921b25ff4494757b024a67923"
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "normal",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 256,
+      "max_withdrawals": 64,
+      "pacts": 7,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "848b5f1af1842db480547d9acd648e180b2d2ef1801064d08116dade80a4b888",
+      "resolved_sha256": "fd7d4cb5c59b3e2dbb80cbc88ac6383d77a508b128b3e6e066ec2d19db5a2422"
+    },
+    {
+      "id": "purge",
+      "variant": "crossroads",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 320,
+      "max_withdrawals": 0,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "97b93544000d263f612c12a0665795c83a19e8a0fa47774a4d5a8661720c26f8",
+      "resolved_sha256": "2927a13b76746988b3e15c69c530c458be64fdc916f22394cd3cba131186f027"
+    },
+    {
+      "id": "hunt",
+      "variant": "dispatch",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 280,
+      "max_withdrawals": 40,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "0623d3d7285f5bdd3ebb7283d253593cc0cb064edcb71651416f407295392603",
+      "resolved_sha256": "fa730f20b2627ef4940eeea5d6eae4cce78114ac324709da6022541b07a6fc25"
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "broken_ranks",
+      "pack_count": 8,
+      "pack_sizes": [40, 40, 40, 40, 40, 40, 40, 40],
+      "group_count": 80,
+      "planned_primaries": 320,
+      "minimum_target_deaths": 280,
+      "max_withdrawals": 40,
+      "pacts": 5,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "68fe0373003d880f3ae33c244d8a378aecedaf41e1edfbef309cb9bc616365c9",
+      "resolved_sha256": "954d76f98f8b101a88916545ccba1f02d9449e41593412382367dd6daa427165"
+    }
+  ],
+  "tiers": [
+    {
+      "tier": 1,
+      "prefixes": 0,
+      "suffixes": 0,
+      "reward_band": "I",
+      "entry_tickets": 0,
+      "test_limit_s": 1200
+    },
+    {
+      "tier": 2,
+      "prefixes": 1,
+      "suffixes": 0,
+      "reward_band": "II",
+      "entry_tickets": 1,
+      "test_limit_s": 1500
+    },
+    {
+      "tier": 3,
+      "prefixes": 0,
+      "suffixes": 1,
+      "reward_band": "III",
+      "entry_tickets": 1,
+      "test_limit_s": 1500
+    },
+    {
+      "tier": 4,
+      "prefixes": 1,
+      "suffixes": 1,
+      "reward_band": "IV",
+      "entry_tickets": 1,
+      "test_limit_s": 1800
+    },
+    {
+      "tier": 5,
+      "prefixes": 1,
+      "suffixes": 1,
+      "reward_band": "V",
+      "entry_tickets": 1,
+      "test_limit_s": 1800
+    }
+  ]
+}
