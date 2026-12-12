@@ -1,0 +1,79 @@
+Celestial Path -- Spawn Verification Harness v0.4.0-dev.1 Live Test Guide (Crimson Desert 2.06.1 / 1.0.0.3850)
+=============================================================================================================
+
+[What's New in 0.4.0-dev.1]
+  - Spawn verification harness: spawn any [TestSpawn] candidate by name, in front of you, inside Field 200 / 300.
+      Ctrl+Alt+0          : spawn the next candidate (the list cycles)
+      Shift + Ctrl+Alt+0  : spawn the last candidate again
+      Atlas sidebar       : "Test Spawn (harness)" list, one button per candidate (the Atlas closes on click)
+  - Every test spawn logs each actor the request created: class (RTTI), spawn reason, state, parent key,
+    despawn distance, and the game's own relation to the player in both directions.
+    Follow-up reports at +3 s and +10 s give how far the actor moved and how far it is from you.
+  - Companions: bandit spawns create a second actor. It is now tracked as a "companion" of the first one,
+    logged, never counted as a kill, and sent away (cheat-spawned actors only) if it is still there 1 s
+    after its parent is gone.
+  - [TestSpawn] ForceHostile=1 (default) makes test actors hostile to you like a run boss (scoped override,
+    run actors only). Set it to 0 to see the game's own relations.
+
+  NOTHING IN THIS BUILD HAS BEEN VERIFIED IN GAME YET. Stop at the first unexpected result and send the log.
+
+[0] Prerequisites (Save Safety)
+  1. Back up %LOCALAPPDATA%\Pearl Abyss\CD\save in full (keep the copy outside the Steam Cloud folder).
+  2. Use the dedicated TEST save slot.
+  3. Close CrimsonDesert.exe before files are deployed.
+  4. Check CelestialPath.ini [TestSpawn]: Names and Keys have the same number of entries
+     (python -I analysis/resolve_keys.py --write fills Keys from Names; at most 16 names).
+  5. Load the test slot somewhere outdoors and quiet.
+
+[1] Staged Live Verification
+
+  A. Startup
+     - Log: "Celestial Path 0.4.0-dev.1 (... spawn verification harness ...)".
+     - Log: "Test spawn harness: 3 candidates (3 names), 8.0m ahead, forced hostile, HP scaling off, companion
+       delay 1000 ms." followed by one "candidate #N: <name> = <key>" line each.
+
+  B. Enter RoguelikeField (200) with Ctrl+Alt+2. Wait until the world has loaded.
+
+  C. Candidate #0 (bandit, NIM_Bandit_OneHandAxe_50025): press Ctrl+Alt+0.
+     - Look at the spawn spot: what appears there? One bandit only, or something else as well
+       (a second figure, a mount, an object)? Note it.
+     - Log: "Test spawn #0 NIM_Bandit_OneHandAxe_50025: char=50025 ..." then the actor line
+       (ServerNormalInGameActor, reason 0x21) and "relation (vanilla) player->actor=... scoped override=Enemy".
+     - Log: "companion apply #1 key=0x... of 0x..." and the companion's class line. THIS IS THE KEY RESULT.
+     - Log at +3 s and +10 s: "Harness +3s: key=... moved=...m since spawn, ...m from player".
+     - The bandit should attack you. Kill it.
+     - Log: "Death (NotifyDead): key=... role=test-hostile", then about 4 s later "Reclaim (dead body)".
+     - Log, one of:
+         "Track: companion key=... left with its parent"      (the game removed it with the bandit)
+         "Reclaim (companion of 0x...)"                        (the harness sent it away)
+         "companion ... outlived its parent; left in place"    (not a cheat-spawned actor: report it)
+
+  D. Candidate #1 (bandit leader, NGM_Bandit_Leader_OneHandDagger_50011): press Ctrl+Alt+0 again.
+     - Does it engage you? Does it use its own attack patterns? Does a boss HP bar appear?
+     - Kill it, or press Ctrl+Alt+8 to send it away (log: "Reclaim (abort command)").
+
+  E. Candidate #2 (Hernand soldier, NHM_Hernand_Soldiers_OneHandSword_53201): press Ctrl+Alt+0.
+     - Expected: a single actor (no companion line), hostile to you, no crime or wanted status.
+     - Press Ctrl+Alt+8. The soldier leaves within about 0.25 s.
+
+  F. Atlas list: open the Atlas (Ctrl+Alt+A), expand "Test Spawn (harness)", click candidate #0.
+     - The Atlas closes and the bandit spawns. Then Shift+Ctrl+Alt+0 spawns the same candidate again.
+     - Press Ctrl+Alt+8: both bandits leave; their companions follow (see C).
+
+  G. Status: press Ctrl+Alt+6.
+     - Log: "Companions: seen=N leftWithParent=N sentAway=N outlivedParent=N."
+
+  H. Optional pool bench (CP-Q6): press Ctrl+Alt+9 and wait for "Bench result: attempted=... alive=...".
+
+  I. Return to MainField with Ctrl+Alt+4. NPCs nearby behave normally; no crime or wanted status.
+
+[2] Testing boss candidates
+  1. With the game closed, put up to 16 internal character names into [TestSpawn] Names.
+  2. Run: python -I analysis/resolve_keys.py --write   (it refuses unknown, blocked or unspawnable rows).
+  3. Redeploy CelestialPath.ini. In game, cycle through the list with Ctrl+Alt+0. For each candidate, note:
+     does the AI engage, does it use its own patterns, does an HP bar appear, does it leave cleanly
+     when killed or aborted, and what the companion lines say.
+
+[3] What to send back
+  - CelestialPath.log (it is overwritten on every launch: copy it before restarting the game).
+  - Per candidate: what appeared at the spawn spot, whether it fought, its patterns, the HP bar.
