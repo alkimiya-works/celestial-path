@@ -71,6 +71,14 @@ Use [#28's schedules](https://github.com/alkimiya-works/celestial-path/blob/6eab
 
 Fast Hunt still needs 67 leaders and 171 couriers. Up to 62 escorts can leave. Twisted requires 176 ordinary bandits plus one full side per pact, leaving up to 62 survivors. Typical removes half the optional actors by death. Track distinct live contacts separately. With 40% shorter pack fights, two pre-contact deaths and a boss fall, all originals miss 300 seconds. Honor the clear and withhold repeatably short routes. Test alternates independently at 260 / 262 / 260 required deaths. No added fights after entry, enforced wait or extra payment.
 
+Use [route durations](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/tiers.json) by objective ID and exact variant. They already include the boss. The same V higher offer yields these rank-I equivalents per typical active hour when switching from normal to its separately approved alternate.
+
+| Route | Added time per clear | Normal → alternate |
+| --- | ---: | ---: |
+| Purge · Crossroads | 42.90 s | 11.46 → 10.56 |
+| Hunt · Dispatch | 23.40 s | 10.67 → 10.25 |
+| Twisted · Broken Ranks | 16.50 s | 10.54 → 10.25 |
+
 Assume successful delivery each time, repeated access to the same family, no starting stock and all other requirements met. **Parts** gives mean clears for three components. **III** gives mean clears to own or make one rank III. Last column is mean active minutes for III. A direct rare still matters when the player wants to keep lower ranks.
 
 | Route | No rare in 10 | Parts | III | III median/p90 clears | Fast / typical / slow / alternate typical min |

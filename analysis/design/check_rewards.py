@@ -19,6 +19,7 @@ PENDING = {
     "modifiers": "a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228",
 }
 GOALS = ("purge", "hunt", "twisted_chronicle")
+ALTERNATES = {"purge": "crossroads", "hunt": "dispatch", "twisted_chronicle": "broken_ranks"}
 STOPS = ["abort", "player_death", "timeout", "boundary_failure"]
 
 
@@ -125,13 +126,15 @@ def pacing(obj, tiers):
                 assert combined == plan["combined_stress_s"] >= 300
             else:
                 assert combined < 300
-            route_name = route.get("variant", "normal")
+            route_name = "normal" if variant == "normal" else ALTERNATES[key]
+            assert route.get("variant", "normal") == route_name
             summary = tier_routes.pop((key, route_name))
             assert summary["active_s"] == {**values, "combined_stress": combined}
             assert summary["encounters"] == len(sequence)
             assert summary["elites"] == {"count": roles["leader"], "out_of": total}
-            times[key, variant] = values
-            print(key, route.get("variant", variant), total, minimum, values, "combined", combined)
+            # Use the full approved variant's duration, which already includes the boss.
+            times[key, route_name] = summary["active_s"]
+            print(key, route_name, total, minimum, summary["active_s"])
     return times
 
 
@@ -285,7 +288,7 @@ def economy(data, cases, times, doc):
     cards, weights = validate(data, cases)
     possible = Counter()
     for (_, _, _, goal, boss), key in cases.items():
-        for review, variant in product(("material", "socket"), ("normal", "alternate")):
+        for review, variant in product(("material", "socket"), ("normal", ALTERNATES[goal])):
             assert (goal, variant) in times
             family = cards[boss][review][goal]
             possible[family] += 1
@@ -310,11 +313,15 @@ def economy(data, cases, times, doc):
     print("Upgrade mean clears, median, p90. Minutes at fast / typical / slow / alternate typical.")
     for key, w in weights.items():
         tier, band, risk, goal = key
-        times_s = [*times[goal, "normal"].values(), times[goal, "alternate"]["typical"]]
+        regular, alternate = times[goal, "normal"], times[goal, ALTERNATES[goal]]
+        times_s = [regular["fast"], regular["typical"], regular["slow"], alternate["typical"]]
         no_rare = (1 - Fraction(w[2], 100)) ** 10
         stats = []
         for target, unit in ((3, "components"), (4, "rank-I equivalents")):
             amount = sum(n * Fraction(p, 100) for n, p in zip((1, 2, target), w))
+            if target == 4 and (tier, risk) == (5, "higher"):
+                rates = [float(amount) * 3600 / v["typical"] for v in (regular, alternate)]
+                assert f"{rates[0]:.2f} → {rates[1]:.2f}" in doc
             mean, median, p90 = upgrade(w, target)
             stats.append(f"{float(mean):.2f}")
             minutes = "/".join(f"{float(mean) * s / 60:.2f}" for s in times_s)
