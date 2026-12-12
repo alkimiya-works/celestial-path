@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "status": "pending_playtest",
+  "shared_screen": {
+    "_isHirable": 0,
+    "_ownedMercenaryCharacterInfo": 0,
+    "_mercenaryInfo": 255,
+    "_vehicleInfo": 0,
+    "nativeType": null
+  },
+  "candidates": [
+    {
+      "name": "MiddleBoss_Sizlek_DualDagger_50801",
+      "display_name": "Sizlek the Insatiable",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_SizlektheInsatiable",
+      "tier_band": [1, 2],
+      "notes": "Read the second blade before committing to a punish. Check whether a short dodge leaves room for one hit after the pair."
+    },
+    {
+      "name": "MiddleBoss_Walter_Lanford_OneHandShotgun_54101",
+      "display_name": "Walter Lanford",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_Walter_Bleed",
+      "tier_band": [1, 2],
+      "notes": "Cross the shotgun's line as he aims, then close after the blast. Check whether he reacquires after smoke on empty ground."
+    },
+    {
+      "name": "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
+      "display_name": "Bradie Gu",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_Bridie_Gu",
+      "tier_band": [2, 3],
+      "notes": "When the wheel meets the ground, leave its lane and turn back after he passes. Watch where the charge stops."
+    },
+    {
+      "name": "Boss_Satyros",
+      "display_name": "Satyros",
+      "sources": ["dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_Satyros",
+      "tier_band": [2, 3],
+      "notes": "Bait the spear at its tip, move inside on a miss and check whether he can turn and reacquire away from the island."
+    },
+    {
+      "name": "MiddleBoss_Gregor_TwoHandHalberd_50807",
+      "display_name": "Gregor, the Halberd of Carnage",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_GregortheHalberdofCarnage",
+      "tier_band": [2, 4],
+      "notes": "Save stamina through the repeated thrusts. Verify that his own sequence forces a defensive choice on a floor without wall arrows."
+    },
+    {
+      "name": "Boss_Void_Knight_1",
+      "display_name": "Knight of Void",
+      "sources": ["dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_Void_Knight",
+      "tier_band": [3, 4],
+      "notes": "Read the greatsword recovery before returning a heavy attack. Check whether the duel opens and ends without the dungeon lever."
+    },
+    {
+      "name": "Boss_AncientPriscus_60014",
+      "display_name": "Priscus the Ancient",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_Priscus",
+      "tier_band": [4, 5],
+      "notes": "Use a ranged stagger while Priscus is airborne. Time the switch to melee and check whether the landing stays inside the arena."
+    },
+    {
+      "name": "Boss_GearhornRENW_55510",
+      "display_name": "Clockwork White Horn",
+      "sources": ["base", "dlc_01"],
+      "_spawnActorType": 3,
+      "_isBlocked": 0,
+      "knowledge": "Knowledge_GearhornRENW",
+      "tier_band": [4, 5],
+      "notes": "Move off the lowered horns, then take the flank after the charge. Check turning room, camera visibility and the return to combat range."
+    }
+  ]
+}
