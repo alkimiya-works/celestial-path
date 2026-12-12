@@ -2,19 +2,19 @@
 
 **Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) and [boss survey](https://github.com/alkimiya-works/celestial-path/pull/26) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
 
-For #13, the [objective rules](OBJECTIVES.md) and [three example rosters](data/objectives.json) are ready for review. The [owner confirmed](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7647002535) that a designated target's confirmed death advances the objective even if it falls. Player kills remain separate. This session used existing evidence and offline checks only. The [maintainer plan](OBJECTIVES.md#maintainer-playtest) still needs an engine build.
+For #13, [three full routes](OBJECTIVES.md) and [schema v2](data/objectives.json) replace the single-fight examples following the [owner's length decision](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7651095768). The [confirmed-death rule](OBJECTIVES.md#death-credit) still applies. The [checker](../analysis/design/check_objectives.py) verifies projections and event examples offline. All routes remain on hold. With 35% shorter fights and an immediate boss fall the model leaves 1.67 seconds of margin. Two early deaths without combat or the 40% stress case can miss five minutes. Actual contacts, active play and sustained capacity need the [maintainer tests](OBJECTIVES.md#maintainer-playtest).
 
 ## Next steps
 
-After objective review, the next design issue in the standing order is #12. Four design issues remain queued.
+Recheck the three pending downstream designs in order against the [full-route inputs](OBJECTIVES.md#handoff-across-iv), then take the revised previews into #16.
 
 | Order | Design issue | Handoff |
 | --- | --- | --- |
 | 1 | [#11 Boss candidates](https://github.com/alkimiya-works/celestial-path/issues/11) | Offline shortlist ready. Engine supplies [#18](https://github.com/alkimiya-works/celestial-path/issues/18) and checks native type separately. The maintainer compares each encounter with the bandit control and records a pass, hold or rejection. |
-| 2 | [#13 Objectives](https://github.com/alkimiya-works/celestial-path/issues/13) | [Acceptance cases](OBJECTIVES.md#engine-acceptance-cases) cover roster and boss planning for #17, credit for #21 and attempt endings for #22. |
-| 3 | [#12 Tiers and modifiers](https://github.com/alkimiya-works/celestial-path/issues/12) | Map tiers 1–5 and modifier ranges to verified stats and spawn density. Flag capabilities that need tests. |
-| 4 | [#15 Rewards](https://github.com/alkimiya-works/celestial-path/issues/15) | Give engine vanilla stackable candidates and quantities first. Use grant validation and vanilla economy comparisons to finalize the pool. |
-| 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Propose 5–8 sites with entry sources and a route for checking gates, pack movement and return at each site. |
+| 2 | [#13 Objectives](https://github.com/alkimiya-works/celestial-path/issues/13) | [Acceptance cases](OBJECTIVES.md#engine-acceptance-cases) cover #17, #21, #22, #29 and #37. Keep the original twelve as a control only. |
+| 3 | [#12 Tiers and modifiers](https://github.com/alkimiya-works/celestial-path/issues/12) | Recheck [#31](https://github.com/alkimiya-works/celestial-path/pull/31) across I–V for varied pack shapes and full-route times. |
+| 4 | [#15 Rewards](https://github.com/alkimiya-works/celestial-path/issues/15) | Recompute [#32](https://github.com/alkimiya-works/celestial-path/pull/32) value per minute. Keep automatic grant tests separate. |
+| 5 | [#14 Tilesets](https://github.com/alkimiya-works/celestial-path/issues/14) | Check [#34](https://github.com/alkimiya-works/celestial-path/pull/34) against successive placements while moving, shortcuts, boss room and return. |
 | 6 | [#16 Atlas progression](https://github.com/alkimiya-works/celestial-path/issues/16) | Define unlocks, chronicle rolls and a minimal versioned profile for persistence. |
 
 ## Open questions
@@ -22,7 +22,7 @@ After objective review, the next design issue in the standing order is #12. Four
 | Question | Owner and evidence needed |
 | --- | --- |
 | Which bosses retain a readable threat, and how dense can a pack be? | Engine checks the independent native type and all applied actors in [#18](https://github.com/alkimiya-works/celestial-path/issues/18). The maintainer compares cues and counterplay, checks the boss bar, plays through phases and verifies cleanup on kill and living abort. The separate pool benchmark remains open (CP-Q17, CP-Q6). |
-| Can players identify leaders and see the right survivors leave? | [#17](https://github.com/alkimiya-works/celestial-path/issues/17) needs pack and role tracking plus selective removal during combat. With #18, verify the dagger cue and cleanup of every dependent. PoC 2 only tested living removal on abort. |
+| Can players identify targets and see the right survivors leave? | [#30](https://github.com/alkimiya-works/celestial-path/issues/30) screens identities before testing. Verify dagger and bola cues with #18, selective departures with [#29](https://github.com/alkimiya-works/celestial-path/issues/29) and sustained turnover in [#37](https://github.com/alkimiya-works/celestial-path/issues/37) for [#17](https://github.com/alkimiya-works/celestial-path/issues/17). |
 | How does a stopped attempt affect a run? | [#21](https://github.com/alkimiya-works/celestial-path/issues/21) implements the [death rule](OBJECTIVES.md#death-credit). Retry rules need maintainer death and return tests in both fields through [#22](https://github.com/alkimiya-works/celestial-path/issues/22). |
 | Which stack can the player keep after completion? | Design supplies names and counts in #15. Engine validates a grant path in [#19](https://github.com/alkimiya-works/celestial-path/issues/19). The maintainer checks the stack after save, reload, uninstall and reload before the pool is finalized (CP-Q16). |
 | Which sites can players finish, and how do they reach the Atlas? | For #14 the maintainer walks each candidate, checks gate state, spawns a pack and returns (CP-Q9). Engine and maintainer verify the post-Umbra gate and both hub entrances in [#23](https://github.com/alkimiya-works/celestial-path/issues/23). |

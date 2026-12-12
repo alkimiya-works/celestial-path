@@ -1,105 +1,164 @@
 # Three Forbidden Chronicles of Hernand
 
-After Umbra's fall, Alustin finds three accounts of the same fight. In one, the bandits hold the field. In another, three leaders keep them fighting. In the last, White Crow recognizes the soldiers guarding the bandits. **Pick the account on the Atlas before entering.** The ground stays familiar. What matters on it changes.
+Alustin finds three accounts of the same fight after Umbra's fall. In one the bandits hold every approach. In another they are carrying orders between their leaders. In the third, White Crow recognizes the soldiers protecting them. The Atlas lets you choose which account to enter. Each ends with **one map boss**.
 
-| Atlas choice | First decision | What opens the way to one map boss |
-| --- | --- | --- |
-| [Purge](#purge) | Finish the scattered pack or turn to the fresh one closing in? | All twelve bandits dead |
-| [Hunt](#hunt) | Take the exposed leader or push through the thickest group? | All three leaders dead, surviving escorts gone |
-| [Twisted Chronicle](#twisted-chronicle) | Can you break the pact without cutting down a Hernand soldier? | Either side wiped out, survivors gone |
+**All three routes are on hold.** The [owner's direction](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7651095768) calls for at least **300 seconds of meaningful play** per completed map, a minimum scale of **50–100 enemies** and preferably **100–300**. Test every regular offer from I through V against the preferred range, including its efficient route. A quick clear stands. A short or empty route goes back to design.
 
-These are **Phase 4 proposals** for [#13](https://github.com/alkimiya-works/celestial-path/issues/13). The [owner's credit rule](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7647002535) applies to all three. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) demonstrated three packs of four followed by one boss in `RoguelikeField`. Its mixed run required all twelve deaths. Living actors left on abort. **Withdrawing selected survivors during play needs implementation and a live test** before Hunt or Twisted Chronicle can ship.
+| Atlas choice | Fights | Planned primaries | Minimum target deaths | Most survivors withdrawn | Fast active s | Typical active s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Purge](#purge) | 23 | 238 | 238 | 0 | 356.08 | 499.40 |
+| [Hunt](#hunt) | 28 | 300 | 238 | 62 | 356.08 | 559.85 |
+| [Twisted Chronicle](#twisted-chronicle) | 28 | 300 | 238 | 62 | 356.08 | 573.80 |
+
+These are **projections** for a fresh uninterrupted run. Counts exclude the boss. Time includes it once. Actual enemies faced and active seconds remain **unmeasured**. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) demonstrated one three-pack fight of twelve followed by a boss in `RoguelikeField`. Even a second fight needs [sequence support and sustained limits in #37](https://github.com/alkimiya-works/celestial-path/issues/37). The [contract](ENGINE_CONTRACT.md) gives no safe simultaneous or cumulative capacity.
+
+## Playing the route
+
+The [draft](data/objectives.json) orders each route into four chapters. A chapter changes the problem on familiar ground. It adds no gate, forced march or loading screen. In an open space, choose the next angle by finishing a pack near cover or moving back into a clear lane. At a bend, choose whether to keep both approaches in sight or cut across to one group. A stationary player who can handle the pressure may stay put. Test that shortcut too.
+
+The tables give **primaries / minimum deaths** per chapter. Fight names such as `fork` refer to specific groups in the draft. They describe intentions for a walked site. The engine still needs to verify that placement relative to a moving player preserves those decisions. No special AI, fixed world spawns or new markers are assumed.
 
 ## Purge
 
-`purge` · *Clear all three bandit packs.* Each pocket has axe, mace and bola bandits, with a different one doubled. Every member matters. If two bandits peel away, turn to finish the smaller pocket and give yourself a side to back into. Or leave one behind to meet a fresh group before it closes. The pleasure is seeing the space you fought for stay empty.
+**Atlas** · *Purge • 23 fights • Clear every bandit pocket • One boss*
 
-Show **Bandits 7/12 • Packs cleared 1/3**. A pack closes only on the fourth confirmed death from its original roster, even if the fighters have crossed paths. At 11/12 add **One bandit left**. At 12/12 all three packs are clear. Queue the boss. Replay by reversing the first turn. A player who can explain when they ceded space and why they doubled back has read the fight. If the finish is usually a search for a straggler, flag the site.
+| Chapter | Primaries / deaths | Choice on the ground |
+| --- | ---: | --- |
+| Opening | 53 / 53 | Start with two groups of four in `fork`. Finish the exposed side for retreat space or meet the second group before the two mix. The next `ring` adds a third approach. |
+| Pressure | 60 / 60 | Three smaller groups in `split` give way to two triples in `shear`. Use the short fight to change the angle from which you meet the next twelve. |
+| Turn | 66 / 66 | In `wall`, two groups carry only axes and maces. In `cross`, two groups include paired bola carriers. Turn toward the new pressure before chasing a lone bandit. |
+| Final approach | 59 / 59 | Leave the last `cross` on ground where you have room to evade the boss. Try the reverse order on replay. |
+
+**Fight 1/23 • Opening** · **Bandits 5/8 • Swept 5/238**. All original members count even if their packs mix. The last target closes this pocket. A recurring search for a straggler is a site problem. Success feels like making room and keeping it.
 
 ## Hunt
 
-`hunt` · *Find the dagger leader in each pack. Defeat the leader to scatter the escorts.* One designated elite leads three ordinary bandits in each group. Each leader occupies a pack slot at native stats. Try the [bandit control](BOSS_CANDIDATES.md#screening-and-exclusions) here for its distinctive role in the group. The map boss has a separate slot and selection test.
+**Atlas** · *Hunt • 28 fights • 67 dagger leaders and 171 bola couriers • One boss*
 
-Only the leaders carry daggers in the proposed lineup. Look for one among axes, maces or bolas in each starting group. The Atlas preview teaches that cue and **Dagger leaders 0/3** repeats it. The internal name suggests a weapon. The maintainer must recognize the equipped model before attacking, including when groups overlap. Hold the lineup if the cue fails. There is no marker, size change, special AI or assumed nameplate.
+The orders must never reach the next band. Each dagger leader is a designated elite at native stats. Each bola carrier is a courier who remains a target after the leader falls. An axe or mace identifies an escort. Only the fallen leader's surviving escorts withdraw, even when packs cross. The courier role requires no fleeing behavior. Test the [control leader](BOSS_CANDIDATES.md#screening-and-exclusions) and both weapon cues at combat distance. If the player cannot identify a target before attacking, hold the lineup.
 
-Push through to the best-guarded leader and you can take a whole flank out of the fight. Pick an isolated one first and the other two retain their screens. Each leader death advances the counter in any order. Show **Escorts leaving** while removing only that leader's surviving escorts. Other packs keep fighting. At 2/3 add **One dagger leader left**. At 3/3 wait for every withdrawal before queuing the boss. Killing nine escorts alone leaves 0/3. On replay, swap the opening target and see whether the first safe route changes. If the player always needs to kill everyone to find the leaders, Hunt has failed its test.
+| Chapter | Primaries / deaths | Choice on the ground |
+| --- | ---: | --- |
+| Opening | 73 / 59 | In `pair`, one leader has two escorts and the other has one. Reach the better guarded leader first to open a flank, or pick the nearer one and cut across to the couriers. |
+| Pressure | 73 / 60 | In `relay`, four couriers form a separate group. A turn to keep them visible can be worth more than rushing the nearest leader. |
+| Turn | 81 / 68 | In `column`, two leaders stand among couriers without escorts. Compare the quick opening against them with the space gained by removing the guarded leader first. In `squad`, each leader has one escort. |
+| Final approach | 73 / 51 | After the last courier group in `net`, `court` has three leaders and nine escorts. A clean finish needs just the three leaders. Watch the flanks empty one at a time. |
+
+**Fight 1/28 • Opening** · **Leaders 1/2 • Couriers 2/3 • Map 3/238**. Hide a zero-size role in `court`. Escort deaths never advance that counter. A player can leave **62** escorts standing across the route. If killing everyone is always the quickest way to identify the leaders, revise the cue or the roster.
 
 ## Twisted Chronicle
 
-`twisted_chronicle` · *Hernand soldiers fight alongside the bandits. Defeat all six of either side.* This Forbidden Chronicle binds the garrison to the raiders. Erase one side of the account and the pact breaks. The survivors vanish with the false history. Nobody changes allegiance in `MainField`.
+**Atlas** · *Twisted Chronicle • 28 fights • 176 bandits and 12 pacts • Break either side of each pact • One boss*
 
-Each pack mixes two Hernand soldiers and two bandits. Only the three soldier names in the [draft](data/objectives.json) may be twisted here. The two groups stay allied to each other and hostile to the player in both directions, scoped to this run. [PoC 2 stage D](../reports/poc2-live-verification-2026-12-12.md#24-stage-d-twisted-run-through-the-atlas-run-2) and the [tester](../reports/poc2-live-verification-2026-12-12.md#3-tester-observations-in-game) support this mix without crime or infighting. Other factions need their own evidence.
+The raiders have written Hernand's soldiers into their own ranks. Defeat one side of a mixed formation and the other vanishes from the account. The next pact starts fresh. You can spare **every soldier** or turn against the garrison in one fight without committing to that choice for the map.
 
-Try to spare the soldiers. Step past a familiar uniform to reach the next bandit, but keep that soldier in view. If the soldiers close off the route, turn on them and commit to the other side. **Break the pact • Hernand 3/6 or bandits 3/6** means both forces still stand. Six deaths split between them never suffice. At 6/6 on either side, show **Pact broken • Survivors leaving** during withdrawal. If both reach six together, skip withdrawal. Queue one boss in either case. Replay focusing the other force. Look for a deliberate change of target even when a nearer enemy offers an easy hit.
+| Chapter | Primaries / deaths | Choice on the ground |
+| --- | ---: | --- |
+| Opening | 73 / 57 | Sweep two ordinary groups. In `oath`, the uniform you would usually trust closes beside a raider. Keep both in view and pick a side to finish. |
+| Pressure | 70 / 56 | In the two-pack `vow`, choose four of one side. Compare that short crossing with the next three-pack pact. Use the six ordinary foes in `shear` to turn back toward open ground. |
+| Turn | 80 / 64 | Two pacts run back to back. Slip past shields to spare the soldiers in the first, then test whether attacking the soldiers buys a safer exit in the second. |
+| Final approach | 77 / 61 | Three ordinary bands give way to `oath` and `line`. Stay on the same side through both or switch when the mixed pack with two bola carriers cuts across your route. |
+
+**Fight 2/28 • Opening** · **Hernand 3/6 or raiders 3/6 • Pacts 0/12**. A split of six deaths leaves both sides standing. At 6/6 and 3/6 withdraw the three survivors. At simultaneous 6/6 on both sides, withdraw none and close one pact. Ordinary sweeps show **Swept** against 176. Extra pact deaths cannot replace a later sweep or pact.
+
+Only the three listed Hernand soldier names may be twisted. The mixed actors stay allied to each other and hostile to the player in both directions. Scope this override to the active group and remove it on retirement. [Stage D](../reports/poc2-live-verification-2026-12-12.md#24-stage-d-twisted-run-through-the-atlas-run-2) and the [tester](../reports/poc2-live-verification-2026-12-12.md#3-tester-observations-in-game) support this alliance without crime or infighting in a **single** fight that required all twelve deaths. Selective withdrawal during play still needs [#29](https://github.com/alkimiya-works/celestial-path/issues/29).
+
+## What counts as a full map
+
+Count a **faced enemy** once at its first live exchange with the player. Require a bound primary that attacked or closed on the player within a playable lane, or that the player engaged while alive. Use correlated observations and timecoded footage. A visual pop-in, request, successful bind, death, corpse, attachment, repeat aggro or withdrawal alone supplies no evidence. An escort who actually fought before leaving still counts once. An unseen escort contributes zero. Exclude the boss and separate attempts. If evidence cannot distinguish actors, record the gap and hold the test.
+
+If every required target engages and every optional survivor leaves unseen, the player faces **238** enemies on each efficient route. If half the optional enemies also engage, the projections are **238 / 269 / 269**. These are hypotheses. A leader falling before engagement still advances Hunt but reduces that estimate by one. Audit requests, bindings, distinct contacts, confirmed deaths by source, personal kills, confirmed withdrawals and unresolved identities separately.
+
+### Timing model
+
+| PoC 2 observation | Pack interval | Roster bound by | Boss fight | Total |
+| --- | ---: | ---: | ---: | ---: |
+| [Standard](../reports/poc2-live-verification-2026-12-12.md#23-stage-c-standard-run-run-1) | 25.5 s | 2.1 s | 39.7 s | 68.3 s |
+| [Mixed](../reports/poc2-live-verification-2026-12-12.md#24-stage-d-twisted-run-through-the-atlas-run-2) | 28.8 s | 3.53 s | 23.3 s | 55.2 s |
+
+Both bosses were the HP-scaled control. The mixed binding interval comes from 14:11:54.566 to 14:11:58.096. Subtract the entire setup interval even if combat overlapped it. Divide by twelve and truncate to hundredths for **1.95 s** per standard death and **2.10 s** per mixed death. These two samples give rough planning rates. They say little about a particular build, a courier or a new boss. Ten full standard intervals and the longer boss would still give only 294.7 s.
+
+- **Fast.** Focus exclusively on required targets. Take the lower rate for every fight, cut pack time by 25%, use no traversal credit and allow eight seconds for one boss. All three routes give `238 × 1.95 × 0.75 + 8 = 356.075` s.
+- **Typical.** Defeat half the optional enemies too. Allow four seconds of active repositioning at each of three chapter changes, only outside combat, plus one 23.3 s boss. Purge uses 238 standard deaths. Hunt uses 269. Twisted uses 176 standard and 93 mixed. Its estimate is `176 × 1.95 + 93 × 2.10 + 12 + 23.3 = 573.8` s.
+- **Sensitivity.** Shortcuts remove all separate movement. The fall case removes boss time entirely. The burst case pairs an eight-second boss with still quicker pack clears. For the slow case, clear everything at 125% of the corresponding rate with twelve seconds of positioning and the longer observed boss. Round totals half up to hundredths for reproducibility.
+
+| Scenario, active seconds | Purge | Hunt | Twisted Chronicle |
+| --- | ---: | ---: | ---: |
+| Fast pack combat alone | 348.08 | 348.08 | 348.08 |
+| Shortcut, 30% shorter packs, boss fall | 324.87 | 324.87 | 324.87 |
+| Burst, 35% shorter packs, quick boss | 309.67 | 309.67 | 309.67 |
+| Burst, 35% shorter packs, boss fall | 301.67 | 301.67 | 301.67 |
+| Extreme, 40% shorter packs, quick boss | 286.46 | 286.46 | 286.46 |
+| Slow full sweep | 631.83 | 782.95 | 806.20 |
+
+**Why 238?** At 35% shorter pack times with no separate movement or boss time, the first whole number of targets above 300 seconds is `ceil(300 / (1.95 × 0.65)) = 237`. Allow one extra target in case a self-death costs an entire exchange. PoC 2 recorded a self-death, but its effect on combat time is unknown. Earlier plans with 223 / 222 / 222 required deaths missed even with an eight-second boss (290.65 / 289.39 / 289.39 s). The revision adds two small pockets in Purge, varies guarded and exposed leaders with more couriers in Hunt, and rebalances ordinary groups and pacts in Twisted. The latter two still let 62 opponents leave alive.
+
+**The margin is thin.** Two early deaths without combat can drop the burst fall estimate to 299.13 s. All three extreme projections miss. Test quick builds explicitly. A repeatable miss on an intended build blocks the pairing until priorities, layouts or encounter mix change. Recheck the slower route too. Long cleanup pauses, repeated identical choices or a tiring final chapter call for redesign. Never add waits, forced laps, health padding or another boss.
+
+### Clock boundaries
+
+Measure a clean attempt from player control in the ready field to the committed final death. Split the timeline into disjoint pack combat, purposeful movement between fights, boss combat, transition stalls and other idle time. Count only the first three. Movement under attack belongs to combat. Log loading, menus, time to first contact, cleanup stalls, post-clear delivery and return separately. No credit for waiting on placement, spawning or removal. No minimum timer or slow-route penalty. If #17 provides a deadline, start that separate clock on the first pack request and apply it through the boss including transitions.
 
 ## From selection to clear
 
-The [versioned draft](data/objectives.json) gives examples for [run definitions](https://github.com/alkimiya-works/celestial-path/issues/17). Each `id` selects one recipe. Each pack maps a role to a list of actor aliases. Every occurrence is a distinct planned slot. Aliases expand to exact [PoC 2 names](../data/2.06.1/poc2_keys.json) from base and DLC. Digits within a name are part of its spelling. The order of object properties carries no meaning.
+[Schema v2](data/objectives.json) supersedes the single-encounter draft. Select `objectives[].id`, expand `schedule` by chapter in array order and look up each entry in `encounters`. Each pack is an ordered list of actor aliases. Resolve the exact [reviewed internal names](../data/2.06.1/poc2_keys.json) across base and DLC. Numeric suffixes belong to names. A reused recipe always creates fresh slots. `rules` assigns roles, target sets and withdrawal policy. `all` requires every instance of every present target role, `any` one complete side in that encounter. The three `controls` are diagnostic samples only.
 
-1. **Plan.** Resolve names, check [spawn and safety filters](ENGINE_CONTRACT.md#field-properties-and-candidate-eligibility) including the independent exclusion of summons and mercenaries, and require a walked site and a separately validated boss for that site and build. [Shortlist membership](BOSS_PLAYTEST.md#disposition) alone leaves eligibility open. A fall can satisfy a live objective yet fail the boss audition. Reject invalid rosters before entry. Each goal must equal the number of its role across the packs. `all` requires every listed goal and `any` requires one whole goal.
-2. **Enter.** Show the preview before travel and **Entering the chronicle** on arrival. Start the attempt clock with the first pack request after the field is ready. Use the run's time limit through the boss, including cleanup between stages. Place the three groups on the player-relative ring with the run's radius and spread. Pace one actor request about every 150–250 ms in a single plan. The [contract](ENGINE_CONTRACT.md) establishes neither a larger pool nor a simultaneous spawn budget.
-3. **Fight.** Show time remaining and the selected counter from zero against its fixed goal. Bind a slot to one confirmed primary spawn. Count a valid early death during setup once. Process all deaths in the update together, then freeze any completed objective. Finish binding the plan before issuing withdrawals or opening the boss stage. Keep Hunt escorts assigned to their original pack. Mark survivors as withdrawing before requesting removal. A request alone never proves they left.
-4. **Face the boss.** Require all twelve bindings, the recipe satisfied and every pack actor either dead or confirmed withdrawn. Dead bodies can finish normal reclamation. On the next update that meets these conditions with no stop pending, show **Boss approaching**, issue one boss request, then show **Defeat the map boss** only on binding the active boss. A phase change, empty bar or dead add cannot finish this fight.
-5. **Seal.** On the first confirmed terminal death of that boss, commit the run clear once and show **Rift sealed**. Only this transition requests the [completion reward](https://github.com/alkimiya-works/celestial-path/issues/19), once per run. Show **Your kills {kills}** separately and report only confirmed delivery. A delayed response, failed grant, repeated callback or return cannot issue a second request. Remove the run's hostility override and clean up remaining actors before return. Automatic delivery still needs verification. This draft assigns no items, unlocks or persistent stats.
-
-Use the existing overlay's text and side panel. Keep **Time left {remaining}** and the objective readable during combat without requiring the player to reopen the pausing Atlas. This presentation still needs testing. Braces in the draft denote live values. `remaining` is the time to the deadline, `packs` counts fully defeated Purge groups and `kills` counts player-attributed deaths in the current attempt.
+1. **Preflight.** Require [identity clearance](https://github.com/alkimiya-works/celestial-path/issues/30) for every name, excluding unresolved actors, summons and mercenaries. Verify the site's layouts, cue readability, [boss eligibility](BOSS_PLAYTEST.md#disposition) and all measured engine limits before offering the run. The [shortlist](BOSS_CANDIDATES.md) alone admits nobody. A fall may count for a player even if it fails a site test.
+2. **Bind one encounter.** Show **Entering the chronicle**, then chapter, fight index and local counter in existing panel text. Use the run's approved player-relative radius and spread. Pace requests at roughly 150–250 ms each. Recheck the moving player's position and facing, reachable ground, boundary and room at each placement. No blind placement after a turn. Test the combat display without reopening the pausing Atlas.
+3. **Resolve.** Keep each escort tied to its original pack. Accept an early confirmed death of an already bound actor during setup. Combine all valid deaths in the update before deciding withdrawals. Finish binding every planned slot before issuing them. Mark retiring actors before requesting removal. Show **Survivors leaving** until departure is confirmed. Unaffected groups keep fighting.
+4. **Advance once.** Require the local goal, all bindings, each member confirmed dead or withdrawn, no outstanding requests and safe cleanup of dependents. Freeze that encounter's totals. Show **Next** with the next rule. Start only when #37 confirms capacity and safe placement. Track bodies until reclaimed. Never reuse a slot while it or a dependent is outstanding. Hold if cleanup safety is unknown. A fight or chapter pays nothing.
+5. **Finish.** After the final settlement only, show **Boss approaching** and issue one request for the validated boss. Show **Defeat the map boss** on binding. Only its confirmed terminal death commits **Rift sealed**. Request one completion reward per cleared run. Show **Your kills** separately. [#19](https://github.com/alkimiya-works/celestial-path/issues/19) and [#33](https://github.com/alkimiya-works/celestial-path/issues/33) distinguish confirmed delivery, refusal and uncertainty. A late receipt may correct the display. Never repay on callback, load, retry or return, or substitute a second drop.
 
 ## Death credit
 
-**Count the target once, whoever killed it.** Check the current run, attempt, planned slot and specific spawn instance. Accept a confirmed transition from living to dead while that role is active. A matching death notification or a verified live-to-dead status transition for the same actor can establish death. Combine evidence for the same transition in that update and ignore later duplicates. Only an identified player source earns a personal kill. Missing source information cannot establish one. [Tracking evidence](../reports/poc2-build-2026-12-12.md#23-tracking-reclamation-and-the-run-state-machine) · [Decision](DECISIONS.md)
+[Count each active designated target's confirmed death once, regardless of killer](https://github.com/alkimiya-works/celestial-path/issues/13#issuecomment-7647002535). Match run, attempt, encounter, pack, slot and spawn instance. A matching death notification or verified living-to-dead status transition can confirm the same terminal event. Deduplicate them. Ignore ambiguous, stale or unbound callbacks. Only a confirmed player source adds a personal kill, including a live escort killed before retirement. Ambient actors, children, extra spawn callbacks, cleanup deaths, corpses and leaves add nothing.
 
-| Event in an active attempt | Objective result | Player kills added |
-| --- | --- | --- |
-| Eleven player kills and the [PoC 2 self-death](../reports/poc2-live-verification-2026-12-12.md#23-stage-c-standard-run-run-1) | Purge 12/12, ready for boss | 11 |
-| Player kills a live Hunt escort before withdrawal | Leader count unchanged | 1 |
-| Last Hunt leader falls to its death, confirmed | 2/3 → 3/3, withdraw its remaining escorts | 0 |
-| Last needed soldier dies with unknown killer | 5/6 → 6/6, break the pact | 0 |
-| Bound boss dies from a confirmed fall | Clear and request reward once | 0 |
-| Player kills the bound boss | Same clear and request | 1 |
-
-Exclude ambient actors, test actors, children, extra spawn callbacks, duplicates, corpses, removal requests, confirmed leaves and cleanup kills from both counters. [Bandits produced a second actor](../reports/poc2-live-verification-2026-12-12.md#4-findings-and-follow-ups) whose ownership still needs verification. Never infer eligibility from appearance, a reused identity or a matching character name.
-
-A refused spawn binds nothing. A living but unreachable target remains alive. A disappearance without death evidence settles nothing. Keep fixed goals, show **Target unconfirmed** on a reported unresolved target and keep Abort available. Never promote an unexplained absence to a withdrawal. A missing binding or unresolved actor blocks the boss transition, and a missing boss blocks clear. [#24](https://github.com/alkimiya-works/celestial-path/issues/24) owns detection, recovery and costs. No automatic reachability check is assumed.
+- Eleven player kills and the PoC 2 self-death complete a 12/12 pocket with eleven personal kills. The map continues.
+- A confirmed fatal fall by the last leader in `court` gives 3/3 and no personal kill. A confirmed boss fall clears once even with no player kill. A phase change or disappearance cannot do so.
+- A refusal binds nothing. A living unreachable target stays alive. An unexplained loss satisfies neither death nor withdrawal. Keep goals fixed and Abort available. Show **Encounter unresolved** and block advancement on missing evidence, unsafe placement or an outstanding leave. [#24](https://github.com/alkimiya-works/celestial-path/issues/24) owns missing-target recovery.
 
 ## Ending an attempt
 
-Apply the same stop rules during spawning, combat, withdrawals, boss approach and the boss fight. Resolve each update against the still-active attempt before advancing counters or issuing side effects. **Abort → player death → timeout → boundary failure** is the proposed tie order. The first applicable stop wins, including at the exact deadline. A committed clear or stop is final. Ignore late events, including those from a previous attempt.
+For all three objectives apply **abort → player death → timeout → declared boundary failure** before same-update progress, including at the exact deadline and between encounters. Keep the first applicable result. A committed clear or stop is terminal. Ignore later events for scoring.
 
-| Signal | Overlay | Result |
-| --- | --- | --- |
-| Abort or early return | Chronicle abandoned | Close the run voluntarily. Clean up and return without payment. |
-| Player death | Attempt ended • You fell | End this attempt. Hand off the death to #22. |
-| Run limit reached | Attempt ended • Time expired | End this attempt. Hand off the timeout to #22. |
-| Boundary warning | Return to the combat area | Keep progress and clock active. Remove the warning on re-entry. |
-| #22 declares boundary failure | Attempt ended • Outside the combat area | End this attempt. A warning or correction alone cannot terminate it. |
+| Signal | Overlay and outcome |
+| --- | --- |
+| Abort or early return | **Chronicle abandoned**. Close voluntarily and return without payment. |
+| Death or configured timeout | **Attempt ended • You fell** or **Attempt ended • Time expired**. Hand the reason to #22. |
+| Boundary | **Return to the combat area** while warned. Keep progress active on a warning or correction. Only declared failure shows **Attempt ended • Outside the combat area**. |
 
-On a stop, freeze the Purge tally, the Hunt leader count or both Twisted Chronicle counters. Cancel unissued spawns and any pending boss. Disable run hostility, reconcile in-flight spawns and leaves, and clean every remaining owned actor, including the boss and any verified dependents. An actor already marked for withdrawal cannot score, even if it dies during cleanup. Confirm departure before return, including on a clear. Escalate an unsafe or stalled exit to [#22](https://github.com/alkimiya-works/celestial-path/issues/22). [PoC 2 stage E](../reports/poc2-live-verification-2026-12-12.md#25-stage-e-abort-deferred-return-and-save-run-3) tested an abort only.
-
-A stopped attempt pays nothing. Show **Chronicle failed** and force safe return to the saved `MainField` departure point only when #22 declares final failure. An authorized new attempt would require a fresh identity. Retry availability, portal spending, clock and progress carryover, and boundary grace or correction remain open. No failed or abandoned run earns a clear.
+Freeze local and map counters, cancel queued placements and pending boss work, disable scoped hostility and reconcile outstanding binds and leaves, including late arrivals. Retire owned actors, bodies and dependents before safe return. Escalate stalled cleanup to [#22](https://github.com/alkimiya-works/celestial-path/issues/22). Apply the same cleanup on clear. No stopped attempt pays. Show **Chronicle failed** and force return to the saved `MainField` departure point when #22 declares final failure. Any authorized retry needs fresh identity. Retry costs, carryover and chronicle acquisition remain open.
 
 ## Engine acceptance cases
 
-Use these as offline scenarios. Observe requests separately from confirmations and record the winning stop reason. These expectations describe the proposal.
+Run `python -IB -X utf8 analysis/design/check_objectives.py` from the repository root. The [offline checker](../analysis/design/check_objectives.py) tests design arithmetic and illustrative events. It cannot measure contact, engine limits or play time.
 
-| Owner | Input | Expected result |
+| Owner | Case | Expected result |
 | --- | --- | --- |
-| [#17](https://github.com/alkimiya-works/celestial-path/issues/17) | Expand each roster, then try a missing alias, wrong role count or unvalidated boss | Three groups of four and a separate boss. Reject each invalid plan. |
-| #17 | Last Purge pack at 3/4. Deliver its fourth death twice, then repeat the update | 12/12 and 3/3 packs. One boss request, zero rewards. |
-| #17 | A Hunt leader dies during setup. In a later update another dies alongside one of its escorts | Record both leaders once, defer withdrawals until setup finishes, withdraw only surviving escorts of those two packs. Third pack stays active. |
-| #17 | Last leader dies with one escort leave unconfirmed | 3/3. Wait for confirmation before requesting the boss once. |
-| #17 | Twisted deaths split 3 and 3, then reach 6 and 3, or cross from 5 and 5 to 6 and 6 together | No trigger at 3 and 3. Withdraw three at 6 and 3. No withdrawals at 6 and 6. One boss after settlement in either finish. |
-| [#21](https://github.com/alkimiya-works/celestial-path/issues/21) | Replay the [credit examples](#death-credit) with duplicate notifications, status checks, extra actors and corpse removal | Same totals. A confirmed boss fall plus repeated updates and grant callbacks yields one clear and one reward request. |
-| #21 | Refuse a pack spawn or lose the final target or boss without death | No credit, no reduced goal, no clear. Log the distinct cause for #24. |
-| [#22](https://github.com/alkimiya-works/celestial-path/issues/22) | Pair each stop with the final pack death and separately with boss death, in both arrival orders within an update | No new boss or clear, zero reward requests. All stops together select abort. A warning alone allows progress. |
-| #22 | Abort mid-spawn, during a withdrawal or with a live boss. Deliver a late death after cleanup or on another attempt | No additional progress, spawns or payment. Account for each owned actor once before return. |
-
-**Implementation cost.** Purge needs pack membership and a second counter. Hunt adds role binding, a readable leader and selective escort removal while other packs fight. Twisted Chronicle needs two role totals, the scoped alliance and withdrawal of either remainder. Both withdrawal paths need a way to confirm safe departure during an active attempt. Otherwise the player could face the boss with an attacking pack still present. Shared work includes tracking source separately from death, arbitrating simultaneous stops and ensuring a single clear reaches #19.
+| [#17](https://github.com/alkimiya-works/celestial-path/issues/17) / #37 | Reuse a pack and slot in fight two, then deliver the first death again | Second target alive. No early boss, clear or grant. |
+| #29 | Leader falls during binding, another falls with its escort | Count both leaders. Withdraw only their surviving escorts after binding. Other targets remain. |
+| #29 | Pact splits 3 and 3, finishes 6 and 3 or reaches 6 and 6 together | Respectively stay active, withdraw three or withdraw none. Settle once. |
+| [#21](https://github.com/alkimiya-works/celestial-path/issues/21) | Repeat the self-death, leader fall, boss fall and status callbacks | One credit per victim. No personal kills for those falls. Only one final request. |
+| #37 / #24 | Binding fails, a leave is pending, next placement lies outside the site or boss disappears | No advancement through the gap. Permit safe abort. |
+| #22 | Pair each stop with the last target or boss death in either order, or abort during transition | Stop wins. Cancel future work, no payout. A warning alone permits success. |
 
 ## Maintainer playtest
 
-Only the maintainer runs this plan after approval, a full save backup and a dedicated test slot per [AGENTS.md](../AGENTS.md#core-engineering-rules). Use one walked patch of open ground in `RoguelikeField`, the same entry, loadout and native stats. Record game and harness builds, DLC, departure point and timestamps. Require [#18](https://github.com/alkimiya-works/celestial-path/issues/18) identity and cleanup checks, including three leaders in separate packs. Engine must supply event replay and a way to observe reward requests without granting items. Use an independently passed boss for full runs. Until then, test packs in isolation and stop before the boss. Count reward requests with grants and progression disabled.
+Only the maintainer, after approval, a full backup and a dedicated test slot per [AGENTS.md](../AGENTS.md#core-engineering-rules). Use `RoguelikeField`, log reward requests with grants and progression disabled, and record build, DLC, exact names, site, start position, facing, loadout and difficulty.
 
-1. **Two entries per objective.** In Purge, finish a pocket early, then leave a straggler while crossing to the next. Compare pack closures, space regained and time spent searching. In Hunt, call out all three leaders before striking. Rush the most guarded first, then try the isolated one first. Check which living escorts leave and whether the new opening matters. In Twisted Chronicle, aim to spare the soldiers, then reverse priority. Check the split counter, both groups attacking the player, no infighting or crime, and who remains when the pact breaks.
-2. **Replay the anomaly.** Replay the stage C self-death (victim is its own source) alongside eleven player kills through the test harness. Expect 12/12 and eleven personal kills. Repeat from 2/3 with the last Hunt leader, then with the active boss. Expect 3/3 and a single clear respectively, neither adding a personal kill. Compare the panel and event log with the credit table. For a live repeat, record any observed fatal fall with the matching death evidence. If none occurs, report the replay separately and leave live fall behavior unverified. Do not substitute a despawn.
-3. **Check disrupted runs.** On fresh entries, abort with living packs, during selective withdrawal and with a living boss. Exercise timeout and boundary warning with re-entry, then a declared boundary failure if supported. With #22, test player death separately in each supported field, including the DLC `BossRushField` when available. Record attempt end separately from any final failure. Check zero reward requests on each stop.
-4. **Verify every exit.** Log slot, role, victim, source, death evidence, counters, requested and confirmed leaves, boss requests, stop reason, clears and reward requests. Check the return point, controls, normal soldiers and a clean next entry. Stop on leakage or unsafe return. Hold any lineup whose cues fail or whose two routes feel identical. Record the first choice the player changed and its consequence.
+1. **Controls.** After #30 and [#18](https://github.com/alkimiya-works/celestial-path/issues/18), verify the PoC control and a living abort. Replay the logged self-death with eleven player kills, then substitute a last leader and the active boss. Record actual falls separately. Synthetic events cannot verify live behavior.
+2. **Turnover.** Start with two fights. Turn and move during paced placement, change sight lines, abort during binding, withdrawal and transition, then try a fresh entry. Test timeout, warning with re-entry, declared failure, death and living boss abort separately with #22. Include the DLC field in death tests when available. Verify cleanup, ordinary soldiers, no crime, controls and the return point each time.
+3. **Scale gradually.** Test the first chapter alone (53, 73 or 73 planned), then the full route. Record cumulative requests and separate peaks for pending requests, live primaries, dependents and bodies. Correlate every extra bandit actor and confirmed departure. Stop on unexplained loss, unsafe ground, accumulating actors, frame stalls, persistent hostility or failed return. Measure turnover before permitting overlap with corpses. [PoC 2 cleanup](ENGINE_CONTRACT.md#what-worked-in-game) sometimes took over six seconds.
+4. **Compare routes.** Per admitted pairing, run ordinary, fastest focused and burst builds from the same start. Reverse pocket order, rush leaders past escorts, and try both pact sides and a mid-map switch. Include the stationary shortcut and a quick boss. Time the fastest valid clear separately from the median. Repeat the shortest route and check the slower full sweep for fatigue, stalls and target readability.
+5. **Withhold** any regular pairing below 300 active seconds or outside 100–300 evidenced contacts on a supported route. Investigate isolated anomalies and rework reproducible misses. Never withhold an earned clear. Record the changed decision, timing breakdown, actor totals, stop reason and receipt evidence in the live report before admission.
+
+## Handoff across I–V
+
+Use the same three reference schedules at **each** tier, including I, as a comparison baseline until tested. Join by objective ID and schema version. The ordered schedule, `plan` totals, timing assumptions and `admission` gates travel together. Recompute every affected value on a change.
+
+| Consumer | Next check |
+| --- | --- |
+| [#12 / PR #31](https://github.com/alkimiya-works/celestial-path/pull/31) | Validate each pack shape and role mix against each tier layout, boss and shortest route. Own the curve and any modifier changes. |
+| [#15 / PR #32](https://github.com/alkimiya-works/celestial-path/pull/32) | Reprice value per minute using fast and typical active seconds, then observed full cycle times. One grant per clear regardless of survivors. |
+| [#14 / PR #34](https://github.com/alkimiya-works/celestial-path/pull/34) | Walk the full sequence and both approach choices. Verify placement after displacement, retreat room, pursuit, sight lines, turnover and the last boss. |
+| [#16](https://github.com/alkimiya-works/celestial-path/issues/16) | Preview the planned fights, targets and one boss. Keep actual contacts, kills, duration, terminal outcome and receipt distinct in history. |

@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "status": "pending_playtest",
+  "schema_version": 2,
+  "status": "hold_for_live_verification",
   "example_field": "RoguelikeField",
   "actors": {
     "axe": "NIM_Bandit_OneHandAxe_50025",
@@ -11,24 +11,104 @@
     "spear": "NHM_Hernand_Soldiers_TwoHandSpear_53202",
     "shield": "NHM_Hernand_Soldiers_SwordShield_53228"
   },
+  "admission": {
+    "tiers": ["I", "II", "III", "IV", "V"],
+    "minimum_scale": [50, 100],
+    "preferred_faced": [100, 300],
+    "minimum_active_s": 300,
+    "live_gates": [
+      "identity",
+      "site_and_boss",
+      "target_readability",
+      "selective_departure",
+      "sustained_capacity",
+      "fast_and_typical_routes",
+      "safe_return"
+    ]
+  },
+  "timing": {
+    "control": {
+      "primaries": 12,
+      "standard": {
+        "pack_s": 25.5,
+        "binding_s": 2.1,
+        "boss_s": 39.7,
+        "elapsed_s": 68.3
+      },
+      "mixed": {
+        "pack_s": 28.8,
+        "binding_s": 3.53,
+        "boss_s": 23.3,
+        "elapsed_s": 55.2
+      }
+    },
+    "fast": {
+      "pack_time_factor": 0.75,
+      "boss_s": 8,
+      "move_per_chapter_change_s": 0,
+      "optional_death_fraction": 0
+    },
+    "typical": {
+      "pack_time_factor": 1,
+      "boss_s": 23.3,
+      "move_per_chapter_change_s": 4,
+      "optional_death_fraction": 0.5
+    },
+    "slow": {
+      "pack_time_factor": 1.25,
+      "boss_s": 39.7,
+      "move_per_chapter_change_s": 4,
+      "optional_death_fraction": 1
+    },
+    "stress": [
+      {
+        "id": "shortcut_fall",
+        "pack_time_factor": 0.7,
+        "boss_s": 0
+      },
+      {
+        "id": "burst",
+        "pack_time_factor": 0.65,
+        "boss_s": 8
+      },
+      {
+        "id": "burst_fall",
+        "pack_time_factor": 0.65,
+        "boss_s": 0
+      },
+      {
+        "id": "extreme",
+        "pack_time_factor": 0.6,
+        "boss_s": 8
+      }
+    ]
+  },
   "shared": {
     "setup": {
       "layout": "player_relative_ring",
       "spawn_interval_ms": [150, 250],
-      "pack_count": 3,
-      "pack_size": 4,
-      "time_limit_source": "run_definition",
-      "clock_start": "first_pack_request"
+      "active_encounters": 1,
+      "primary_limit_per_encounter": 12,
+      "clock_start": "first_pack_request",
+      "time_limit_source": "optional_run_definition"
+    },
+    "contacts": {
+      "count_once": "first_live_exchange_with_bound_primary",
+      "exclude": ["boss", "dependent", "unseen_withdrawal", "death_only", "bind_only", "repeat_exchange"],
+      "fast_projection": "all_required_targets_engage_and_no_survivors_engage",
+      "typical_projection": "all_required_targets_and_half_of_optional_enemies_engage",
+      "actual_faced": null,
+      "actual_active_s": null
     },
     "credit": {
-      "identity": ["run", "attempt", "slot", "spawn_instance"],
+      "identity": ["run", "attempt", "encounter", "pack", "slot", "spawn_instance"],
       "progress": "first_confirmed_death_of_active_target",
       "killer_required": false,
       "player_kills": "confirmed_player_source_only",
       "rationale": "A dead target cannot be killed again. Require a confirmed death so a missing actor never grants progress.",
       "examples": [
-        "Purge with eleven player kills and one self-death reaches 12/12 with eleven player kills.",
-        "A confirmed fatal fall of the last Hunt leader reaches 3/3 without a player kill.",
+        "Eleven player kills and one self-death finish a 12/12 sweep with eleven player kills. Only one encounter settles.",
+        "A confirmed fall of the last leader in court gives 3/3 leaders and no player kill.",
         "A confirmed fatal fall of the active boss clears once without a player kill.",
         "A disappearance without death adds nothing. A duplicate or cleanup event adds nothing."
       ]
@@ -37,7 +117,7 @@
       "source": "validated_run_boss",
       "role": "boss",
       "count": 1,
-      "requires": ["all_pack_slots_bound", "objective_met", "every_pack_member_confirmed_dead_or_withdrawn"],
+      "requires": ["all_encounters_settled", "no_outstanding_requests", "safe_capacity_and_placement"],
       "clear": "first_confirmed_death_of_active_boss",
       "reward_requests_per_cleared_run": 1,
       "reward_requests_otherwise": 0
@@ -56,62 +136,253 @@
       "boundary_warning": "Return to the combat area",
       "boundary_failure": "Attempt ended • Outside the combat area",
       "run_failed": "Chronicle failed",
-      "unresolved": "Target unconfirmed"
+      "unresolved": "Encounter unresolved",
+      "encounter": "Fight {current}/{total} • {chapter}",
+      "transition": "Next • {next}",
+      "withdrawal": "Survivors leaving"
     }
   },
+  "rules": {
+    "sweep": {
+      "roles": {
+        "bandit": ["axe", "mace", "bola"]
+      },
+      "targets": ["bandit"],
+      "match": "all",
+      "hostility": "standard",
+      "withdraw": "none",
+      "hud": "Bandits {bandit}/{bandits_here} • Swept {down}/{goal}"
+    },
+    "pursuit": {
+      "roles": {
+        "leader": ["dagger"],
+        "courier": ["bola"],
+        "escort": ["axe", "mace"]
+      },
+      "targets": ["leader", "courier"],
+      "match": "all",
+      "hostility": "standard",
+      "withdraw": "same_pack_escorts_on_leader_death",
+      "hud": "Leaders {leader}/{leaders_here} • Couriers {courier}/{couriers_here} • Map {down}/{goal}"
+    },
+    "pact": {
+      "roles": {
+        "soldier": ["sword", "spear", "shield"],
+        "raider": ["axe", "mace", "bola"]
+      },
+      "targets": ["soldier", "raider"],
+      "match": "any",
+      "hostility": "twisted",
+      "withdraw": "living_remainder_on_goal",
+      "hud": "Hernand {soldier}/{side} or raiders {raider}/{side} • Pacts {broken}/{pacts}"
+    }
+  },
+  "controls": {
+    "purge": "ring",
+    "hunt": "court",
+    "twisted_chronicle": "oath"
+  },
+  "encounters": {
+    "fork": {
+      "rule": "sweep",
+      "packs": [
+        ["axe", "mace", "bola", "axe"],
+        ["mace", "bola", "mace", "bola"]
+      ]
+    },
+    "ring": {
+      "rule": "sweep",
+      "packs": [
+        ["axe", "mace", "bola", "axe"],
+        ["mace", "bola", "axe", "mace"],
+        ["bola", "axe", "mace", "bola"]
+      ]
+    },
+    "split": {
+      "rule": "sweep",
+      "packs": [
+        ["axe", "mace", "axe"],
+        ["bola", "mace", "bola"],
+        ["mace", "axe", "mace"]
+      ]
+    },
+    "wall": {
+      "rule": "sweep",
+      "packs": [
+        ["mace", "axe", "mace", "axe"],
+        ["axe", "mace", "axe", "mace"],
+        ["bola", "bola", "mace", "axe"]
+      ]
+    },
+    "cross": {
+      "rule": "sweep",
+      "packs": [
+        ["bola", "axe", "bola", "mace"],
+        ["axe", "bola", "axe", "bola"],
+        ["mace", "mace", "axe", "mace"]
+      ]
+    },
+    "shear": {
+      "rule": "sweep",
+      "packs": [
+        ["axe", "axe", "mace"],
+        ["bola", "mace", "bola"]
+      ]
+    },
+    "pair": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "axe", "bola", "mace"],
+        ["dagger", "bola", "bola", "axe"]
+      ]
+    },
+    "relay": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "axe", "bola", "bola"],
+        ["bola", "bola", "bola", "bola"],
+        ["dagger", "bola", "bola", "bola"]
+      ]
+    },
+    "net": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "bola", "mace"],
+        ["dagger", "bola", "axe"],
+        ["bola", "bola", "bola"]
+      ]
+    },
+    "file": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "bola", "bola", "axe"],
+        ["dagger", "mace", "bola", "bola"]
+      ]
+    },
+    "squad": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "bola", "axe", "bola"],
+        ["dagger", "mace", "bola", "bola"],
+        ["dagger", "bola", "bola", "mace"]
+      ]
+    },
+    "court": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "axe", "axe", "mace"],
+        ["dagger", "mace", "mace", "axe"],
+        ["dagger", "mace", "axe", "mace"]
+      ]
+    },
+    "oath": {
+      "rule": "pact",
+      "packs": [
+        ["spear", "sword", "axe", "mace"],
+        ["shield", "spear", "mace", "bola"],
+        ["sword", "shield", "bola", "axe"]
+      ]
+    },
+    "line": {
+      "rule": "pact",
+      "packs": [
+        ["shield", "sword", "mace", "axe"],
+        ["sword", "spear", "bola", "bola"],
+        ["spear", "shield", "axe", "axe"]
+      ]
+    },
+    "vow": {
+      "rule": "pact",
+      "packs": [
+        ["spear", "shield", "bola", "axe"],
+        ["sword", "spear", "mace", "bola"]
+      ]
+    },
+    "column": {
+      "rule": "pursuit",
+      "packs": [
+        ["dagger", "bola", "bola", "bola"],
+        ["dagger", "axe", "mace", "bola"],
+        ["dagger", "bola", "bola", "bola"]
+      ]
+    }
+  },
+  "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
   "objectives": [
     {
       "id": "purge",
       "title": "Purge",
-      "preview": "Clear all three bandit packs.",
-      "hostility": "standard",
-      "packs": [
-        { "bandit": ["axe", "mace", "bola", "axe"] },
-        { "bandit": ["mace", "bola", "axe", "mace"] },
-        { "bandit": ["bola", "axe", "mace", "bola"] }
+      "preview": "Clear every bandit pocket.",
+      "schedule": [
+        ["fork", "ring", "split", "wall", "cross"],
+        ["split", "shear", "ring", "wall", "split", "cross"],
+        ["wall", "split", "cross", "wall", "ring", "split"],
+        ["fork", "wall", "shear", "split", "ring", "cross"]
       ],
-      "goals": { "bandit": 12 },
-      "match": "all",
-      "hud": {
-        "progress": "Bandits {bandit}/12 • Packs cleared {packs}/3",
-        "last": "One bandit left"
+      "plan": {
+        "encounters": 23,
+        "planned_primaries": 238,
+        "projected_faced": { "fast": 238, "typical": 238 },
+        "minimum_target_deaths": 238,
+        "max_withdrawals": 0,
+        "role_counts": {
+          "bandit": 238
+        },
+        "pacts": 0,
+        "fast_active_s": 356.08,
+        "typical_active_s": 499.4
       }
     },
     {
       "id": "hunt",
       "title": "Hunt",
-      "preview": "Find the dagger leader in each pack. Defeat the leader to scatter the escorts.",
-      "hostility": "standard",
-      "packs": [
-        { "leader": ["dagger"], "escort": ["axe", "axe", "mace"] },
-        { "leader": ["dagger"], "escort": ["mace", "mace", "bola"] },
-        { "leader": ["dagger"], "escort": ["bola", "bola", "axe"] }
+      "preview": "Defeat dagger leaders and bola couriers. Other escorts scatter with their leader.",
+      "schedule": [
+        ["pair", "relay", "net", "squad", "file", "relay", "column"],
+        ["file", "relay", "squad", "net", "column", "file", "relay"],
+        ["column", "relay", "squad", "column", "net", "relay", "column"],
+        ["file", "squad", "pair", "relay", "column", "net", "court"]
       ],
-      "goals": { "leader": 3 },
-      "match": "all",
-      "on_leader_death": "withdraw_living_escorts_of_same_pack",
-      "hud": {
-        "progress": "Dagger leaders {leader}/3",
-        "last": "One dagger leader left",
-        "withdrawal": "Escorts leaving"
+      "plan": {
+        "encounters": 28,
+        "planned_primaries": 300,
+        "projected_faced": { "fast": 238, "typical": 269 },
+        "minimum_target_deaths": 238,
+        "max_withdrawals": 62,
+        "role_counts": {
+          "leader": 67,
+          "escort": 62,
+          "courier": 171
+        },
+        "pacts": 0,
+        "fast_active_s": 356.08,
+        "typical_active_s": 559.85
       }
     },
     {
       "id": "twisted_chronicle",
       "title": "Twisted Chronicle",
-      "preview": "Hernand soldiers fight alongside the bandits. Defeat all six of either side.",
-      "hostility": "twisted",
-      "packs": [
-        { "soldier": ["spear", "sword"], "bandit": ["axe", "mace"] },
-        { "soldier": ["shield", "spear"], "bandit": ["mace", "bola"] },
-        { "soldier": ["sword", "shield"], "bandit": ["bola", "axe"] }
+      "preview": "Clear the bandit groups. In each pact defeat all soldiers or all raiders.",
+      "schedule": [
+        ["fork", "oath", "wall", "line", "split", "ring", "vow"],
+        ["ring", "vow", "shear", "cross", "wall", "vow", "line"],
+        ["wall", "oath", "vow", "cross", "wall", "ring", "oath"],
+        ["wall", "vow", "split", "ring", "cross", "oath", "line"]
       ],
-      "goals": { "soldier": 6, "bandit": 6 },
-      "match": "any",
-      "on_goal_met": "withdraw_living_remainder",
-      "hud": {
-        "progress": "Break the pact • Hernand {soldier}/6 or bandits {bandit}/6",
-        "withdrawal": "Pact broken • Survivors leaving"
+      "plan": {
+        "encounters": 28,
+        "planned_primaries": 300,
+        "projected_faced": { "fast": 238, "typical": 269 },
+        "minimum_target_deaths": 238,
+        "max_withdrawals": 62,
+        "role_counts": {
+          "bandit": 176,
+          "soldier": 62,
+          "raider": 62
+        },
+        "pacts": 12,
+        "fast_active_s": 356.08,
+        "typical_active_s": 573.8
       }
     }
   ]
