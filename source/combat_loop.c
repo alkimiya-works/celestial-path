@@ -46,9 +46,16 @@
 #define CP_TROC_PACKET_SIZE          0x40u
 #define CP_TROC_MAX_PAYLOAD          0x200u
 #define CP_SPAWN_KIND_CHEAT          0x2Au   /* worker maps 0x2A to 0x21 (cheat spawn, despawn case 9) */
-#define CP_TRACK_MAX                 96u
-#define CP_KEYSET_SIZE               256u    /* power of two, > 2 * CP_TRACK_MAX */
-#define CP_DEATH_RING_SIZE           128u    /* power of two */
+/* Density runs track up to 400 primaries plus one companion each for a whole run (entries are compacted only
+ * between runs), so the track set holds 1024 and the key set twice that. */
+#define CP_TRACK_MAX                 1024u
+#define CP_TRACK_RESERVE             16u     /* kept free for the boss, test spawns and their companions */
+#define CP_KEYSET_BITS               11u
+#define CP_KEYSET_SIZE               (1u << CP_KEYSET_BITS)   /* power of two, >= 2 * CP_TRACK_MAX */
+#define CP_DEATH_RING_SIZE           512u    /* power of two */
+#define CP_DENSITY_TOTAL_MAX         400u    /* [Density] Total / StressTotal cap */
+#define CP_DENSITY_WAVE_MAX          60u     /* [Density] WaveSize / NextWaveAt cap */
+#define CP_ROUTINE_LOG_BUDGET        40u     /* per-actor lines a quiet (density) run writes before summarising */
 #define CP_KEY_LIST_MAX              8u
 #define CP_KILL_PAYLOAD_SIZE         8u
 #define CP_VARYSTAT_PAYLOAD_SIZE     15u
@@ -90,7 +97,8 @@ enum {
     CP_RUN_FAILED,
     CP_RUN_BENCH,
 };
-enum { CP_PROFILE_STANDARD = 0, CP_PROFILE_TWISTED = 1 };
+/* DENSITY / STRESS: the standard roster delivered in waves up to [Density] Total / StressTotal (load test). */
+enum { CP_PROFILE_STANDARD = 0, CP_PROFILE_TWISTED = 1, CP_PROFILE_DENSITY = 2, CP_PROFILE_STRESS = 3 };
 
 #define CP_ROLE_BIT(r) (1u << (r))
 #define CP_ROLES_PURGE (CP_ROLE_BIT(CP_ROLE_PACK) | CP_ROLE_BIT(CP_ROLE_TWISTED))
@@ -125,6 +133,90 @@ static const char *cp_role_name(uint8_t role) {
     case CP_ROLE_COMPANION: return "companion";
     default: return "none";
     }
+}
+
+static bool cp_profile_is_density(uint32_t profile) {
+    return profile == CP_PROFILE_DENSITY || profile == CP_PROFILE_STRESS;
+}
+
+static const char *cp_profile_name(uint32_t profile) {
+    switch (profile) {
+    case CP_PROFILE_STANDARD: return "standard";
+    case CP_PROFILE_TWISTED: return "twisted";
+    case CP_PROFILE_DENSITY: return "density";
+    case CP_PROFILE_STRESS: return "stress";
+    default: return "?";
+    }
+}
+
+/* Planned primaries that still fit the track set, leaving room for one companion each and the reserve. */
+static uint32_t cp_run_plan_cap(uint32_t track_count) {
+    uint32_t used = track_count + CP_TRACK_RESERVE;
+    return used >= CP_TRACK_MAX ? 0u : (CP_TRACK_MAX - used) / 2u;
+}
+
+static uint32_t cp_density_waves(uint32_t total, uint32_t wave_size) {
+    return wave_size ? (total + wave_size - 1u) / wave_size : 0u;
+}
+
+/* Density wave gate, checked before the first member of every wave. Returns CP_WAVE_GO or why the wave waits.
+ * - NO_ROOM: the track set cannot hold the wave and its companions (the plan is cut here);
+ * - WAIT_GAP: [Density] WaveGapMs after the previous wave has not passed;
+ * - WAIT_ALIVE: more than [Density] NextWaveAt primaries of the earlier waves are still alive (the next pack comes
+ *   when the field is almost clear, so at most WaveSize + NextWaveAt are alive at once);
+ * - WAIT_FPS: client frame rate below [Density] MinFps while our actors are alive (0 fps = no sample yet). */
+enum { CP_WAVE_GO = 0, CP_WAVE_WAIT_GAP = 1, CP_WAVE_WAIT_ALIVE = 2, CP_WAVE_WAIT_FPS = 3, CP_WAVE_NO_ROOM = 4 };
+static int cp_density_wave_gate(uint32_t alive, uint32_t wave, uint32_t next_wave_at, uint32_t track_room, uint32_t fps,
+                                uint32_t min_fps, uint64_t now, uint64_t next_wave_tick) {
+    if (track_room < 2u * wave + CP_TRACK_RESERVE) return CP_WAVE_NO_ROOM;
+    if (now < next_wave_tick) return CP_WAVE_WAIT_GAP;
+    if (alive > next_wave_at) return CP_WAVE_WAIT_ALIVE;
+    if (alive > 0u && min_fps && fps && fps < min_fps) return CP_WAVE_WAIT_FPS;
+    return CP_WAVE_GO;
+}
+
+static const char *cp_wave_gate_name(int gate) {
+    switch (gate) {
+    case CP_WAVE_GO: return "go";
+    case CP_WAVE_WAIT_GAP: return "gap";
+    case CP_WAVE_WAIT_ALIVE: return "field not clear";
+    case CP_WAVE_WAIT_FPS: return "low fps";
+    case CP_WAVE_NO_ROOM: return "track set full";
+    default: return "?";
+    }
+}
+
+/* One-second frame clock window (client frame loop, QueryPerformanceCounter ticks). Returns true when a window
+ * closed and `fps` / `worst_us` were updated. */
+typedef struct CpFrameStats {
+    uint64_t window_start;
+    uint64_t last;
+    uint64_t worst;
+    uint32_t frames;
+    uint32_t fps;
+    uint32_t worst_us;
+} CpFrameStats;
+
+static bool cp_frame_stats_tick(CpFrameStats *s, uint64_t qpc, uint64_t freq) {
+    if (!s || !freq) return false;
+    if (!s->last || qpc < s->last) {
+        s->last = s->window_start = qpc;
+        s->frames = 0;
+        s->worst = 0;
+        return false;
+    }
+    uint64_t dt = qpc - s->last;
+    s->last = qpc;
+    if (dt > s->worst) s->worst = dt;
+    ++s->frames;
+    uint64_t elapsed = qpc - s->window_start;
+    if (elapsed < freq) return false;
+    s->fps = (uint32_t)(((uint64_t)s->frames * freq + elapsed / 2u) / elapsed);
+    s->worst_us = (uint32_t)(s->worst * 1000000ull / freq);
+    s->frames = 0;
+    s->worst = 0;
+    s->window_start = qpc;
+    return true;
 }
 
 static void cp_put_u16(uint8_t *p, uint16_t v) { memcpy(p, &v, 2); }
@@ -426,7 +518,7 @@ static uint32_t cp_test_index_wrap(uint32_t index, uint32_t count) { return coun
 /* Lock-free open-addressing key set: inserts happen on the server pump only; reads from any thread. Cleared as a
  * whole between runs (readers seeing a half-cleared table only fall back to the game's own answer). */
 static uint32_t cp_keyset_slot(uint32_t key) {
-    return (key * 2654435761u) >> 24;   /* top 8 bits -> 0..255 */
+    return (key * 2654435761u) >> (32u - CP_KEYSET_BITS);   /* top bits -> 0..CP_KEYSET_SIZE-1 */
 }
 
 static bool cp_keyset_insert(volatile LONG keys[CP_KEYSET_SIZE], volatile LONG roles[CP_KEYSET_SIZE],
@@ -592,10 +684,26 @@ typedef struct CombatConfig {
     bool test_force_hostile;
     bool test_scale_hp;
     uint32_t companion_leave_delay_ms;
+    /* [Density]: the standard roster delivered in waves (load test and map-scale check) */
+    uint32_t density_total;           /* Ctrl+Alt+D */
+    uint32_t stress_total;            /* Shift+Ctrl+Alt+D */
+    uint32_t density_wave_size;       /* actors per pack */
+    uint32_t density_next_wave_at;    /* the next pack comes when at most this many primaries are left alive */
+    uint32_t density_ring;            /* directions waves arrive from, around the player */
+    float density_radius;
+    float density_spread;
+    uint32_t density_wave_gap_ms;
+    uint32_t density_min_fps;         /* 0 = never wait for the frame rate */
+    uint32_t density_max_run_seconds;
+    bool density_boss;
+    bool density_quiet_logs;
+    bool run_hud;                     /* [Overlay] RunHud */
+    float hud_pos[2];                 /* [Overlay] HudX / HudY, fractions of the screen */
     UINT key_run_start;
     UINT key_run_abort;
     UINT key_pool_bench;
     UINT key_test_spawn;
+    UINT key_density_run;
 } CombatConfig;
 
 static CombatConfig combat_config = {
@@ -637,10 +745,25 @@ static CombatConfig combat_config = {
     .test_force_hostile = true,
     .test_scale_hp = false,
     .companion_leave_delay_ms = 1000,
+    .density_total = 238,             /* design draft: 238 required enemies per regular map (issue 13) */
+    .stress_total = 300,
+    .density_wave_size = 24,          /* playtest direction: packs of 24 ... */
+    .density_next_wave_at = 2,        /* ... the next one arrives when about 2 are left */
+    .density_ring = 6,
+    .density_radius = 14.0f,
+    .density_spread = 6.0f,           /* 24 members about 1.6 m apart */
+    .density_wave_gap_ms = 2000,
+    .density_min_fps = 15,
+    .density_max_run_seconds = 1800,
+    .density_boss = true,
+    .density_quiet_logs = true,
+    .run_hud = true,
+    .hud_pos = {0.015f, 0.30f},
     .key_run_start = '7',
     .key_run_abort = '8',
     .key_pool_bench = '9',
     .key_test_spawn = '0',
+    .key_density_run = 'D',
 };
 
 /* ------------------------------------------------------------------ shared runtime state ------------ */
@@ -675,8 +798,20 @@ typedef struct CombatPublished {
     volatile LONG untracked_spawn; /* a spawn may have created an actor we could not identify */
     volatile LONG run_serial;
     volatile LONG test_alive;      /* TEST / TEST_HOSTILE actors ALIVE */
+    volatile LONG purge_kills;     /* pack + twisted deaths in the current run (the HUD "slain" count) */
+    volatile LONG purge_alive;     /* pack + twisted actors ALIVE ("on field") */
+    volatile LONG purge_gone;      /* pack + twisted actors that vanished without a death */
+    volatile LONG wave;            /* density waves started */
+    volatile LONG waves;           /* density waves planned (0 for other profiles) */
+    volatile LONG run_ms;          /* elapsed run time, frozen when the run ends */
+    volatile LONG phase_tick;      /* low 32 bits of GetTickCount64() at the last phase change */
+    volatile LONG spawn_failures;  /* planned spawns the game refused (never on the field) */
 } CombatPublished;
 static CombatPublished combat_pub;
+
+/* Client frame clock (written by the client frame loop, read by the server pump and the HUD). */
+static volatile LONG combat_client_fps;
+static volatile LONG combat_client_worst_us;
 
 typedef struct CombatDiagnostics {
     volatile LONG exec_calls;
@@ -718,9 +853,53 @@ typedef struct CombatRun {
     uint64_t next_spawn_tick;
     uint64_t next_poll_tick;
     uint32_t last_error;
+    uint32_t purge_kills;
+    uint32_t purge_gone;
+    uint64_t ended;
+    uint32_t max_run_seconds;
+    /* density waves */
+    uint32_t wave_size;
+    uint32_t next_wave_at;
+    uint32_t waves;
+    uint32_t wave;                  /* waves started */
+    uint64_t next_wave_tick;
+    int wave_wait;                  /* gate result of the pending wave (CP_WAVE_GO when none waits) */
+    uint64_t wave_wait_since;
+    uint32_t throttled_waves;
+    uint32_t fps_held_wave;         /* wave number the low-fps hold was last logged for */
+    /* quiet per-actor logging (density runs) */
+    bool quiet;
+    uint32_t routine_logs;
+    uint32_t routine_suppressed;
+    /* load metrics */
+    uint32_t peak_alive;
+    uint32_t peak_companions;
+    uint32_t peak_bodies;
+    uint32_t peak_tracked;
+    uint32_t min_fps;
+    uint32_t worst_frame_us;
+    uint64_t pump_us_sum;
+    uint32_t pump_steps;
+    uint32_t pump_us_max;           /* since the last load line */
+    uint32_t pump_us_run_max;
+    uint64_t next_load_log;
 } CombatRun;
 static CombatRun combat_run;
 static CpTrackSet combat_track;
+
+/* Per-actor routine lines (spawned, died, body reclaimed, companion left). A quiet run writes the first
+ * CP_ROUTINE_LOG_BUDGET of them and then only counts them; refusals and anomalies are always written. Every log
+ * line is flushed to disk, so a 300-actor run would otherwise add thousands of flushes to the server thread. */
+static bool combat_routine_log(void) {
+    if (!combat_run.quiet) return true;
+    if (combat_run.routine_logs < CP_ROUTINE_LOG_BUDGET) {
+        if (++combat_run.routine_logs == CP_ROUTINE_LOG_BUDGET)
+            log_message("Run: quiet logging from here on (per-actor lines are summarised in the Load lines).");
+        return true;
+    }
+    ++combat_run.routine_suppressed;
+    return false;
+}
 
 static ExecQueuedEventFn orig_exec_queued_event;
 static TrocSlot2Fn orig_move_actor_req;
@@ -1007,22 +1186,34 @@ static uint8_t *combat_lease_player_body(CpSelfScope *scope, uint32_t *out_key) 
     return NULL;
 }
 
-static void combat_publish(void) {
-    uint32_t alive = 0, gone = 0, test_alive = 0;
+static void combat_publish(uint64_t now) {
+    uint32_t alive = 0, gone = 0, test_alive = 0, purge_alive = 0;
     for (uint32_t i = 0; i < combat_track.count; ++i) {
         const CpTracked *t = &combat_track.e[i];
         bool live = t->state == CP_TRACK_ALIVE && !t->removed;
         if (live && t->role != CP_ROLE_COMPANION) ++alive;   /* companions follow their parent */
         if (live && (CP_ROLES_TEST & CP_ROLE_BIT(t->role))) ++test_alive;
+        if (live && (CP_ROLES_PURGE & CP_ROLE_BIT(t->role))) ++purge_alive;
         if (t->state == CP_TRACK_GONE && t->role != CP_ROLE_COMPANION) ++gone;
     }
     InterlockedExchange(&combat_pub.test_alive, (LONG)test_alive);
+    InterlockedExchange(&combat_pub.purge_alive, (LONG)purge_alive);
+    InterlockedExchange(&combat_pub.purge_kills, (LONG)combat_run.purge_kills);
+    InterlockedExchange(&combat_pub.purge_gone, (LONG)combat_run.purge_gone);
+    InterlockedExchange(&combat_pub.spawn_failures, (LONG)combat_run.spawn_failures);
+    InterlockedExchange(&combat_pub.wave, (LONG)combat_run.wave);
+    InterlockedExchange(&combat_pub.waves, (LONG)combat_run.waves);
+    uint64_t end = combat_run.ended ? combat_run.ended : now;
+    InterlockedExchange(&combat_pub.run_ms, combat_run.started && end >= combat_run.started
+                                                ? (LONG)(end - combat_run.started > 0x7FFFFFFFull ? 0x7FFFFFFFull
+                                                                                                  : end - combat_run.started)
+                                                : 0);
     uint32_t boss_state = 0;
     if (combat_run.boss_key) {
         const CpTracked *b = cp_track_find(&combat_track, combat_run.boss_key);
         boss_state = !b ? 0u : b->state == CP_TRACK_ALIVE ? 1u : b->state == CP_TRACK_DEAD ? 2u : 3u;
     } else if (combat_run.boss_attempted) {
-        boss_state = 4;
+        boss_state = cp_profile_is_density(combat_run.profile) && !combat_config.density_boss ? 5u : 4u;
     }
     InterlockedExchange(&combat_pub.phase, (LONG)combat_run.phase);
     InterlockedExchange(&combat_pub.profile, (LONG)combat_run.profile);
@@ -1055,7 +1246,7 @@ static void combat_reset_state(const char *why) {
     InterlockedExchange(&combat_pub.untracked_spawn, 0);
     InterlockedExchange(&combat_pub.reward_state, 0);
     InterlockedExchange(&combat_pub.last_error, 0);
-    combat_publish();
+    combat_publish(GetTickCount64());
 }
 
 /* ------------------------------------------------------------------ spawn harness diagnostics ------- */
@@ -1225,12 +1416,13 @@ static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8
             t->have_spawn_pos = 1;
         }
         float dx = at[0] - player_pos[0], dy = at[1] - player_pos[1], dz = at[2] - player_pos[2];
-        log_message("%s: char=%u role=%s pack=%u -> key=0x%08X%s at %s(%.2f, %.2f, %.2f) %.2fm from player "
-                    "(B=0x%08X off=(%.1f, %.1f, %.1f) applied=%u).",
-                    tag, char_key, cp_role_name(role), (unsigned)pack, key, t ? "" : " (track set FULL)",
-                    have_at ? "" : "n/a ", (double)at[0], (double)at[1], (double)at[2],
-                    (have_at && have_player_pos) ? (double)sqrtf(dx * dx + dy * dy + dz * dz) : -1.0,
-                    ref_key, (double)pos[0], (double)pos[1], (double)pos[2], res.applied_count);
+        if (detail || !t || role == CP_ROLE_BOSS || combat_routine_log())
+            log_message("%s: char=%u role=%s pack=%u -> key=0x%08X%s at %s(%.2f, %.2f, %.2f) %.2fm from player "
+                        "(B=0x%08X off=(%.1f, %.1f, %.1f) applied=%u).",
+                        tag, char_key, cp_role_name(role), (unsigned)pack, key, t ? "" : " (track set FULL)",
+                        have_at ? "" : "n/a ", (double)at[0], (double)at[1], (double)at[2],
+                        (have_at && have_player_pos) ? (double)sqrtf(dx * dx + dy * dy + dz * dz) : -1.0,
+                        ref_key, (double)pos[0], (double)pos[1], (double)pos[2], res.applied_count);
         if (detail || combat_track.count <= 2 || role == CP_ROLE_BOSS) combat_log_actor(tag, spawned);
         if (detail) combat_log_relation(tag, spawned, key);
         combat_track_companions(key, char_key, pack, applied_keys, applied_listed, have_player_pos ? player_pos : NULL,
@@ -1246,7 +1438,7 @@ static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8
                     res.err, combat_error_label(res.err), res.refusals, res.refusal_code,
                     combat_error_label(res.refusal_code));
     }
-    if (res.applied_count > 1 || res.other_lookups)
+    if (res.other_lookups || (res.applied_count > 1 && (detail || combat_routine_log())))
         log_message("%s: apply calls=%u keys={0x%08X,0x%08X,0x%08X,0x%08X} otherErrorLookups=%u.", tag, res.applied_count,
                     t_captured_keys[0], t_captured_keys[1], t_captured_keys[2], t_captured_keys[3], res.other_lookups);
     release_self_player(&spawned_scope);
@@ -1296,8 +1488,9 @@ static bool combat_reclaim_leased(uint8_t *actor, uint32_t key, const char *why)
     leave(actor, &result, CP_LEAVE_REASON_CHEAT, arg);
     uint16_t after = 0;
     memcpy(&after, actor + OFF_ACTOR_STATE_WORD, 2);
-    log_message("Reclaim (%s): RequestLeave key=0x%08X reason=0x19 arg=0x%08X -> res=0x%08X (%s) state 0x%04X -> 0x%04X.",
-                why, key, arg, result, combat_error_label(result), (unsigned)state, (unsigned)after);
+    if (result != 0 || combat_routine_log())
+        log_message("Reclaim (%s): RequestLeave key=0x%08X reason=0x19 arg=0x%08X -> res=0x%08X (%s) state 0x%04X -> 0x%04X.",
+                    why, key, arg, result, combat_error_label(result), (unsigned)state, (unsigned)after);
     return result == 0;
 }
 
@@ -1420,17 +1613,20 @@ static void combat_on_death(uint32_t key, uint64_t now, const char *source) {
     if (!t || !cp_track_mark_dead(&combat_track, key, now)) return;
     bool counted = combat_counts_as_kill(t->role) && cp_run_phase_active(combat_run.phase);
     if (counted) ++combat_run.kills;
+    if (counted && (CP_ROLES_PURGE & CP_ROLE_BIT(t->role))) ++combat_run.purge_kills;
     if (t->role == CP_ROLE_COMPANION) {
         const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
-        log_message("Death (%s): companion key=0x%08X of 0x%08X (parent %s) after %.1fs; not a kill.", source, key,
-                    t->parent_key, !parent ? "untracked" : parent->state == CP_TRACK_ALIVE ? "alive" : "dead or gone",
-                    (double)(now - t->spawn_tick) / 1000.0);
+        if (combat_routine_log())
+            log_message("Death (%s): companion key=0x%08X of 0x%08X (parent %s) after %.1fs; not a kill.", source, key,
+                        t->parent_key, !parent ? "untracked" : parent->state == CP_TRACK_ALIVE ? "alive" : "dead or gone",
+                        (double)(now - t->spawn_tick) / 1000.0);
         return;
     }
-    log_message("Death (%s): key=0x%08X role=%s pack=%u after %.1fs -> kills=%u, purge alive=%u/%u.", source, key,
-                cp_role_name(t->role), (unsigned)t->pack, (double)(now - t->spawn_tick) / 1000.0, combat_run.kills,
-                cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_ALIVE),
-                cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_FREE));
+    if (t->role == CP_ROLE_BOSS || combat_routine_log())
+        log_message("Death (%s): key=0x%08X role=%s pack=%u after %.1fs -> kills=%u, purge alive=%u/%u.", source, key,
+                    cp_role_name(t->role), (unsigned)t->pack, (double)(now - t->spawn_tick) / 1000.0, combat_run.kills,
+                    cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_ALIVE),
+                    cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_FREE));
 }
 
 static void combat_drain_deaths(uint64_t now) {
@@ -1453,11 +1649,13 @@ static void combat_note_companion_gone(const CpTracked *t, uint64_t now) {
     const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
     bool parent_ended = !parent || parent->removed || parent->state != CP_TRACK_ALIVE || parent->leave_sent;
     if (t->leave_sent) {
-        log_message("Track: companion key=0x%08X of 0x%08X left on request after %.1fs.", t->key, t->parent_key,
-                    (double)(now - t->spawn_tick) / 1000.0);
+        if (combat_routine_log())
+            log_message("Track: companion key=0x%08X of 0x%08X left on request after %.1fs.", t->key, t->parent_key,
+                        (double)(now - t->spawn_tick) / 1000.0);
         return;
     }
     if (parent_ended) InterlockedIncrement(&combat_diag.companions_with_parent);
+    if (parent_ended && !combat_routine_log()) return;
     log_message("Track: companion key=0x%08X of 0x%08X %s after %.1fs (parent %s).", t->key, t->parent_key,
                 parent_ended ? "left with its parent" : "VANISHED while its parent lives",
                 (double)(now - t->spawn_tick) / 1000.0,
@@ -1499,9 +1697,11 @@ static void combat_poll(uint64_t now) {
                 combat_note_companion_gone(t, now);
             } else if (cp_track_mark_gone(&combat_track, t->key, now)) {
                 ++combat_run.gone;
-                log_message("Track: key=0x%08X role=%s %s (no death seen) after %.1fs.", t->key, cp_role_name(t->role),
-                            t->leave_sent ? "left on request" : "VANISHED", (double)(now - t->spawn_tick) / 1000.0);
-            } else if (before == CP_TRACK_DEAD) {
+                if (CP_ROLES_PURGE & CP_ROLE_BIT(t->role)) ++combat_run.purge_gone;
+                if (!t->leave_sent || combat_routine_log())
+                    log_message("Track: key=0x%08X role=%s %s (no death seen) after %.1fs.", t->key, cp_role_name(t->role),
+                                t->leave_sent ? "left on request" : "VANISHED", (double)(now - t->spawn_tick) / 1000.0);
+            } else if (before == CP_TRACK_DEAD && combat_routine_log()) {
                 log_message("Track: key=0x%08X role=%s body %s %.0f ms after death.", t->key, cp_role_name(t->role),
                             t->leave_sent ? "reclaimed" : "removed by the game", (double)(now - t->end_tick));
             }
@@ -1548,48 +1748,186 @@ static uint32_t combat_remove_alive(uint64_t now, const char *why) {
     return n;
 }
 
+/* ------------------------------------------------------------------ load metrics (density runs) ------ */
+
+static uint64_t cp_qpc_us(void) {
+    static LARGE_INTEGER freq;
+    if (!freq.QuadPart && !QueryPerformanceFrequency(&freq)) return 0;
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (uint64_t)now.QuadPart * 1000000ull / (uint64_t)freq.QuadPart;
+}
+
+typedef struct CpLoadCounts {
+    uint32_t alive;        /* living pack + twisted actors */
+    uint32_t companions;   /* living companions */
+    uint32_t bodies;       /* dead actors still in the world */
+    uint32_t present;      /* every tracked actor still in the world */
+} CpLoadCounts;
+
+static CpLoadCounts combat_count_load(void) {
+    CpLoadCounts c = {0, 0, 0, 0};
+    for (uint32_t i = 0; i < combat_track.count; ++i) {
+        const CpTracked *t = &combat_track.e[i];
+        if (t->removed) continue;
+        ++c.present;
+        if (t->state == CP_TRACK_ALIVE) {
+            if (t->role == CP_ROLE_COMPANION) ++c.companions;
+            else if (CP_ROLES_PURGE & CP_ROLE_BIT(t->role)) ++c.alive;
+        } else if (t->state == CP_TRACK_DEAD) {
+            ++c.bodies;
+        }
+    }
+    return c;
+}
+
+/* Peaks and the client frame clock, sampled after every poll while a run is active. */
+static void combat_sample_load(void) {
+    CpLoadCounts c = combat_count_load();
+    if (c.alive > combat_run.peak_alive) combat_run.peak_alive = c.alive;
+    if (c.companions > combat_run.peak_companions) combat_run.peak_companions = c.companions;
+    if (c.bodies > combat_run.peak_bodies) combat_run.peak_bodies = c.bodies;
+    if (c.present > combat_run.peak_tracked) combat_run.peak_tracked = c.present;
+    uint32_t fps = (uint32_t)InterlockedCompareExchange(&combat_client_fps, 0, 0);
+    uint32_t worst = (uint32_t)InterlockedCompareExchange(&combat_client_worst_us, 0, 0);
+    if (fps && (!combat_run.min_fps || fps < combat_run.min_fps)) combat_run.min_fps = fps;
+    if (worst > combat_run.worst_frame_us) combat_run.worst_frame_us = worst;
+}
+
+static void combat_log_load(const char *tag, uint64_t now) {
+    CpLoadCounts c = combat_count_load();
+    CpSelfScope scope;
+    uint32_t pkey = 0, used = 0, cap = 0;
+    uint8_t *body = combat_lease_player_body(&scope, &pkey);
+    bool pool = body && combat_child_pool(body, &used, &cap);
+    release_self_player(&scope);
+    double avg = combat_run.pump_steps ? (double)combat_run.pump_us_sum / (double)combat_run.pump_steps / 1000.0 : 0.0;
+    log_message("Load (%s) t=%.1fs: pack %u/%u | alive=%u (peak %u, next pack at <=%u) companions=%u bodies=%u "
+                "inWorld=%u tracked=%u/%u | slain=%u/%u gone=%u | fps=%ld worst=%.1fms | pump avg=%.2fms max=%.2fms over "
+                "%u steps | childPool=%s%u/%u | quietLines=%u.",
+                tag, (double)(now - combat_run.started) / 1000.0, combat_run.wave, combat_run.waves, c.alive,
+                combat_run.peak_alive, combat_run.next_wave_at, c.companions, c.bodies, c.present, combat_track.count,
+                CP_TRACK_MAX, combat_run.purge_kills, combat_run.planned, combat_run.purge_gone,
+                InterlockedCompareExchange(&combat_client_fps, 0, 0),
+                (double)InterlockedCompareExchange(&combat_client_worst_us, 0, 0) / 1000.0, avg,
+                (double)combat_run.pump_us_max / 1000.0, combat_run.pump_steps, pool ? "" : "n/a ", used, cap,
+                combat_run.routine_suppressed);
+    combat_run.pump_us_sum = 0;
+    combat_run.pump_steps = 0;
+    combat_run.pump_us_max = 0;
+    combat_run.next_load_log = now + 10000u;
+}
+
+static void combat_log_density_summary(uint64_t now) {
+    log_message("Density summary (%s): planned=%u attempted=%u slain=%u gone=%u failedSpawns=%u packs=%u/%u in %.1fs | "
+                "peak alive=%u companions=%u bodies=%u inWorld=%u | min fps=%u worst frame=%.1fms | pump max=%.2fms | "
+                "packs held for low fps=%u | session: refusals=%ld ringOverflow=%ld companions seen=%ld leftWithParent=%ld "
+                "sentAway=%ld outlived=%ld | quietLines=%u.",
+                cp_profile_name(combat_run.profile), combat_run.planned, combat_run.attempted, combat_run.purge_kills,
+                combat_run.purge_gone, combat_run.spawn_failures, combat_run.wave, combat_run.waves,
+                (double)(now - combat_run.started) / 1000.0, combat_run.peak_alive, combat_run.peak_companions,
+                combat_run.peak_bodies, combat_run.peak_tracked, combat_run.min_fps,
+                (double)combat_run.worst_frame_us / 1000.0, (double)combat_run.pump_us_run_max / 1000.0,
+                combat_run.throttled_waves, InterlockedCompareExchange(&combat_diag.handler_refusals, 0, 0),
+                InterlockedCompareExchange(&combat_diag.death_ring_overflow, 0, 0),
+                InterlockedCompareExchange(&combat_diag.companions_seen, 0, 0),
+                InterlockedCompareExchange(&combat_diag.companions_with_parent, 0, 0),
+                InterlockedCompareExchange(&combat_diag.companions_sent, 0, 0),
+                InterlockedCompareExchange(&combat_diag.companions_refused, 0, 0), combat_run.routine_suppressed);
+}
+
 static void combat_set_phase(uint32_t next, uint64_t now) {
     uint32_t prev = combat_run.phase;
     if (next == prev) return;
     combat_run.phase = next;
     combat_run.phase_since = now;
+    InterlockedExchange(&combat_pub.phase_tick, (LONG)(uint32_t)now);
+    if ((next == CP_RUN_COMPLETE || next == CP_RUN_FAILED) && !combat_run.ended) combat_run.ended = now;
     double t = (double)(now - combat_run.started) / 1000.0;
     log_message("Run phase %s -> %s at %.1fs (kills=%u gone=%u tracked=%u).", cp_run_phase_name(prev),
                 cp_run_phase_name(next), t, combat_run.kills, combat_run.gone, combat_track.count);
     if (next == CP_RUN_BOSS_PENDING)
-        log_message("Run: purge complete (%u/%u pack kills); boss in %u ms.", combat_run.kills,
+        log_message("Run: purge complete (%u/%u pack kills); boss in %u ms.", combat_run.purge_kills,
                     cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_FREE), combat_config.boss_delay_ms);
     if (next == CP_RUN_FAILED) {
         uint32_t removed = combat_remove_alive(now, "run failed");
         InterlockedExchange(&combat_hostility_active, 0);
         log_message("Run FAILED: playerDead=%ld timedOut=%u lastError=0x%08X (%s); %u living actors removed.",
                     InterlockedCompareExchange(&combat_player_died, 0, 0),
-                    (combat_config.max_run_seconds && now - combat_run.started >= combat_config.max_run_seconds * 1000ull) ? 1u : 0u,
+                    (combat_run.max_run_seconds && now - combat_run.started >= combat_run.max_run_seconds * 1000ull) ? 1u : 0u,
                     combat_run.last_error, combat_error_label(combat_run.last_error), removed);
     }
     if (next == CP_RUN_COMPLETE) {
         InterlockedExchange(&combat_hostility_active, 0);
         log_message("Run COMPLETE in %.1fs: profile=%s planned=%u kills=%u gone=%u boss=0x%08X reward=%ld overrides=%ld.", t,
-                    combat_run.profile == CP_PROFILE_TWISTED ? "twisted" : "standard", combat_run.planned,
+                    cp_profile_name(combat_run.profile), combat_run.planned,
                     combat_run.kills, combat_run.gone, combat_run.boss_key,
                     InterlockedCompareExchange(&combat_pub.reward_state, 0, 0),
                     InterlockedCompareExchange(&combat_diag.relquery_overrides, 0, 0));
     }
+    if ((next == CP_RUN_COMPLETE || next == CP_RUN_FAILED) && cp_profile_is_density(combat_run.profile))
+        combat_log_density_summary(now);
+}
+
+/* Density runs: before the first member of each wave, check the gate; returns false while the wave waits. */
+static bool combat_density_wave_ready(uint64_t now) {
+    uint32_t wave = combat_run.planned - combat_run.attempted;
+    if (wave > combat_run.wave_size) wave = combat_run.wave_size;
+    uint32_t alive = cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_ALIVE);
+    uint32_t fps = (uint32_t)InterlockedCompareExchange(&combat_client_fps, 0, 0);
+    int gate = cp_density_wave_gate(alive, wave, combat_run.next_wave_at, CP_TRACK_MAX - combat_track.count, fps,
+                                    combat_config.density_min_fps, now, combat_run.next_wave_tick);
+    if (gate == CP_WAVE_NO_ROOM) {
+        log_message("Run: track set full (%u/%u); spawn plan cut at %u of %u.", combat_track.count, CP_TRACK_MAX,
+                    combat_run.attempted, combat_run.planned);
+        combat_run.planned = combat_run.attempted;
+        combat_run.waves = combat_run.wave;
+        return false;
+    }
+    if (gate != CP_WAVE_GO) {
+        if (combat_run.wave_wait == CP_WAVE_GO) combat_run.wave_wait_since = now;
+        combat_run.wave_wait = gate;
+        if (gate == CP_WAVE_WAIT_FPS && combat_run.fps_held_wave != combat_run.wave + 1u) {
+            combat_run.fps_held_wave = combat_run.wave + 1u;   /* once per wave */
+            ++combat_run.throttled_waves;
+            log_message("Pack %u/%u held: client at %u fps (< [Density] MinFps %u) with %u alive.",
+                        combat_run.wave + 1u, combat_run.waves, fps, combat_config.density_min_fps, alive);
+        }
+        return false;
+    }
+    uint64_t waited = combat_run.wave_wait != CP_WAVE_GO && combat_run.wave_wait_since ? now - combat_run.wave_wait_since : 0;
+    ++combat_run.wave;
+    combat_run.wave_wait = CP_WAVE_GO;
+    combat_run.wave_wait_since = 0;
+    char tag[48];
+    snprintf(tag, sizeof(tag), "pack %u start, %u actors, waited %.1fs", combat_run.wave, wave, (double)waited / 1000.0);
+    combat_log_load(tag, now);
+    return true;
 }
 
 static void combat_step_spawning(uint64_t now) {
     if (combat_run.attempted >= combat_run.planned || now < combat_run.next_spawn_tick) return;
+    bool density = cp_profile_is_density(combat_run.profile);
+    uint32_t wave_size = combat_run.wave_size ? combat_run.wave_size : 1u;
+    if (density && combat_run.attempted % wave_size == 0u && !combat_density_wave_ready(now)) return;
     uint32_t char_key = 0, member = 0;
     uint8_t role = CP_ROLE_PACK, pack = 0;
-    cp_plan_spawn(combat_run.attempted, combat_run.profile, combat_config.pack_size, combat_config.twisted_per_pack,
+    cp_plan_spawn(combat_run.attempted, combat_run.profile, wave_size, combat_config.twisted_per_pack,
                   combat_config.pack_keys, combat_config.pack_key_count,
                   combat_config.twisted_keys, combat_config.twisted_key_count, &char_key, &role, &pack, &member);
     float offset[3];
-    cp_pack_member_offset(combat_config.pack_count, combat_config.pack_size, pack, member, combat_config.pack_radius,
-                          combat_config.member_spread, combat_config.spawn_height, offset);
+    if (density)   /* wave p arrives from direction p % ring around the player; members circle its centre */
+        cp_pack_member_offset(combat_config.density_ring, wave_size, combat_run.wave ? combat_run.wave - 1u : 0u, member,
+                              combat_config.density_radius, combat_config.density_spread, combat_config.spawn_height,
+                              offset);
+    else
+        cp_pack_member_offset(combat_config.pack_count, combat_config.pack_size, pack, member, combat_config.pack_radius,
+                              combat_config.member_spread, combat_config.spawn_height, offset);
     uint32_t key = combat_spawn_one(char_key, offset, role, pack, now, "Run spawn");
     ++combat_run.attempted;
     combat_run.next_spawn_tick = now + combat_config.spawn_interval_ms;
+    if (density && (combat_run.attempted % wave_size == 0u || combat_run.attempted == combat_run.planned))
+        combat_run.next_wave_tick = now + combat_config.density_wave_gap_ms;
     if (!key) {
         ++combat_run.spawn_failures;
         if (combat_track.count == 0 && combat_run.spawn_failures >= 3 && combat_run.attempted < combat_run.planned) {
@@ -1608,6 +1946,10 @@ static void combat_step_spawning(uint64_t now) {
 static void combat_step_boss(uint64_t now) {
     if (combat_run.boss_attempted || now - combat_run.phase_since < combat_config.boss_delay_ms) return;
     combat_run.boss_attempted = true;
+    if (cp_profile_is_density(combat_run.profile) && !combat_config.density_boss) {
+        log_message("Run: [Density] Boss=0; no boss for this run.");
+        return;
+    }
     if (!combat_config.boss_key) {
         log_message("Run: [Boss] Key is not set (run analysis/resolve_keys.py); skipping the boss.");
         return;
@@ -1664,7 +2006,11 @@ static void combat_step(uint64_t now) {
             cp_track_compact(&combat_track);
             combat_keyset_clear();
         }
+        if (cp_run_phase_active(combat_run.phase)) combat_sample_load();
     }
+    if (cp_profile_is_density(combat_run.profile) && combat_run.phase >= CP_RUN_SPAWNING &&
+        combat_run.phase <= CP_RUN_REWARD && now >= combat_run.next_load_log)
+        combat_log_load("periodic", now);
     switch (combat_run.phase) {
     case CP_RUN_SPAWNING: combat_step_spawning(now); break;
     case CP_RUN_BOSS_PENDING: combat_step_boss(now); break;
@@ -1692,13 +2038,13 @@ static void combat_step(uint64_t now) {
         in.boss_attempted = combat_run.boss_attempted;
         in.reward_attempted = combat_run.reward_attempted;
         in.player_dead = InterlockedCompareExchange(&combat_player_died, 0, 0) != 0;
-        in.timed_out = combat_config.max_run_seconds && now - combat_run.started >= combat_config.max_run_seconds * 1000ull;
+        in.timed_out = combat_run.max_run_seconds && now - combat_run.started >= combat_run.max_run_seconds * 1000ull;
         in.now = now;
         in.phase_since = combat_run.phase_since;
         in.boss_delay_ms = combat_config.boss_delay_ms;
         combat_set_phase(cp_run_next_phase(&in), now);
     }
-    combat_publish();
+    combat_publish(now);
 }
 
 /* Start a run / bench: only inside 200 or 300, never with living leftovers. Dead leftovers stay tracked. */
@@ -1742,27 +2088,59 @@ static void combat_start_run(uint32_t profile, uint32_t field_key, uint64_t now)
         log_message("Run start: [Spawn] TwistedKeys is empty; running the standard profile.");
         profile = CP_PROFILE_STANDARD;
     }
-    uint32_t planned = combat_config.pack_count * combat_config.pack_size;
-    uint32_t cap = CP_TRACK_MAX - 2u - combat_track.count;
-    if (planned > cap) planned = cap;
+    if (profile > CP_PROFILE_STRESS) profile = CP_PROFILE_STANDARD;
+    bool density = cp_profile_is_density(profile);
+    uint32_t planned, wave_size;
+    if (density) {   /* density and stress share the pack rules; only the total differs */
+        planned = profile == CP_PROFILE_STRESS ? combat_config.stress_total : combat_config.density_total;
+        wave_size = combat_config.density_wave_size;
+    } else {
+        planned = combat_config.pack_count * combat_config.pack_size;
+        wave_size = combat_config.pack_size;
+    }
+    uint32_t cap = cp_run_plan_cap(combat_track.count);
+    if (planned > cap) {
+        log_message("Run start: plan of %u capped at %u by the track set (%u/%u used).", planned, cap, combat_track.count,
+                    CP_TRACK_MAX);
+        planned = cap;
+    }
     combat_run.profile = profile;
     combat_run.planned = planned;
+    combat_run.wave_size = wave_size ? wave_size : 1u;
+    combat_run.next_wave_at = density ? combat_config.density_next_wave_at : 0u;
+    combat_run.waves = density ? cp_density_waves(planned, combat_run.wave_size) : 0u;
+    combat_run.quiet = density && combat_config.density_quiet_logs;
+    combat_run.max_run_seconds = density ? combat_config.density_max_run_seconds : combat_config.max_run_seconds;
     combat_run.started = now;
     combat_run.phase_since = now;
     combat_run.next_spawn_tick = now;
     combat_run.next_poll_tick = now + 500;
+    combat_run.next_load_log = now + 10000u;
     combat_run.phase = CP_RUN_SPAWNING;
+    InterlockedExchange(&combat_pub.phase_tick, (LONG)(uint32_t)now);
     InterlockedExchange(&combat_twisted_active, profile == CP_PROFILE_TWISTED ? 1 : 0);
     InterlockedExchange(&combat_hostility_active, combat_config.hostility_enabled ? 1 : 0);
-    log_message("Run #%ld START field=%u profile=%s packs=%ux%u (planned=%u, twisted/pack=%u) boss=%u hostility=%s "
-                "warband=%s reclaim=%s(gate %ld, delay %u ms) reward=%u x%u (%s).",
-                InterlockedCompareExchange(&combat_pub.run_serial, 0, 0), field_key,
-                profile == CP_PROFILE_TWISTED ? "twisted" : "standard", combat_config.pack_count, combat_config.pack_size,
-                planned, profile == CP_PROFILE_TWISTED ? combat_config.twisted_per_pack : 0u, combat_config.boss_key,
-                combat_config.hostility_enabled ? "on" : "off", combat_config.warband_allied ? "allied" : "vanilla",
-                combat_config.reclaim_enabled ? "on" : "off", InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0),
-                combat_config.reclaim_delay_ms, combat_config.reward_item_key, combat_config.reward_count,
-                (field_key == CP_FIELD_BOSSRUSH && combat_config.reward_direct_on_300) ? "direct inventory" : "ground loot");
+    if (density)
+        log_message("Run #%ld START field=%u profile=%s: %u actors in %u packs of %u, next pack when <=%u are left "
+                    "alive (at most %u alive), ring %u x %.1fm (spread %.1fm), min gap %u ms, min fps %u, time limit %u s, "
+                    "boss=%s, quiet logs=%s, keys=%u.",
+                    InterlockedCompareExchange(&combat_pub.run_serial, 0, 0), field_key, cp_profile_name(profile), planned,
+                    combat_run.waves, combat_run.wave_size, combat_run.next_wave_at,
+                    combat_run.wave_size + combat_run.next_wave_at, combat_config.density_ring,
+                    (double)combat_config.density_radius, (double)combat_config.density_spread,
+                    combat_config.density_wave_gap_ms, combat_config.density_min_fps, combat_run.max_run_seconds,
+                    combat_config.density_boss ? "on" : "off", combat_run.quiet ? "on" : "off",
+                    combat_config.pack_key_count);
+    else
+        log_message("Run #%ld START field=%u profile=%s packs=%ux%u (planned=%u, twisted/pack=%u) boss=%u hostility=%s "
+                    "warband=%s reclaim=%s(gate %ld, delay %u ms) reward=%u x%u (%s).",
+                    InterlockedCompareExchange(&combat_pub.run_serial, 0, 0), field_key, cp_profile_name(profile),
+                    combat_config.pack_count, combat_config.pack_size, planned,
+                    profile == CP_PROFILE_TWISTED ? combat_config.twisted_per_pack : 0u, combat_config.boss_key,
+                    combat_config.hostility_enabled ? "on" : "off", combat_config.warband_allied ? "allied" : "vanilla",
+                    combat_config.reclaim_enabled ? "on" : "off", InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0),
+                    combat_config.reclaim_delay_ms, combat_config.reward_item_key, combat_config.reward_count,
+                    (field_key == CP_FIELD_BOSSRUSH && combat_config.reward_direct_on_300) ? "direct inventory" : "ground loot");
     combat_log_child_pool("Run start");
 }
 
@@ -1847,7 +2225,15 @@ static void combat_log_status(void) {
                 InterlockedCompareExchange(&combat_twisted_active, 0, 0),
                 InterlockedCompareExchange(&combat_reclaim_gate_ok, 0, 0), combat_run.last_error,
                 combat_error_label(combat_run.last_error));
-    for (uint32_t i = 0; i < combat_track.count; ++i) {
+    log_message("Run counts: profile=%s slain=%u gone=%u pack=%u/%u (size %u, next at <=%u, waiting: %s) peaks "
+                "alive=%u companions=%u bodies=%u tracked=%u; minFps=%u worstFrame=%ums quietLines=%u.",
+                cp_profile_name(combat_run.profile), combat_run.purge_kills, combat_run.purge_gone, combat_run.wave,
+                combat_run.waves, combat_run.wave_size, combat_run.next_wave_at, cp_wave_gate_name(combat_run.wave_wait),
+                combat_run.peak_alive, combat_run.peak_companions, combat_run.peak_bodies, combat_run.peak_tracked,
+                combat_run.min_fps, combat_run.worst_frame_us / 1000u, combat_run.routine_suppressed);
+    if (combat_track.count > 64u)    /* a density run: one line per actor would flood the log */
+        log_message("  (%u tracked entries; per-entry lines skipped above 64)", combat_track.count);
+    for (uint32_t i = 0; combat_track.count <= 64u && i < combat_track.count; ++i) {
         const CpTracked *t = &combat_track.e[i];
         log_message("  #%u key=0x%08X char=%u role=%s pack=%u state=%u removed=%u leaveSent=%u parent=0x%08X", i, t->key,
                     t->char_key, cp_role_name(t->role), (unsigned)t->pack, (unsigned)t->state, (unsigned)t->removed,
@@ -1890,8 +2276,17 @@ static void combat_server_pump(void) {
     combat_next_step_tick = now + 15u;
     word = InterlockedExchange(&combat_mailbox, 0);
     InterlockedIncrement(&combat_diag.pump_runs);
+    uint64_t t0 = cp_qpc_us();
     if (word) combat_handle_command(word, now);
     combat_step(now);
+    if (cp_run_phase_active(combat_run.phase)) {   /* server-thread cost of one pump step (load metric) */
+        uint64_t us = cp_qpc_us() - t0;
+        uint32_t us32 = us > 0xFFFFFFFFull ? 0xFFFFFFFFu : (uint32_t)us;
+        combat_run.pump_us_sum += us32;
+        ++combat_run.pump_steps;
+        if (us32 > combat_run.pump_us_max) combat_run.pump_us_max = us32;
+        if (us32 > combat_run.pump_us_run_max) combat_run.pump_us_run_max = us32;
+    }
 }
 
 /* ------------------------------------------------------------------ hooks ---------------------------- */
@@ -2105,8 +2500,8 @@ static void combat_arm_autostart(uint32_t field_key, uint32_t profile) {
     InterlockedExchange(&combat_autostart_profile, (LONG)profile);
     InterlockedExchange(&combat_autostart_field, (LONG)field_key);
     combat_autostart_deadline = GetTickCount64() + 90000u;
-    log_message("Combat: run (%s) armed to start about 4 s after arriving in field %u.",
-                profile == CP_PROFILE_TWISTED ? "twisted" : "standard", field_key);
+    log_message("Combat: run (%s) armed to start about 4 s after arriving in field %u.", cp_profile_name(profile),
+                field_key);
 }
 
 /* Field observed by the client poll (once per second, loading complete). */
@@ -2135,8 +2530,24 @@ static bool combat_defer_return(int kind, const char *label) {
     return true;
 }
 
+/* Client frame clock: one-second frame rate and worst frame interval, for the HUD, the density wave gate and the
+ * Load lines. Called once per game frame (FrameLoop::Update). */
+static CpFrameStats combat_frame_stats;
+
+static void combat_client_frame_clock(void) {
+    static LARGE_INTEGER freq;
+    if (!freq.QuadPart && !QueryPerformanceFrequency(&freq)) return;
+    LARGE_INTEGER qpc;
+    QueryPerformanceCounter(&qpc);
+    if (cp_frame_stats_tick(&combat_frame_stats, (uint64_t)qpc.QuadPart, (uint64_t)freq.QuadPart)) {
+        InterlockedExchange(&combat_client_fps, (LONG)combat_frame_stats.fps);
+        InterlockedExchange(&combat_client_worst_us, (LONG)combat_frame_stats.worst_us);
+    }
+}
+
 /* Client frame tick: returns a CP_RETURN_* kind when a deferred return may run now. */
 static int combat_client_tick(uint64_t now) {
+    combat_client_frame_clock();
     LONG armed = InterlockedCompareExchange(&combat_autostart_field, 0, 0);
     if (armed) {
         if (now >= combat_autostart_deadline) {
@@ -2179,6 +2590,22 @@ static void combat_fill_snapshot(CpOverlaySnapshot *snap) {
         if (i < combat_config.test_key_count && !name[0]) name = "(unnamed)";
         snprintf(snap->test_names[i], sizeof(snap->test_names[i]), "%s", i < combat_config.test_key_count ? name : "");
     }
+    snap->combat_purge_kills = (int32_t)InterlockedCompareExchange(&combat_pub.purge_kills, 0, 0);
+    snap->combat_purge_alive = (int32_t)InterlockedCompareExchange(&combat_pub.purge_alive, 0, 0);
+    snap->combat_purge_gone = (int32_t)InterlockedCompareExchange(&combat_pub.purge_gone, 0, 0);
+    snap->combat_spawn_failed = (int32_t)InterlockedCompareExchange(&combat_pub.spawn_failures, 0, 0);
+    snap->combat_wave = (uint32_t)InterlockedCompareExchange(&combat_pub.wave, 0, 0);
+    snap->combat_waves = (uint32_t)InterlockedCompareExchange(&combat_pub.waves, 0, 0);
+    snap->combat_run_ms = (uint32_t)InterlockedCompareExchange(&combat_pub.run_ms, 0, 0);
+    snap->combat_phase_age_ms = (uint32_t)GetTickCount64() - (uint32_t)InterlockedCompareExchange(&combat_pub.phase_tick, 0, 0);
+    snap->client_fps = (uint32_t)InterlockedCompareExchange(&combat_client_fps, 0, 0);
+    snap->client_worst_us = (uint32_t)InterlockedCompareExchange(&combat_client_worst_us, 0, 0);
+    snap->density_total = combat_config.density_total;
+    snap->stress_total = combat_config.stress_total;
+    snap->density_next_wave_at = combat_config.density_next_wave_at;
+    snap->hud_enabled = combat_config.run_hud ? 1u : 0u;
+    snap->hud_pos[0] = combat_config.hud_pos[0];
+    snap->hud_pos[1] = combat_config.hud_pos[1];
 }
 
 static void combat_log_client_status(void) {
@@ -2293,10 +2720,27 @@ static void combat_read_config(const wchar_t *ini) {
     c->reward_count = combat_read_u32(ini, L"Reward", L"Count", c->reward_count, 1, 100);
     c->reward_direct_on_300 = GetPrivateProfileIntW(L"Reward", L"DirectInventoryOnField300", 0, ini) != 0;
     c->bench_max_spawns = combat_read_u32(ini, L"Bench", L"MaxSpawns", c->bench_max_spawns, 1, CP_TRACK_MAX - 8u);
+    c->density_total = combat_read_u32(ini, L"Density", L"Total", c->density_total, 1, CP_DENSITY_TOTAL_MAX);
+    c->stress_total = combat_read_u32(ini, L"Density", L"StressTotal", c->stress_total, 1, CP_DENSITY_TOTAL_MAX);
+    c->density_wave_size = combat_read_u32(ini, L"Density", L"WaveSize", c->density_wave_size, 1, CP_DENSITY_WAVE_MAX);
+    c->density_next_wave_at = combat_read_u32(ini, L"Density", L"NextWaveAt", c->density_next_wave_at, 0,
+                                              CP_DENSITY_WAVE_MAX);
+    c->density_ring = combat_read_u32(ini, L"Density", L"Ring", c->density_ring, 1, 12);
+    c->density_radius = combat_read_float(ini, L"Density", L"Radius", c->density_radius, 3.0f, 60.0f);
+    c->density_spread = combat_read_float(ini, L"Density", L"Spread", c->density_spread, 0.0f, 20.0f);
+    c->density_wave_gap_ms = combat_read_u32(ini, L"Density", L"WaveGapMs", c->density_wave_gap_ms, 0, 60000);
+    c->density_min_fps = combat_read_u32(ini, L"Density", L"MinFps", c->density_min_fps, 0, 120);
+    c->density_max_run_seconds = combat_read_u32(ini, L"Density", L"MaxRunSeconds", c->density_max_run_seconds, 0, 7200);
+    c->density_boss = GetPrivateProfileIntW(L"Density", L"Boss", 1, ini) != 0;
+    c->density_quiet_logs = GetPrivateProfileIntW(L"Density", L"QuietLogs", 1, ini) != 0;
+    c->run_hud = GetPrivateProfileIntW(L"Overlay", L"RunHud", 1, ini) != 0;
+    c->hud_pos[0] = combat_read_float(ini, L"Overlay", L"HudX", c->hud_pos[0], 0.0f, 0.95f);
+    c->hud_pos[1] = combat_read_float(ini, L"Overlay", L"HudY", c->hud_pos[1], 0.0f, 0.95f);
     c->key_run_start  = ini_key(ini, L"RunStart",  c->key_run_start);
     c->key_run_abort  = ini_key(ini, L"RunAbort",  c->key_run_abort);
     c->key_pool_bench = ini_key(ini, L"PoolBench", c->key_pool_bench);
     c->key_test_spawn = ini_key(ini, L"TestSpawn", c->key_test_spawn);
+    c->key_density_run = ini_key(ini, L"DensityRun", c->key_density_run);
 }
 
 static void combat_log_config(void) {
@@ -2320,5 +2764,11 @@ static void combat_log_config(void) {
                     "analysis/resolve_keys.py --write.", c->test_name_count, c->test_key_count);
     for (uint32_t i = 0; i < c->test_key_count; ++i)
         log_message("  candidate #%u: %s = %u", i, i < c->test_name_count ? c->test_names[i] : "?", c->test_keys[i]);
+    log_message("Density test: total=%u stress=%u (plan cap %u) pack=%u nextAt<=%u ring=%u radius=%.1f spread=%.1f "
+                "gap=%ums minFps=%u boss=%u quietLogs=%u maxRun=%us; run HUD %s at (%.3f, %.3f).",
+                c->density_total, c->stress_total, cp_run_plan_cap(0), c->density_wave_size, c->density_next_wave_at,
+                c->density_ring, (double)c->density_radius, (double)c->density_spread,
+                c->density_wave_gap_ms, c->density_min_fps, c->density_boss, c->density_quiet_logs,
+                c->density_max_run_seconds, c->run_hud ? "on" : "off", (double)c->hud_pos[0], (double)c->hud_pos[1]);
 }
 #endif /* !CP_SELF_TEST */

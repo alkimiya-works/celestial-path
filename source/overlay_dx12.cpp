@@ -944,7 +944,18 @@ static const char *combat_boss_label(uint32_t state) {
     case 2: return "SLAIN";
     case 3: return "VANISHED";
     case 4: return "REFUSED";
+    case 5: return "OFF";
     default: return "-";
+    }
+}
+
+static const char *combat_profile_label(uint32_t profile) {
+    switch (profile) {
+    case CP_RUN_PROFILE_STANDARD: return "STANDARD";
+    case CP_RUN_PROFILE_TWISTED: return "TWISTED";
+    case CP_RUN_PROFILE_DENSITY: return "DENSITY TEST";
+    case CP_RUN_PROFILE_STRESS: return "STRESS TEST";
+    default: return "?";
     }
 }
 
@@ -954,6 +965,65 @@ static const char *combat_reward_label(uint32_t state) {
     case 2: return "REFUSED";
     default: return "-";
     }
+}
+
+/* Run HUD: drawn while the Atlas is closed and a run is live in Field 200 / 300 (cp_run_hud_visible).
+ * The window takes no input, no focus and no navigation, and the cursor stays the game's. */
+void draw_run_hud(const CpOverlaySnapshot &s) {
+    ImGuiIO &io = ImGui::GetIO();
+    ImVec2 disp = io.DisplaySize;
+    if (disp.x < 320.0f || disp.y < 240.0f) return;
+    float sc = g_ui_scale;
+    ImGui::SetNextWindowPos(ImVec2(disp.x * s.hud_pos[0], disp.y * s.hud_pos[1]), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.60f);
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
+                             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                             ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    if (!ImGui::Begin("##CelestialRunHud", nullptr, flags)) {
+        ImGui::End();
+        return;
+    }
+    const ImVec4 gold(0.95f, 0.80f, 0.45f, 1.0f);
+    const ImVec4 dim(0.70f, 0.68f, 0.62f, 1.0f);
+    bool bench = s.combat_phase == 8u;
+    ImGui::TextColored(gold, "CHRONICLE  -  %s", bench ? "POOL BENCH" : combat_profile_label(s.combat_profile));
+    ImGui::SameLine();
+    ImGui::TextColored(dim, "  %s", s.combat_phase_name[0] ? s.combat_phase_name : "?");
+    ImGui::Separator();
+    if (bench) {
+        ImGui::Text("Bench actors alive: %d", s.combat_alive);
+    } else {
+        int32_t remaining =
+            cp_run_remaining(s.combat_planned, s.combat_purge_kills, s.combat_purge_gone, s.combat_spawn_failed);
+        ImGui::Text("Slain       %d / %d", s.combat_purge_kills, s.combat_planned);
+        ImGui::Text("Remaining   %d", remaining);
+        ImGui::SameLine();
+        ImGui::TextColored(dim, "  (on field %d)", s.combat_purge_alive);
+        float frac = s.combat_planned > 0 ? (float)s.combat_purge_kills / (float)s.combat_planned : 0.0f;
+        if (frac > 1.0f) frac = 1.0f;
+        ImGui::ProgressBar(frac, ImVec2(240.0f * sc, 6.0f * sc), "");
+        if (s.combat_waves) {
+            ImGui::Text("Pack        %u / %u", s.combat_wave, s.combat_waves);
+            if (s.combat_wave < s.combat_waves && s.combat_phase == 1u) {
+                ImGui::SameLine();
+                ImGui::TextColored(dim, "  (next at %u left)", s.density_next_wave_at);
+            }
+        }
+        if (s.combat_purge_gone > 0) ImGui::TextColored(dim, "Vanished    %d", s.combat_purge_gone);
+        if (s.combat_spawn_failed > 0)
+            ImGui::TextColored(ImVec4(0.98f, 0.62f, 0.40f, 1.0f), "Refused     %d spawns", s.combat_spawn_failed);
+        if (s.combat_boss_state || s.combat_phase >= 3u)
+            ImGui::Text("Boss        %s", combat_boss_label(s.combat_boss_state));
+    }
+    uint32_t secs = s.combat_run_ms / 1000u;
+    if (s.client_fps)
+        ImGui::TextColored(dim, "%u:%02u  |  %u fps  (worst %.0f ms)", secs / 60u, secs % 60u, s.client_fps,
+                           (double)s.client_worst_us / 1000.0);
+    else
+        ImGui::TextColored(dim, "%u:%02u", secs / 60u, secs % 60u);
+    if (s.combat_phase == 6u) ImGui::TextColored(ImVec4(0.55f, 0.92f, 0.62f, 1.0f), "RUN COMPLETE");
+    if (s.combat_phase == 7u) ImGui::TextColored(ImVec4(0.98f, 0.45f, 0.40f, 1.0f), "RUN FAILED (see the log)");
+    ImGui::End();
 }
 
 void draw_procedural_starfield(ImDrawList *dl, ImVec2 origin, ImVec2 size, float time_s) {
@@ -1219,9 +1289,16 @@ void draw_celestial_atlas_ui() {
             bool run_active = snap.combat_phase >= 1u && snap.combat_phase <= 5u;
             bool bench_active = snap.combat_phase == 8u;
             bool in_run_field = snap.field_key == 200u || snap.field_key == 300u;
-            ImGui::Text("Phase: %s%s", snap.combat_phase_name[0] ? snap.combat_phase_name : "IDLE",
-                        snap.combat_profile == CP_RUN_PROFILE_TWISTED && (run_active || snap.combat_planned) ? "  (twisted)" : "");
-            ImGui::Text("Packs: %d / %d slain  |  alive %d", snap.combat_kills, snap.combat_planned, snap.combat_alive);
+            ImGui::Text("Phase: %s%s%s", snap.combat_phase_name[0] ? snap.combat_phase_name : "IDLE",
+                        (run_active || snap.combat_planned) ? "  |  " : "",
+                        (run_active || snap.combat_planned) ? combat_profile_label(snap.combat_profile) : "");
+            ImGui::Text("Slain: %d / %d  |  remaining %d  |  on field %d", snap.combat_purge_kills, snap.combat_planned,
+                        cp_run_remaining(snap.combat_planned, snap.combat_purge_kills, snap.combat_purge_gone,
+                                         snap.combat_spawn_failed),
+                        snap.combat_purge_alive);
+            if (snap.combat_waves)
+                ImGui::Text("Pack: %u / %u  |  vanished %d  |  refused %d", snap.combat_wave, snap.combat_waves,
+                            snap.combat_purge_gone, snap.combat_spawn_failed);
             ImGui::Text("Boss: %s  |  Reward: %s", combat_boss_label(snap.combat_boss_state),
                         combat_reward_label(snap.combat_reward_state));
             ImGui::TextDisabled("Hostility overrides: %d  lastError: 0x%08X", snap.combat_overrides, snap.combat_last_error);
@@ -1232,6 +1309,14 @@ void draw_celestial_atlas_ui() {
                 ImGui::SameLine();
                 if (ImGui::Button("Start Twisted Run", ImVec2(half, 30.0f * sc)))
                     queue_combat_action(CP_UI_ACTION_COMBAT_START, CP_RUN_PROFILE_TWISTED, "Atlas: twisted run", true);
+                char density_label[48], stress_label[48];
+                snprintf(density_label, sizeof(density_label), "Density Test (%u)", snap.density_total);
+                snprintf(stress_label, sizeof(stress_label), "Stress Test (%u)", snap.stress_total);
+                if (ImGui::Button(density_label, ImVec2(half, 30.0f * sc)))
+                    queue_combat_action(CP_UI_ACTION_COMBAT_START, CP_RUN_PROFILE_DENSITY, "Atlas: density test", true);
+                ImGui::SameLine();
+                if (ImGui::Button(stress_label, ImVec2(half, 30.0f * sc)))
+                    queue_combat_action(CP_UI_ACTION_COMBAT_START, CP_RUN_PROFILE_STRESS, "Atlas: stress test", true);
             } else if (!in_run_field) {
                 ImGui::TextDisabled("Runs start inside Field 200 / 300.");
             }
@@ -1439,9 +1524,22 @@ void render_overlay_for_present(IDXGISwapChain *sc, UINT flags) {
             PostMessageW(g_hwnd, WM_KEYUP, VK_SHIFT, (LPARAM)0xC02A0001u);
         }
     }
+    if (!open && g_was_open_last_frame) {
+        /* Key-ups after closing never reach ImGui; forget held keys so the next open starts clean. */
+        ImGui::GetIO().AddFocusEvent(false);
+    }
     g_was_open_last_frame = open;
 
+    /* Closed: draw only the run HUD, and only while a run is live (or just ended) in Field 200 / 300. */
+    CpOverlaySnapshot hud_snap = {};
+    bool hud = false;
     if (!open) {
+        EnterCriticalSection(&g_state_lock);
+        hud_snap = g_snapshot;
+        LeaveCriticalSection(&g_state_lock);
+        hud = cp_run_hud_visible(&hud_snap);
+    }
+    if (!open && !hud) {
         LeaveCriticalSection(&g_render_lock);
         return;
     }
@@ -1465,13 +1563,17 @@ void render_overlay_for_present(IDXGISwapChain *sc, UINT flags) {
     }
 
     ImGuiIO &io = ImGui::GetIO();
-    io.MouseDrawCursor = true;
+    /* The HUD must not touch the game's cursor: no ImGui cursor, no SetCursor from the Win32 backend. */
+    io.MouseDrawCursor = open;
+    if (open) io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
+    else io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
 
     ImGui_ImplDX12_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
-    draw_celestial_atlas_ui();
+    if (open) draw_celestial_atlas_ui();
+    else draw_run_hud(hud_snap);
 
     ImGui::Render();
 
