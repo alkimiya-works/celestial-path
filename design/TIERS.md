@@ -58,7 +58,7 @@ Keep all six rosters fixed across I–V. Vary **distance to packs** and **spacin
 
 Tier and layout leave **Hp, damage, defence and speed ×1**. Maximum addition is zero and refill is off. Skip stat calls and leave AI and size unchanged. [PoC 2](../reports/poc2-live-verification-2026-12-12.md#2-stage-results) demonstrated a +3,000 maximum `Hp` addition and refill on a control that felt harmless. Percentage scaling and other stats remain unverified.
 
-The [v3 draw](https://github.com/alkimiya-works/celestial-path/blob/4c5abd722d171acf8f209a5d62d51f08eee897b0/design/OBJECTIVES.md#handoff-across-iv) marks **1 / 1 / 2 / 2** groups across the four chapters. Formation comparisons rearrange existing members. **Rush** would close distance faster beyond 6 m. **Chorus** would strengthen attacks near an ally within 4 m. Both effects need reversible support and clear cues under [#40](https://github.com/alkimiya-works/celestial-path/issues/40). No live combination is approved. Keep unsupported previews unavailable without substituting a formation.
+The [v3 draw](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/OBJECTIVES.md#handoff-across-iv) marks **1 / 1 / 2 / 2** groups across the four chapters. Formation comparisons rearrange existing members. **Rush** would close distance faster beyond 6 m. **Chorus** would strengthen attacks near an ally within 4 m. Both effects need reversible support and clear cues under [#40](https://github.com/alkimiya-works/celestial-path/issues/40). No live combination is approved. Keep unsupported previews unavailable without substituting a formation.
 
 ## Roll once before entry
 
@@ -119,15 +119,17 @@ On **Run failed** or **Run abandoned**, keep confirmed Star Remnants earned duri
 
 The [offline checker](../analysis/design/check_tiers.py) compares all six ordered schedules. It checks the original v2 controls separately, including eight provisional [boss candidates](BOSS_CANDIDATES.md#field-queue) subject to [off-arena testing](BOSS_PLAYTEST.md#disposition). Synthetic ordinary cases cover 24 radius/spread pairs at each tier for both content sets. The **1 / 2 / 2 / 3 / 4** legal layouts per tier yield 144 of 1,440 structural cases before site and capability checks. No combination has live approval.
 
-Use `python -IB -X utf8 analysis/design/check_tiers.py` with both pinned Git objects. For a checkout without those objects, stream the two named inputs in order from PowerShell.
+Use `python -IB -X utf8 analysis/design/check_tiers.py` with the three pinned Git objects. For a checkout without those objects, stream the named inputs in order from PowerShell.
 
 ```powershell
-$refs = '6eabc27280bb4dcf14d84da3d5fba3cb8009ee60', '4c5abd722d171acf8f209a5d62d51f08eee897b0'
+$refs = '6eabc27280bb4dcf14d84da3d5fba3cb8009ee60', '4c5abd722d171acf8f209a5d62d51f08eee897b0', '318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717'
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $refs | ForEach-Object { gh api "repos/alkimiya-works/celestial-path/contents/design/data/objectives.json?ref=$_" -H "Accept: application/vnd.github.raw+json" } | python -IB -X utf8 analysis/design/check_tiers.py -
 ```
 
-**Internal identifiers only.** Keep `twisted_chronicle`, `withhold_chronicle`, `ink.1`, `fleet_script` and the modifier IDs `folded`, `unfurled`, `tight_binding`, `loose_leaves` stable. Use current display labels. The [original modifier draft](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/modifiers.json) and tier fixture differ from these drafts only in modifier names, preview text and historical band labels. Re-pin the reviewed #28 input and recheck its route hashes and seed 17 draws before integration. Revalidate #32 and #34 against this PR's final tier and modifier digests. Preserve history and withhold stale cards.
+**Internal identifiers only.** Keep `twisted_chronicle`, `withhold_chronicle`, `ink.1`, `fleet_script` and the modifier IDs `folded`, `unfurled`, `tight_binding`, `loose_leaves` stable. Use current display labels. The [original modifier draft](https://github.com/alkimiya-works/celestial-path/blob/a249d5ce7d1e8aaf6b775e04354ae6a02f2a4228/design/data/modifiers.json) and tier fixture differ from these drafts only in modifier names, preview text and historical band labels.
+
+**Display comparison.** The [display snapshot](https://github.com/alkimiya-works/celestial-path/blob/318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717/design/data/objectives.json) changes four HUD messages, three group cues and the Twisted Alliance title and preview. Its sorted JSON SHA-256 starts with `fa2e858f` (previously `2cd90701`). Check those nine strings and require equality everywhere else. Only the HUD and cue changes affect the hash input, so calculate route hashes from the original v3 baseline. All six hashes and 36 seed 17 selections stay fixed. Re-pin any later #28 revision explicitly and revalidate #32 and #34 against the final tier and modifier digests. Preserve history and withhold stale cards.
 
 **Maintainer only**, after approval, full backup and a dedicated slot per [AGENTS.md](../AGENTS.md#core-engineering-rules), with grants and progression off.
 

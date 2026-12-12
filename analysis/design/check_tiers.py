@@ -1,6 +1,7 @@
 """Verify the full-map tier proposal without writing files, spawning actors or accessing the network."""
 
 from collections import Counter
+from copy import deepcopy
 from decimal import Decimal as D, ROUND_DOWN, ROUND_HALF_UP
 from hashlib import sha256
 from itertools import product
@@ -15,8 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
 # Pending #28 inputs, checked as sorted JSON so Git and streamed drafts agree.
 PINS = (
-    ("6eabc27280bb4dcf14d84da3d5fba3cb8009ee60", "8d9e776923ba3edbe020cd5395b3dd2f087ee9285f8ad1bcc8cbeeae59f17894"),
-    ("4c5abd722d171acf8f209a5d62d51f08eee897b0", "2cd90701e967e289f1fe98baad1fb407d964498567de164f15a1a55fc2531aa0"),
+    (2, "6eabc27280bb4dcf14d84da3d5fba3cb8009ee60", "8d9e776923ba3edbe020cd5395b3dd2f087ee9285f8ad1bcc8cbeeae59f17894"),
+    (3, "4c5abd722d171acf8f209a5d62d51f08eee897b0", "2cd90701e967e289f1fe98baad1fb407d964498567de164f15a1a55fc2531aa0"),
+    (3, "318fdf9ca6a411fd0dfc7d21fd33b7a0d96b5717", "fa2e858f125af7803cbd7b947edeb68e132b9bad6ea0647de4fbd245955f9dad"),
 )
 DOC = (DESIGN / "TIERS.md").read_text("utf-8")
 HOLD = "hold_for_live_verification"
@@ -35,13 +37,13 @@ def draft(name):
 
 
 def objectives():
-    """Read historical v2, then ordinary v3. Reject an unreviewed local replacement."""
+    """Read historical v2, original v3 and display v3. Reject an unreviewed local replacement."""
     decoder = json.JSONDecoder(object_pairs_hook=unique)
     stream = sys.stdin.read().strip() if sys.argv[1:] == ["-"] else None
-    for version, (pin, expected) in enumerate(PINS, 2):
+    for version, pin, expected in PINS:
         if stream is not None:
             obj, end = decoder.raw_decode(stream)
-            # Older commands stream only the v2 fixture. Read the v3 pin from Git in that case.
+            # Older commands stream only the v2 fixture. Read remaining pins from Git.
             stream = stream[end:].strip() or None
         else:
             ref = pin + ":design/data/objectives.json"
@@ -59,8 +61,27 @@ def objectives():
     local = DESIGN / "data/objectives.json"
     if local.exists():
         assert json.dumps(decoder.decode(local.read_text("utf-8")), sort_keys=True) == canonical, (
-            "Unreviewed local objectives. Compare with the v3 pin and revalidate before integration."
+            "Unreviewed local objectives. Compare with the display v3 pin before integration."
         )
+
+
+def check_display(original, display):
+    """Keep the original route hash inputs intact. Only nine reviewed strings may differ."""
+    expected = deepcopy(original)
+    expected["shared"]["hud"].update(setup="Opening Starpath", abort="Run abandoned",
+                                     player_death="You fell", run_failed="Run failed")
+    draw = expected["elite_draw"]
+    draw["formation"]["turnleaf"]["tell"] = "Inward arrow • Rear to point"
+    draw["effect"]["fleet_script"]["tell"] = "Rush • Two chevrons • Closing fast"
+    draw["effect"]["chorus"]["tell"] = "Chorus • Linked rings • Stronger hits together"
+    alliance, = (r for r in expected["objectives"] if r["id"] == "twisted_chronicle")
+    alliance["title"] = "Twisted Alliance"
+    alliance["preview"] = ("Clear the bandit groups. Break each pact by defeating all Hernand "
+                           "soldiers or all raiders. The survivors withdraw.")
+    assert display == expected and display["shared"]["hud"]["clear"] == "Rift sealed"
+    for row in display["objectives"] + display["alternates"]["routes"]:
+        key = row["id"] if row["variant"] == "normal" else row["variant"]
+        assert row["title"] == LABELS[key]
 
 
 def check_legacy_contract(data, shared):
@@ -462,9 +483,10 @@ def check_links():
 
 def main():
     if not __debug__ or sys.argv[1:] not in ([], ["-"]):
-        raise SystemExit("Run check_tiers.py [-] without -O. Use - for v2 then v3 objectives on stdin.")
+        raise SystemExit("Run check_tiers.py [-] without -O. Stream v2, original v3 and display v3 in order.")
     tiers, pool, bosses = map(draft, ("tiers", "modifiers", "bosses"))
-    data, ordinary = objectives()
+    data, ordinary, display = objectives()
+    check_display(ordinary, display)
     assert all(d["schema_version"] == 2 and d["status"] == HOLD for d in (tiers, pool, data))
     assert bosses["schema_version"] == 1 and bosses["status"] == "pending_playtest"
     shared = tiers["shared"]
