@@ -125,3 +125,28 @@ Tracked entries are compacted only between runs, so a run keeps every entry it c
 ## 6. Next Step
 
 With user approval, the game closed and a full save backup: deploy through DMM, run `source/HARNESS_TEST_GUIDE.txt` §2 (density, then stress) on the test slot, and send back `CelestialPath.log` and the observations listed in §4 of the guide.
+
+## Addendum (2026-12-13): DMM Deployment
+
+Approved by the user. Done with `CrimsonDesert.exe` closed; the check was repeated right before the files were replaced. The DMM 4.6.4 application was running. The procedure is the one in `reports/poc2-build-2026-12-12.md` §8.
+
+1. **Save backup:** the whole `%LOCALAPPDATA%\Pearl Abyss\CD\save` folder (19 files) was copied to the gitignored `backups/` folder, outside the Steam Cloud path. Every file was checked by SHA-256.
+2. **Previous deployment backup:** the DMM mod folder (5 files) and the `bin64` copies (`CelestialPath.asi` `7B12EC47…2A106` = `0.3.0-poc2`, `CelestialPath.ini` `CBF5F476…1935C`, and the last `CelestialPath.log`) were copied to the same backup and checked by SHA-256.
+3. **In-place DMM update** of the existing `Celestial Path PoC1.5` mod entry (DMM tracks it as the `CelestialPath.asi` source and refers to its `CelestialAstrolabe.field.json`, so the entry was not renamed):
+   - `CelestialPath.asi` and `CelestialPath.ini` were replaced with the staged package.
+   - `CelestialAstrolabe.field.json` was not touched.
+   - `README.txt` is now `HARNESS_TEST_GUIDE.txt`.
+   - `mod.json` is now titled `Celestial Path (0.4.0-dev.2)`, version `0.4.0-dev.2`.
+   - The DMM configuration was not edited.
+4. **Deployed copies:** `bin64\CelestialPath.asi` and `bin64\CelestialPath.ini` were synced.
+5. **Hash check after deployment:**
+
+| File | DMM mod folder | `bin64` |
+| --- | --- | --- |
+| `CelestialPath.asi` | `FA4ABB9847D76CB5745887A0FFE03BB7B10C182E96D6434BE53F06E7D7D9217C` | same |
+| `CelestialPath.ini` | `D51FF10201B6565F125128B0DE0988B6D8F5B98C28A856FE6A04CB565B1D820B` | same |
+| `CelestialAstrolabe.field.json` | `AD02841B13C3500292226997D5F2CE72760D01BE0352D66D9115AAA375C6749A` (unchanged) | not deployed as a file (DMM runtime injection) |
+
+**Rollback:** with the game closed, copy the backed-up `0.3.0-poc2` files back into the same DMM mod folder and `bin64`.
+
+The build is deployed but **not live-verified**.
