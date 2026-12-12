@@ -5,17 +5,17 @@
   "active_branch": "feature/poc2-combat-loop",
   "active_issue": "#4",
   "summary": "Post-game (post-Umbra) Path of Exile-style mapping endgame mod for Crimson Desert. Uses the Great Library of the Abyss (primary) and Garden of Trials (secondary) — plus an official DMM custom Astrolabe trigger item — as a Map Device to launch twisted independent field/abyss instances via TrocTrReloadStageStartReq, complete combat objectives, claim rewards, and return cleanly to MainField.",
-  "status": "PHASE_3_POC2_DEPLOYED_AWAITING_LIVE_TEST",
+  "status": "PHASE_3_POC2_LIVE_VERIFIED",
   "phase": {
-    "current": "Phase 3 (PoC #2, Issue #4) BUILT and OFFLINE-VERIFIED (2026-12-12, v0.3.0-poc2): 253/253 binary gates (37 signatures, 78 code gates incl. 43 PoC #2 Capstone fragment gates, 13 vtable pointer gates, 31 call checks, 15 hook targets, 5 return sites, all OFF_* offsets), strict build, native selftest (suites 10-14 for the combat loop), headless DX12 smoke test and LoadProbe all pass. source/combat_loop.c runs a server-realm pump on ExecuteQueuedEvent (341) that calls the game's own cheat Troc handlers (spawn 0x2DE45C0, kill 0x2DE5670, VaryStat 0x2DE52B0, ground loot 0x2E339F0, opt-in direct inventory 0x2E337C0) with the player body as sender; tracks kills via NotifyDead (389); reclaims dead cheat spawns via Actor::RequestLeave(0x19) (stub 0x235FEA0, previously mislabelled RemoveChild); scopes twisted-ally hostility through a RelQuery (0x253A660) hook limited to run-spawned keys; defers returns to MainField until spawned actors leave. NOT LIVE-TESTED.",
-    "next": "Deployed via DMM on 2026-12-12 with a fresh full save backup (see poc2_deployment). Run source/POC2_TEST_GUIDE.txt stages A-E (gates/pump -> test spawn + reclaim -> standard run -> twisted run via Atlas -> abort/return/save) on a dedicated test slot; optional F (pool bench) and G (Field 300 direct inventory opt-in). Then write reports/poc2-live-verification-<date>.md."
+    "current": "Phase 3 (PoC #2, Issue #4) LIVE-VERIFIED (2026-12-12, v0.3.0-poc2, ASI 7B12EC47...2A106, 253/253 gates, 15 hooks). POC2_TEST_GUIDE stages A-E passed in RoguelikeField(200):\n- server pump: from349=67998;\n- spawns: 39/39 succeeded with 0 refusals;\n- RequestLeave(0x19): 36/36 OK;\n- runs: the standard run completed in 68.3 s and the twisted Atlas run (auto-start) in 55.2 s, each with an HP-scaled boss and 720002 x5 ground loot;\n- twisted soldiers: hostile to the player only, with no infighting and no crime;\n- abort: the return was deferred until 12 actors had left (0.38 s), then completed;\n- save: the test slot saved and reloaded cleanly.\nOptional F (pool bench) and G (Field 300 direct inventory) were not run.\nPlaytest feedback, recorded in PLAN as decisions:\n- rewards should be granted automatically on map completion instead of dropped on the ground (CP-Q16);\n- an HP-scaled bandit leader is not a threatening boss, so use real boss characters (CP-Q17).",
+    "next": "Merge PR #9 (feature/poc2-combat-loop -> dev, rebase merge) after review, then start Phase 4 (Alpha MVP, Issue #5).\nPhase 4 first tasks:\n- CP-Q16: design and statically validate an automatic, save-safe reward grant on map completion;\n- CP-Q17: survey real boss characters that can be cheat-spawned with their own AI."
   },
   "documents": {
     "readme": "README.md",
     "agents": "AGENTS.md",
     "plan": "PLAN.md",
     "research": "RESEARCH.md",
-    "latest_report": "reports/poc2-build-2026-12-12.md",
+    "latest_report": "reports/poc2-live-verification-2026-12-12.md",
     "poc1_5_build_report": "reports/poc1-5-build-2026-12-11.md",
     "poc1_live_report": "reports/poc1-live-verification-2026-12-11.md",
     "poc1_build_report": "reports/poc1-build-2026-12-11.md",
@@ -28,6 +28,7 @@
     "poc1_gate_verification": "build/poc1/gate-verification.json",
     "poc1_5_install_dir": "build/poc1_5/install",
     "poc2_build_report": "reports/poc2-build-2026-12-12.md",
+    "poc2_live_report": "reports/poc2-live-verification-2026-12-12.md",
     "poc2_addresses": "data/2.06.1/poc2_addresses.json",
     "poc2_keys": "data/2.06.1/poc2_keys.json",
     "poc2_gate_verification": "build/poc2/gate-verification.json",
@@ -44,18 +45,19 @@
   "file_version": "1.0.0.3850",
   "executable_sha256": "08d72c2b1a7c938c50ff17b328b7f6719ccf84cefd58c67ae8d0e68676a4f954",
   "next_steps": [
-    "Phase 3 (PoC #2, Issue #4) live test (0.3.0-poc2 is DMM-deployed and the save folder is backed up; use a dedicated test slot and watch Steam Cloud sync): POC2_TEST_GUIDE.txt stages A-E; confirm server pump (from349 > 0), test spawn tracked + reclaimed, 12-actor purge -> boss (HP scaled) -> ground SilverOre x5 -> COMPLETE, twisted soldiers hostile to the player only with no crime, deferred return and clean save reload",
-    "If stage B shows untracked spawns or refusals: inspect Error.Lookup codes / ApplyToActor capture in the log before changing payloads; if twisted soldiers stay friendly: evaluate the 0x260E610 RelQuery bypass and the faction override fallbacks (0x19C6320, [status+0x428])",
+    "Review and rebase-merge PR #9 (PoC 2) into dev. After merge, close Issue #4 (exit criteria met; see reports/poc2-live-verification-2026-12-12.md)",
+    "CP-Q16 (Phase 4): automatic reward grant on map completion. Validate the TrItemValue parser 0x27A2E30 behind TrocTrCreateItemFromTrItemValueCheatReq (0x2E337C0), and research a vanilla reward/drop-set grant path. Then live-test grant -> save -> reload -> uninstall -> reload on a dedicated slot; keep ground drop as the fallback",
+    "CP-Q17 (Phase 4): list boss characters by name (resolve_keys.py) and test whether a cheat-spawned boss keeps its AI, patterns and HP bar outside its arena. Apply tier HP/stat scaling on top",
+    "Phase 4 cleanups from the PoC 2 live test:\n- decide whether objectives count all run-actor deaths or only player kills;\n- identify the second ApplyToActor actor of bandit spawns;\n- raise or summarize the capped diagnostic logs;\n- fix the abort log wording;\n- exercise the run-time save block",
+    "Optional: run the Ctrl+Alt+9 pool bench (CP-Q6) before scaling pack density in Phase 4",
     "Phase 4 (Alpha MVP, Issue #5): 5-8 curated tilesets, Tiers 1-5, prefix/suffix map modifiers, Purge/Hunt/Twisted Chronicle objectives, dual-hub proximity + Astrolabe trigger, and %LOCALAPPDATA%\\CelestialPath\\ external Atlas profile"
   ],
   "open_questions": [
-    "CP-Q6 (live): cheat-spawn child-actor pool ceiling (Ctrl+Alt+9 bench); TrocTrSpawnMiniGameCharacterReq ruled out statically (needs a live minigame object, null deref at 0x2CD5E44)",
-    "CP-Q7 (live): scoped RelQuery (0x253A660) override makes twisted soldiers hostile to the player only, with zero MainField leakage and no crime; 0x260E610 bypasses RelQuery",
-    "CP-Q8 (live): ground loot pickup on RoguelikeField(200); whether _isLootable=0 on BossRushField(300) blocks TrocTrSpawnItemToGroundByCheatReq (0x2e339f0); direct inventory (0x2e337c0, inferred 369 B payload) opt-in only",
+    "CP-Q6 (live, optional): cheat-spawn ceiling still unmeasured. Cheat spawns do not use the player child pool (3/100 across 39 spawns); TrocTrSpawnMiniGameCharacterReq ruled out",
     "CP-Q9 (live): Default state of locked doors/bridges/stronghold phases in outdoor instances with _disableGamePlayTrigger=1",
     "CP-Q10 (live): Player death & N-portal retry loop behavior under _disableInstantRevive=1 (PoC #2 fails the run on player death)",
-    "CP-Q14 (live): Troc cheat handlers called from the 341 server pump spawn/kill/scale reliably and ICreateServerActorDesc::ApplyToActor runs synchronously inside the handler",
-    "CP-Q15 (live): Actor::RequestLeave(0x19) removes dead cheat spawns cleanly (no pool leak, no hang) under an actor lookup scope"
+    "CP-Q16 (Phase 4): save-safe automatic reward grant on map completion (direct inventory 0x2E337C0 with a validated TrItemValue, or a vanilla reward/drop-set path)",
+    "CP-Q17 (Phase 4): do real boss characters keep their AI, patterns and HP bar when cheat-spawned outside their native arena?"
   ],
   "game_files_modified": false,
   "game_tested": true,
@@ -72,7 +74,7 @@
     "resolve static table keys by name across both base (0008) and DLC (dlc_01/0008) archives; never hard-code sequential keys",
     "separate offline static/build checks from live in-game verification; require user approval + full save backup + dedicated test slot before any in-game run"
   ],
-  "poc2_live_tested": false,
+  "poc2_live_tested": true,
   "poc2_deployment": {
     "date": "2026-12-12",
     "version": "0.3.0-poc2",
