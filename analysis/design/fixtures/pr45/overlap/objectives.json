@@ -1,0 +1,355 @@
+{
+  "schema_version": 4,
+  "status": "hold_for_live_verification",
+  "example_field": "RoguelikeField",
+  "actors": {
+    "axe": "NIM_Bandit_OneHandAxe_50025",
+    "mace": "NIM_Bandit_OneHandMace_50028",
+    "bola": "NIM_Bandit_OneHandBola_50027",
+    "dagger": "NGM_Bandit_Leader_OneHandDagger_50011",
+    "sword": "NHM_Hernand_Soldiers_OneHandSword_53201",
+    "spear": "NHM_Hernand_Soldiers_TwoHandSpear_53202",
+    "shield": "NHM_Hernand_Soldiers_SwordShield_53228"
+  },
+  "admission": {
+    "tiers": ["I", "II", "III", "IV", "V"],
+    "minimum_scale": [50, 100],
+    "preferred_faced": [100, 300],
+    "minimum_active_s": 300,
+    "live_gates": [
+      "identity",
+      "site_and_placement",
+      "draw_and_reveal",
+      "effect_support_and_cleanup",
+      "ordinary_terminal",
+      "target_readability",
+      "selective_departure",
+      "sustained_capacity",
+      "fast_and_typical_routes",
+      "safe_return"
+    ],
+    "live_allowlist": []
+  },
+  "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
+  "shared": {
+    "setup": {
+      "layout": "player_relative_ring",
+      "wave_size": 24,
+      "next_wave_at": 2,
+      "ring": 6,
+      "radius_m": 14,
+      "spread_m": 6,
+      "interval_ms": 150,
+      "wave_gap_ms": 2000,
+      "min_fps": 15,
+      "track_max": 1024,
+      "track_reserve": 16,
+      "tracks_per_primary": 2,
+      "ordinary_test_boss": 0,
+      "run_limit_s": null
+    },
+    "contacts": {
+      "source": "timecoded_footage_only",
+      "count_once": "first_live_exchange_with_bound_primary",
+      "actual_faced": null,
+      "actual_active_s": null
+    },
+    "credit": {
+      "identity": ["run", "pack", "group", "slot", "generation"],
+      "progress": "first_confirmed_designated_death",
+      "killer_required": false,
+      "player_kills": "confirmed_player_source_only"
+    },
+    "terminal": {
+      "kind": "ordinary",
+      "clear": "last_objective_and_confirmed_departures",
+      "boss_count": 0,
+      "boss_requests": 0,
+      "settlements_per_clear": 1,
+      "settlement_identity": ["kind", "run"],
+      "max_delivery_intents_per_clear": 1,
+      "requires": [
+        "every_pack_bound",
+        "all_goals_met",
+        "every_primary_dead_or_departed",
+        "no_pending_requests",
+        "dependents_accounted"
+      ]
+    },
+    "stops": ["abort", "aid_exhausted", "timeout", "boundary_failure", "interruption"],
+    "hud": {
+      "open": "Open Starpath",
+      "setup": "Opening Starpath",
+      "pack": "Pack {pack}/{total} | {chapter}",
+      "marked": "Pack {pack} | Group {group} | {tell} | {counter}",
+      "withdrawal": "Withdrawal pending {pending}",
+      "departed": "Withdrawn {gone}",
+      "player_kills": "Your kills {kills}",
+      "clear": "Rift sealed",
+      "abort": "Run abandoned",
+      "fall": "You fell",
+      "recover": "Aid remaining {aid}",
+      "aid_exhausted": "Run failed",
+      "timeout": "Run failed | Time expired",
+      "boundary_warning": "Return to the combat area",
+      "boundary_failure": "Run failed | Outside the combat area",
+      "interruption": "Attempt interrupted",
+      "unresolved": "Encounter unresolved",
+      "time": "Time left {remaining}"
+    }
+  },
+  "elite_draw": {
+    "revision": "ink.2",
+    "status": "withheld",
+    "groups_per_chapter": [1, 1, 2, 2],
+    "members_per_group": 4,
+    "fixture_seed": 17,
+    "modes": {"formation": ["turnleaf", "sidecut"], "effect": ["fleet_script", "chorus"]},
+    "formation": {
+      "turnleaf": {"swap": [1, 4], "tell": "Reverse ends", "counter": "Check the outer pair."},
+      "sidecut": {"swap": [2, 3], "tell": "Switch middle", "counter": "Check the inner pair."}
+    },
+    "effect": {
+      "fleet_script": {
+        "support": "unknown",
+        "travel_speed_percent": 15,
+        "range_over_m": 6,
+        "tell": "Rush | Closing fast",
+        "counter": "Meet them in an open lane."
+      },
+      "chorus": {
+        "support": "unknown",
+        "attack_damage_percent": 20,
+        "ally_within_m": 4,
+        "tell": "Chorus | Stronger together",
+        "counter": "Pull one away."
+      }
+    },
+    "reveal": "before_first_damaging_interaction",
+    "elite_reward_requests": 0,
+    "live_allowlist": []
+  },
+  "rules": {
+    "sweep": {
+      "roles": {"bandit": ["axe", "mace", "bola"]},
+      "targets": ["bandit"],
+      "match": "all",
+      "hostility": "standard",
+      "withdraw": "none",
+      "hud": "Clear bandits | Swept {down}/{goal}"
+    },
+    "pursuit": {
+      "roles": {"leader": ["dagger"], "courier": ["bola"], "escort": ["axe", "mace"]},
+      "targets": ["leader", "courier"],
+      "match": "all",
+      "hostility": "standard",
+      "withdraw": "same_group_escorts_on_leader_death",
+      "hud": "Defeat leaders {leader}/{leaders} | Couriers {courier}/{couriers}"
+    },
+    "pact": {
+      "roles": {"soldier": ["sword", "spear", "shield"], "raider": ["bola"]},
+      "targets": ["soldier", "raider"],
+      "match": "any",
+      "hostility": "twisted",
+      "withdraw": "pack_pact_survivors_on_one_side_complete",
+      "hud": "Break pact {pack} | Hernand {soldier}/{side} or raiders {raider}/{side} | Pacts {broken}/{pacts}"
+    }
+  },
+  "groups": {
+    "fork": {"rule": "sweep", "members": ["axe", "mace", "axe", "mace"]},
+    "ring": {"rule": "sweep", "members": ["mace", "axe", "mace", "axe"]},
+    "split": {"rule": "sweep", "members": ["axe", "axe", "mace", "mace"]},
+    "wall": {"rule": "sweep", "members": ["mace", "mace", "axe", "axe"]},
+    "cross": {"rule": "sweep", "members": ["bola", "axe", "bola", "mace"]},
+    "shear": {"rule": "sweep", "members": ["mace", "bola", "mace", "axe"]},
+    "tail": {"rule": "sweep", "members": ["axe", "mace"]},
+    "pair": {"rule": "pursuit", "members": ["dagger", "axe", "bola", "mace"]},
+    "relay": {"rule": "pursuit", "members": ["bola", "bola", "bola", "bola"]},
+    "net": {"rule": "pursuit", "members": ["dagger", "bola", "axe", "bola"]},
+    "file": {"rule": "pursuit", "members": ["dagger", "axe", "bola", "bola"]},
+    "squad": {"rule": "pursuit", "members": ["dagger", "bola", "mace", "bola"]},
+    "court": {"rule": "pursuit", "members": ["dagger", "mace", "axe", "mace"]},
+    "column": {"rule": "pursuit", "members": ["dagger", "bola", "bola", "bola"]},
+    "wing": {"rule": "pursuit", "members": ["dagger", "mace", "bola", "bola"]},
+    "trio": {"rule": "pursuit", "members": ["bola", "dagger", "bola", "bola"]},
+    "screen": {"rule": "pursuit", "members": ["bola", "bola", "dagger", "bola"]},
+    "oath": {"rule": "pact", "members": ["spear", "sword", "bola", "bola"]},
+    "line": {"rule": "pact", "members": ["shield", "spear", "bola", "bola"]},
+    "vow": {"rule": "pact", "members": ["sword", "shield", "bola", "bola"]}
+  },
+  "objectives": [
+    {
+      "id": "purge",
+      "variant": "normal",
+      "title": "Purge",
+      "preview": "Clear every bandit.",
+      "schedule": [
+        [
+          ["fork", "ring", "cross", "split", "wall", "shear"],
+          ["wall", "split", "fork", "cross", "ring", "cross"]
+        ],
+        [
+          ["shear", "ring", "shear", "fork", "wall", "split"],
+          ["cross", "cross", "split", "ring", "fork", "wall"]
+        ],
+        [
+          ["ring", "wall", "shear", "split", "shear", "fork"],
+          ["split", "cross", "wall", "ring", "fork", "ring"],
+          ["wall", "fork", "ring", "split", "wall", "shear"]
+        ],
+        [
+          ["shear", "cross", "cross", "fork", "ring", "split"],
+          ["fork", "split", "shear", "wall", "cross", "ring"],
+          ["wall", "split", "ring", "shear", "cross", "tail"]
+        ]
+      ]
+    },
+    {
+      "id": "hunt",
+      "variant": "normal",
+      "title": "Hunt",
+      "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
+      "schedule": [
+        [
+          ["pair", "file", "relay", "wing", "net", "trio"],
+          ["wing", "screen", "squad", "squad", "trio", "net"],
+          ["column", "file", "squad", "relay", "trio", "wing"]
+        ],
+        [
+          ["squad", "net", "column", "pair", "relay", "file"],
+          ["file", "wing", "trio", "column", "net", "screen"],
+          ["pair", "squad", "net", "relay", "file", "wing"]
+        ],
+        [
+          ["column", "pair", "trio", "file", "net", "squad"],
+          ["wing", "relay", "screen", "squad", "file", "net"],
+          ["pair", "column", "file", "relay", "wing", "squad"]
+        ],
+        [
+          ["screen", "squad", "column", "pair", "net", "file"],
+          ["net", "wing", "relay", "squad", "file", "trio"],
+          ["file", "relay", "squad", "wing", "net", "column"],
+          ["court", "court", "court"]
+        ]
+      ]
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "normal",
+      "title": "Twisted Alliance",
+      "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
+      "schedule": [
+        [
+          ["fork", "ring", "split", "wall", "fork", "split"],
+          ["oath", "line", "vow", "fork", "wall", "ring"],
+          ["split", "vow", "oath", "wall", "fork", "ring"]
+        ],
+        [
+          ["line", "wall", "vow", "ring", "oath", "split"],
+          ["ring", "line", "split", "oath", "wall", "fork"],
+          ["vow", "fork", "line", "oath", "wall", "ring"]
+        ],
+        [
+          ["wall", "oath", "split", "line", "fork", "ring"],
+          ["line", "vow", "fork", "wall", "ring", "oath"],
+          ["oath", "split", "vow", "ring", "wall", "fork"]
+        ],
+        [
+          ["ring", "line", "vow", "wall", "oath", "split"],
+          ["vow", "ring", "split", "line", "oath", "fork"],
+          ["fork", "oath", "line", "wall", "split", "ring"],
+          ["oath", "line", "vow"]
+        ]
+      ]
+    }
+  ],
+  "alternates": {
+    "routes": [
+      {
+        "id": "purge",
+        "variant": "crossroads",
+        "title": "Crossroads",
+        "preview": "Clear every bandit.",
+        "schedule": [
+          [
+            ["fork", "ring", "cross", "split", "wall", "shear"],
+            ["wall", "split", "fork", "cross", "ring", "cross"]
+          ],
+          [
+            ["shear", "ring", "shear", "fork", "wall", "split"],
+            ["cross", "shear", "split", "shear", "fork", "cross"],
+            ["cross", "cross", "split", "ring", "fork", "wall"]
+          ],
+          [
+            ["ring", "wall", "shear", "split", "shear", "fork"],
+            ["split", "cross", "wall", "ring", "fork", "ring"],
+            ["wall", "fork", "ring", "split", "wall", "shear"]
+          ],
+          [
+            ["shear", "cross", "cross", "fork", "ring", "split"],
+            ["fork", "split", "shear", "wall", "cross", "ring"],
+            ["cross", "wall", "fork", "ring", "cross"]
+          ]
+        ]
+      },
+      {
+        "id": "hunt",
+        "variant": "dispatch",
+        "title": "Dispatch",
+        "preview": "Defeat dagger leaders and bola couriers. Each leader releases only their escorts.",
+        "schedule": [
+          [
+            ["pair", "file", "relay", "column", "net", "trio"],
+            ["wing", "screen", "column", "column", "trio", "net"],
+            ["column", "file", "trio", "relay", "screen", "wing"]
+          ],
+          [
+            ["squad", "trio", "column", "pair", "relay", "screen"],
+            ["file", "wing", "trio", "column", "screen", "screen"],
+            ["pair", "squad", "net", "relay", "column", "trio"]
+          ],
+          [
+            ["column", "trio", "screen", "file", "net", "column"],
+            ["wing", "relay", "screen", "column", "file", "trio"],
+            ["pair", "column", "file", "screen", "trio", "squad"]
+          ],
+          [
+            ["screen", "squad", "column", "trio", "column", "screen"],
+            ["net", "wing", "column", "screen", "trio", "trio"],
+            ["file", "trio", "screen", "trio", "column", "column"],
+            ["court", "court", "court"]
+          ]
+        ]
+      },
+      {
+        "id": "twisted_chronicle",
+        "variant": "broken_ranks",
+        "title": "Broken Ranks",
+        "preview": "Clear axes and maces. Break each pact by defeating all Hernand soldiers or all bola raiders.",
+        "schedule": [
+          [
+            ["fork", "ring", "split", "wall", "fork", "split"],
+            ["oath", "line", "vow", "fork", "wall", "ring"],
+            ["split", "vow", "oath", "wall", "fork", "ring"]
+          ],
+          [
+            ["wall", "fork", "split", "ring", "split", "fork"],
+            ["ring", "wall", "split", "fork", "ring", "wall"],
+            ["vow", "fork", "line", "oath", "wall", "ring"]
+          ],
+          [
+            ["wall", "oath", "split", "line", "fork", "ring"],
+            ["line", "vow", "fork", "wall", "ring", "oath"],
+            ["fork", "split", "wall", "ring", "wall", "split"]
+          ],
+          [
+            ["split", "ring", "fork", "wall", "fork", "ring"],
+            ["vow", "ring", "split", "line", "wall", "fork"],
+            ["fork", "oath", "line", "wall", "split", "ring"],
+            ["oath", "line", "vow"]
+          ]
+        ]
+      }
+    ]
+  }
+}

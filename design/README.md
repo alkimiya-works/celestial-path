@@ -4,18 +4,14 @@ The design track specifies what players choose, fight, earn and remember on a re
 
 | Document | Use it for |
 | --- | --- |
-| [Overview](OVERVIEW.md) | Read the early loop. The Atlas proposal below applies the newer ordinary ending and entry rules. |
+| [Overview](OVERVIEW.md) | Play through an example chronicle and its return to the Atlas. |
 | [Engine contract](ENGINE_CONTRACT.md) | Check what has worked in game, which candidates qualify for testing and what still needs engine work. |
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
-| [Atlas progression](ATLAS.md) · [chart v3](data/atlas.json) | Open Starpath, inspect links and holds, follow seven sites through five tiers and compare [pinned inputs](ATLAS.md#review-inputs). All 28 cards remain held in both content configurations. |
-| [Atlas star chart](ATLAS_MAP.md) · [preview sketch](atlas-map.svg) | Choose a Starpath, read its prerequisites and see why an unlocked choice can still be on hold. |
-| [External profile v3](profile-schema.md) · [replay](../analysis/design/check_atlas_profile.py) | Trace an admission, in-place revival, retained earnings, settlement, receipts and interrupted writes in memory. |
-| [Ticket supply](ATLAS_SUPPLY.md) · [recovery estimates](../analysis/design/check_recovery.py) | Lose the last III ticket, work back from below and compare time and variance. Earlier protection and free paid tiers are [counterfactuals](ATLAS_SUPPLY.md#historical-counterfactuals). |
 
-[Reproduce offline](ATLAS.md#reproduce-offline) using the four review heads as read-only Git objects. Each design JSON carries a `schema_version`. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17) and storage remain engine work.
+The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 
@@ -24,6 +20,13 @@ The design track specifies what players choose, fight, earn and remember on a re
 - **Table access** is the owner's narrow exception for design research. Use the `cd-moding` skill and CDMW `0.12.0-alpha.8` read-only on both the base `0008/0.pamt` and DLC `dlc/dlc_01/0008/0.pamt` archives. Never use `dmm_parser`. Game installation, DMM, saves and sibling mod projects are outside design's remit. Follow the clean-room rules. [Maintainer clarification](https://github.com/alkimiya-works/celestial-path/issues/10#issuecomment-7646498877) · [Contributor guide](../AGENTS.md)
 - **Content references** use vanilla internal names for characters, items, stats, regions and fields. Numeric row keys shift between patches. Engine resolves the names against both table sets. [Resolver reference](../analysis/resolve_keys.py)
 - **New mechanics** need a player-visible reason. If the contract lacks the capability, describe the need in an issue with both `engine` and `capability-request` labels. Cite a dated live report before describing an interaction as verified. Give chronicles original names and ground them in Crimson Desert's places and people.
+
+## Atlas progression review
+
+- [Player flow and admission](ATLAS.md) · [Atlas v4](data/atlas.json) · [one star chart](ATLAS_MAP.md) · [preview sketch](atlas-map.svg)
+- [Local profile and recovery](profile-schema.md) · [ticket supply](ATLAS_SUPPLY.md) · [offline checks](ATLAS.md#reproduce-offline)
+
+The Atlas draft and profile listed in the original backlog are now available for review. The 40/20 target awaits matching inputs and live evidence. The earlier 24/2 schedules are historical comparisons only. All offers remain held. Each draft carries a schema version for [run definition review](https://github.com/alkimiya-works/celestial-path/issues/17).
 
 ## Issue flow
 

@@ -1,15 +1,28 @@
-# External Atlas profile v3
+# External Atlas profile v4
 
-**Design input to [#20](https://github.com/alkimiya-works/celestial-path/issues/20) and [#42](https://github.com/alkimiya-works/celestial-path/issues/42) · 2026-12-13.** Store versioned JSON under `%LOCALAPPDATA%\CelestialPath\`. Never read a save file to reconstruct a transaction, persist actor handles or write campaign state. A profile grants no proof of story completion, content safety or inventory delivery. The storage backend, production rates and spending choices remain open.
+**Proposed for [storage](https://github.com/alkimiya-works/celestial-path/issues/20) and [settlement](https://github.com/alkimiya-works/celestial-path/issues/42).** No format has shipped. Keep tickets, points, Star Remnants, builds, previews, seals and history in one external JSON profile under `%LOCALAPPDATA%\CelestialPath\`. Never read or change campaign saves. Do not serialize actor handles. Keep the sandbox in a different test lineage with no normal awards or transfers of value.
+
+## Scope and failure policy for review
+
+**First comparison.** Use one local Windows-user profile independent of character, campaign slot and Steam account. Assume no Steam Cloud sync. Show “Local Atlas progress is shared on this Windows account” before first use and after recovery. Recheck current story and equipment evidence on each opening. A previous character's proof never carries over. Switching devices or Windows accounts may start empty.
+
+| Choice | Benefit | Cost or abuse case |
+| --- | --- | --- |
+| Shared local profile | No slot discovery or save access. A second loadout can use earned progression. | Two players sharing a login share spending power and can consume each other's tickets. Restoring a campaign save can diverge from the Atlas. |
+| Independent slot or character profiles | Would isolate spends. | No reliable binding or reload signal is established. Guessing from names risks charging the wrong player. Creating fresh identities invites repeated starter grants. Defer. |
+| Charge at the durable, confirmed start | Prevents free exits after seeing an unfavorable fight. Recovery needs one known commit point. | A crash or entry fault just after commit can consume the last ticket before control. Show that risk before confirmation. Keep the charge and flag the fault. |
+| Automatic refund on interruption | Would avoid some false charges. | A forced exit after confirmed income would recover the stake and retain income. Do not use this rule in the first comparison. |
+
+A pre-commit crash leaves the old balance intact. After a confirmed start retain the ticket debit, optional commitment and every **confirmed** earning. With lost continuity, close as interrupted after safe cleanup. Award no guessed income, clear, point, replacement ticket, sealing bonus or item. A durable terminal already committed remains final. Show pending evidence separately. This policy accepts occasional false charges and external versus campaign divergence. It requires maintainer review.
 
 ## Snapshot
 
-The [offline examples](../analysis/design/check_atlas_profile.py) start with a **test** balance of 10 and one separate boss opportunity. Neither is a proposed starting grant. A fresh normal profile has no seals or paid tickets. The two unlocked roots still require [access and approval](ATLAS.md#access).
+The [in-memory replay](../analysis/design/check_atlas_profile.py) starts with **test** funds of 10 and one separate boss opportunity. A fresh normal profile should have zero paid stock, no seals and no inferred grants. Unlocking the roots still requires [admission](ATLAS.md#access).
 
 ```json
 {
-  "schema_version": 3,
-  "graph_revision": "alpha-3",
+  "schema_version": 4,
+  "graph_revision": "alpha-4",
   "epoch": "c87562d7-c161-4164-9794-5e86faf111f6",
   "revision": 0,
   "last_id": 0,
@@ -18,68 +31,77 @@ The [offline examples](../analysis/design/check_atlas_profile.py) start with a *
   "tickets": [0, 0, 0, 0],
   "boss_stock": 1,
   "remnants": 10,
+  "points": 0,
   "build_options": [],
+  "offers": {},
   "plan": null,
   "active": null,
   "history": [],
+  "unresolved": [],
   "stats": {"sealed": 0, "failed": 0, "abandoned": 0, "interrupted": 0, "personal_kills": 0}
 }
 ```
 
 | Field | Meaning and invariant |
 | --- | --- |
-| `epoch`, `revision`, `last_id` | Unique profile lineage, compare-and-replace generation, monotone high-water mark shared across mission kinds. Allocate the next ID once when freezing a plan. Never recycle a cancelled ID. The run key is `[kind, epoch, id]`, with `[epoch, id]` denoting #40's run. The seed, attempt and save slot cannot authorize a second result. |
-| `cleared`, `unlocked` | Stable site IDs in [chart order](data/atlas.json), unique and reachable from an earned predecessor. Cache the roots and every child of any seal. Recompute and compare at load. A current hold does not erase a seal. |
-| `tickets`, `boss_stock` | Counts for II, III, IV, V in order. No I balance. Boss opportunity is an isolated test counter for [#41](https://github.com/alkimiya-works/celestial-path/issues/41). Never exchange them. Stock is spendable only when the exact selection passes. |
-| `remnants`, `build_options` | Confirmed Star Remnants net of committed investments, plus stable IDs for separately approved progression in [#39](https://github.com/alkimiya-works/celestial-path/issues/39). Empty options today. Keep ownership separate from equipped, map-scoped effects. Pending amounts cannot fund a spend. |
-| `plan`, `active` | One frozen selection and at most one admitted run in this minimal example. With neither, return to the chart. An idle preview reserves no funds. A technical hold cannot open another run. |
-| `history`, `stats` | Last 32 terminal summaries in the test, lifetime results and confirmed personal kills. Eviction never lowers the high-water mark, clears, balances or counters. Preserve unresolved receipts and pending earnings outside the display window until reconciled. A history row cannot trigger a transaction. |
+| `epoch`, `revision`, `last_id` | Profile lineage UUID, compare-and-replace generation and increasing high-water mark shared by mission kinds. On explicit selection allocate the next ID. Never reuse a cancelled ID. The settlement key is `[kind, epoch, id]`. A draw seed, revival or save reload never creates a second result. |
+| `cleared`, `unlocked` | Unique stable site IDs in [chart order](data/atlas.json). Recompute roots plus children of any seal. Validate ancestry. A current hold preserves prior progress. |
+| `tickets`, `boss_stock` | II, III, IV and V counts. No I balance. The [boss mission](https://github.com/alkimiya-works/celestial-path/issues/41) comparison uses independent stock. |
+| `remnants`, `points`, `build_options` | Spendable net confirmed income, lifetime Constellation points earned and approved choices. The comparison awards one point after ordinary seals 1, 2, 3, 5, 7 and 10, repeats included. Derive available points by subtracting committed allocations. Test allocations stay empty. Production awards, refunds, prices and effects remain open. Never spend campaign skill points. |
+| `offers`, `plan` | Frozen offers keyed by site, one explicitly selected for confirmation. Focusing another star preserves each offer. Cancel releases selection and reserves nothing. After settlement retire only the used offer. Preserve stale previews as held until explicit review. |
+| `active` | One committed run, including debit, investment, aid, credit ledger, pending evidence and objective progress. States are `transferring`, `running` and `technical_hold`. |
+| `history`, `stats`, `unresolved` | Last 32 terminal rows in the example, lifetime counts and evicted rows with pending income or uncertain delivery. Never prune unresolved work, high-water marks or earned seals with the display window. History cannot authorize another request. |
 
-Use bounded non-negative integers for counts and amounts, below 2⁵³ in fixtures. Reject boolean counts, overflow, duplicate keys or identities, invalid enums, broken ancestry, a future revision or inconsistent sums. Check balances against the last trusted checkpoint and subsequent accepted events. Quarantine conflicts. The window and single prepared selection are proposals.
+Use nonnegative integers below 2⁵³ for counts. Reject duplicate keys, boolean counts, invalid ancestry, unknown versions and conflicting ownership. Quarantine unexplained balances. The test ledger is illustrative. Engine persistence still needs a durable reconciliation log.
 
 ## Two checks for each preview
 
-Persist the [rolled plan](ATLAS.md#planning-contract) before displaying it. Rebuild current evidence at load, then again on **Open Starpath** before committing any cost or starting travel. [#36](https://github.com/alkimiya-works/celestial-path/issues/36) compares every visible field and a stable comparison digest covering the full resolved definition. Explain a mismatch, preserve the held preview and all prior results, and require an explicit new choice. A digest alone cannot stand in for current approval.
+Under [#36](https://github.com/alkimiya-works/celestial-path/issues/36), rebuild the full current evidence on load and immediately before **Open Starpath** under the writer lock. Compare the digest and visible fields. Reject a missing value, a stale offer or a revoked approval before transfer or spending. Display the failing reason and keep all other offers, stock and seals. Never silently draw another.
 
-| Part of `plan` | Compare against current inputs |
+| Identity | Include in the comparison |
 | --- | --- |
-| Scope | Graph, build, content, region, field, phase, settled transform, boundary, named sources, post-Umbra or isolated sandbox state, eligible site and unlocked tier. |
-| Route | Ordinary terminal, objective ID and variant, [v3 route digest](ATLAS.md#review-inputs), current display revision, ordered resolved roster digest, pack and slot roles, hostility, departures, capacity, turnover, placement, pace evidence, return and deadline or null. |
-| Draw | Exact ordered legal layout list, zero-based index, selected IDs and values, affix mode, draw revision, seed, ordered six group triples, cue and effect support. The internal `layout.ticket` is an index. It never pays admission. |
-| Offer | Edition, tier band, risk, family, mode, three ordered name/count/percentage outcomes, recipe and access proof, item safety and each independent delivery approval. Socket proof is separate. |
-| Spend | Display and confirm admission and optional investment independently. Compare cost and build revisions, aid, recovery safety and the proposed award rules. Check actual funds and stock under the same writer lock. |
+| Scope | Graph revision, game build, content, phase, field, named sources, story and hub eligibility, site revision, independently settled transform, boundary, placement, recovery, crime isolation and return proof. An anchor or proposed offset cannot fill the transform. |
+| Route | Generation and density settings, objective, variant, title, full schedule digest, resolved roster digest, marked groups, mode, seed, effect support, departures, replacement ownership, capacity, terminal and clock. Timing review is a separate evidence ID. Active time and contacts may be unknown. |
+| Roll | Ordered legal layouts, zero-based `layout.ticket` index, selected affixes, radius, spread, exact risk and outcome edition. The index never pays admission. |
+| Value | Reward revision, family, band, every ordered item/count/percentage outcome, access and delivery evidence, socket approval if relevant, build revision, investment, aid, ticket cost and award rules. Recheck actual funds and equipped support. |
 
-The checker uses SHA-256 of sorted compact JSON over synthetic current evidence. The fixture pins revisions and uses symbolic proofs. #17 and #20 still need actual durable evidence and comparison rules.
+### Canonical comparison bytes
+
+Use the [checker](../analysis/design/check_atlas.py) as a reference for offline consumers. Hash the **complete current comparison object** (`fixture(card, content)` in the test) before adding `comparison`. Exclude the stored digest itself. The profile envelope has exactly `profile` and `sha256`, with the latter computed over the profile object alone. Both digests are lowercase SHA-256 hex. Require UTF-8 without BOM, leading or trailing whitespace or newline in the **canonical bytes**. Input files may be pretty printed.
+
+1. Parse JSON with unique string keys. Reject unpaired surrogates, non-finite numbers and invalid UTF-8. Preserve Unicode code points without normalization. Sort object keys recursively by Unicode scalar value. Preserve array order, including marks and probabilities.
+2. Use CPython 3.14 `json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")`. Use lowercase JSON literals, standard JSON string escapes and CPython's shortest round-tripping binary64 float spelling, including `.0` for integral floats. Integer `1`, float `1.0` and boolean `true` differ. A native implementation must reproduce these bytes or withhold comparison.
+3. The [three vectors](../analysis/design/fixtures/pr45/digests.json) supply inputs, exact byte hex and expected digests for empty, reordered Unicode/escape and decimal layout cases. For `{}` the bytes are `7b7d` and the digest is `44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a`. The historical v4 route and resolved identities use the same encoding with their own [payloads](ATLAS.md#planning-contract).
+
+A checksum detects damage. It cannot authenticate the writer or prove freshness.
 
 ## From preview to receipt
 
-1. Serialize by expected revision. In one durable admission write record the key, frozen plan, ticket debit, separate confirmed investment and initial active state. At I debit zero tickets. At II–V debit exactly one at that tier. Reject insufficient funds, withheld content or a reused key before transfer. A duplicate cannot become a new request.
-2. Within the run deduplicate each authorized credit by run and stable source, including encounter, pack, slot, spawn instance and earning rule where applicable. Preserve pending amounts separately. Confirm once, atomically moving the amount from pending into the owned balance and the confirmed event ledger. A withdrawal, disappearance, mere callback or additional life is no source. Show confirmed, pending and available separately.
-3. Retain objective counters and ownership, resolved actors, pending departures, effects, revival tokens, remaining aid and earnings. Store durable identities only. [#22](https://github.com/alkimiya-works/celestial-path/issues/22#issuecomment-7654530184) validates the same live encounter and a safe nearby point before consuming aid once. Never recreate the fight from JSON. With aid but no safe point, stop in `technical_hold`, preserve the evidence and arrange safe cleanup. Record `interrupted` only after reconciliation. No automatic refund, restart or player failure.
-4. Commit one terminal result under the run key. A successful seal writes the clear, new unlocks, eligible ticket draws and exact outputs, sealing bonus, history, statistics and a **closed** vanilla dispatch intent together. Failure or abandonment leaves the charge and confirmed earnings intact, with zero completion awards and no dispatch. Never evaluate a late terminal against a fresh run. Keep technical interruptions distinct. A missing source acknowledgement stays unresolved, even after a terminal.
-5. Dispatch only from the original successful commit path. A new process may see a closed intent before any actual call. Report uncertainty and never replay it. [#19](https://github.com/alkimiya-works/celestial-path/issues/19) and [#33](https://github.com/alkimiya-works/celestial-path/issues/33) need one attributable delta for the promised item. Full confirmation, partial or unknown delivery, proven refusal with zero change and known unsent are separate. Correct only the matching receipt on late evidence. Never issue a second request or ground fallback after an ambiguous grant. A preselected ground mode needs independent lootable-field proof. External balance repair never sends a vanilla request and a receipt never adds Star Remnants.
+1. On explicit confirmation commit the frozen plan, key, ticket debit and separate investment together before travel. Reject duplicate starts and insufficient funds. Until safe control is verified, suppress spawns. A failed entry consumes no aid. Preserve the committed costs, arrange safe return and reject a late control callback.
+2. Deduplicate authorized earnings by run and source. Keep pending evidence unspendable. Move a confirmed amount to both the ledger and net balance together. For the separate unapproved reward trial in #32 use `[kind, run, threshold_pct]`, retaining the supporting group or pact and slot generations. A withdrawal, replacement or missing actor creates no credit. Do not combine that trial with the illustrative #42 amounts below.
+3. A safe nearby revival preserves the same key, enemies, goals, deaths, withdrawals, pending replacements, build and earnings. Deduplicate falls. No safe point means technical hold and cleanup. No new opening, fabricated fight or automatic refund. Keep the first committed terminal immutable. Simultaneous unresolved fall and seal events require ordering evidence before settlement.
+4. In one successful terminal write record the seal, links, eligible ticket awards, point change, bonus, history, statistics and a **closed** vanilla intent. Failure or abandonment keeps confirmed earnings and costs, with zero seal awards. Record interrupted play separately. No later terminal may pay again.
+5. Permit at most one request on the original commit path. A crash before the call can leave an unsent closed intent. Report uncertainty and never replay it. [#19](https://github.com/alkimiya-works/celestial-path/issues/19) and [#33](https://github.com/alkimiya-works/celestial-path/issues/33) need independent proof of the promised item. Record confirmed, refused, unsent or unconfirmed including partial quantity. Update only the matching receipt on late evidence. Inventory versus ground remains open. Never issue both or retry a grant through another path.
 
 ### Worked records
 
-In a separate test with I and II already sealed and 10 Star Remnants, open III with the last ticket. Invest 4 and confirm 2. The abbreviated `active` fixture after the last available revival retains one personal kill and a designated fall. Its event names are synthetic. The engine must also attest current roster, position and pending work. One aid is a test parameter.
+With I and II sealed, open III on the last ticket. From 10 invest 4, confirm 2 and use the last available aid. This shortened test record preserves one player kill and a designated fall. It does not prove live continuity.
 
 ```json
 {
   "key": ["ordinary", "c87562d7-c161-4164-9794-5e86faf111f6", 3],
   "status": "running",
   "aid": 0,
-  "revived": ["encounter-1/pack-1/slot-2/spawn-2/fall"],
+  "revived": ["pack-1/group-1/slot-2/spawn-2/fall"],
   "debit": 1,
   "investment": 4,
-  "credits": {"encounter-1/pack-1/slot-1/spawn-1/test-credit": 2},
+  "credits": {"pack-1/group-1/slot-1/spawn-1/test-credit": 2},
   "pending": {},
   "progress": {"deaths": ["bound-1/player", "bound-2/fall"], "withdrawn": [], "personal_kills": 1}
 }
 ```
 
-Each terminal row retains key, site, tier, objective and variant, comparison, result, ticket debit and awards, investment, earned, pending, bonus, personal kills, observed progress and receipt or null. Preserve actual contacts, deaths, withdrawals, outstanding work, active and elapsed times separately when available. Keep unknowns explicit. Review the last result by key, then show the next eligible source on the chart.
-
-Failure or abandonment ends at **8**. In the successful branch, a 240-second synthetic win with a 6-unit bonus ends at **14**. A material test draw of 99 yields this independent receipt. The pending inventory cannot increase or reduce that balance.
+Failure, abandonment or interruption after confirmation leaves **8**. On a separate seal the illustrative bonus of 6 brings the balance to **14**. A material draw of 99 yields this independent receipt.
 
 ```json
 {
@@ -92,11 +114,13 @@ Failure or abandonment ends at **8**. In the successful branch, a 240-second syn
 }
 ```
 
+Each terminal summary retains the key, site, tier, objective, variant, comparison, result, debit, awards, investment, earned and pending amounts, bonus, personal kills, observed progress and receipt. Track elapsed and active time, contacts, deaths, withdrawals and unresolved work separately. Missing measurements stay null. A short legitimate run stays sealed.
+
 ## Recovery cases for engine
 
-- **Write interruption.** Validate in memory, write and flush a same-directory temporary file, verify it, preserve the previous valid generation, replace atomically and verify again. Never replace the last good backup with corruption. Before durable admission no travel or spawn may occur. Before durable settlement no completion call may occur.
-- **Reload.** An identical idle plan must pass both checks. An active reload needs affirmative evidence of the exact live run and progress. On process loss or uncertain ownership, quarantine the run. Keep confirmed balances and reconcile pending work. No free opening, unearned clear, invented death or repeat payment.
-- **Rollback.** A valid backup can predate a debit, credit, clear or dispatch. Require independent evidence of the last committed revision and digest before resuming writes. The in-memory check supplies this witness as a test input. Without trustworthy evidence keep suspect generations, show last known history read-only and block spending, admission and dispatch. Reconcile explicitly, retain the ID high-water mark and rotate lineage before resuming after recovery. Epoch rotation alone cannot discover lost transactions. A local profile cannot defeat restoration of every copy or make a game grant atomic with an external write.
-- **Migration.** Preserve original bytes and back up first. Validate the source version and map IDs and tiers explicitly on a copy. Recompute unlocks and retire old previews. The only automatic example is an empty unpublished `alpha-2` profile moving once to `alpha-3` with zero balances and a new epoch. Hold populated, ambiguous and future profiles for a reviewed migration that preserves historical identities, counters and uncertain receipts. Never turn a boss-bound preview into a playable Starpath.
+- **Write interruption.** Serialize writers. Check expected revision, flush and validate a same-directory temporary file, preserve the previous valid generation, replace atomically and verify. Never replace a good backup with corruption. An incomplete temporary file cannot authorize travel or payout.
+- **Restart.** An intact active record without affirmative same-process continuity enters technical hold. Reconcile and record interruption. JSON cannot restore a fight. No reliable vanilla reload detector is assumed. Reloading a different save may leave a different inventory and the same external balance. Do not scan saves or infer a compensating grant.
+- **Rollback.** Retain damaged or conflicting copies for review. Offer explicit restore of a validated backup with a warning about lost credits, resurrected tickets or duplicate-looking balances. Preserve known high-water marks, retire active work and stale previews, close uncertain deliveries, then start a new lineage while retaining old receipt identities. No automatic dispatch on restore. Rolling back all local copies together can look valid. The test accepts that stale envelope on its own. No local witness survives such a rollback reliably.
+- **Migration.** Preserve original bytes. The only automatic fixture is an empty unpublished v2 profile moving once to v4 with zero funds, no boss stock and a new epoch. Hold populated, v3, ambiguous and future data for explicit ID mapping, preserving history and uncertain receipts. Never promote an old preview to a ready card.
 
-Run `python -IB -X utf8 analysis/design/check_atlas_profile.py` with the [pinned Git objects](ATLAS.md#reproduce-offline). The replay models transitions in memory. Engine tests still need filesystem faults, competing writers, stale backups, delivery correlation and live continuity.
+[Reproduce offline](ATLAS.md#reproduce-offline). Engine tests still need real filesystem faults, competing writers, receipt correlation, continuity and removal checks.

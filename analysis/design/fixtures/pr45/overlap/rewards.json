@@ -1,0 +1,77 @@
+{
+  "schema_version": 4,
+  "revision": "overlap.1",
+  "objective_schema_version": 4,
+  "tier_schema_version": 3,
+  "delivery_mode": null,
+  "progression_storage": "external_profile_only",
+  "earning_trial": {
+    "status": "unapproved",
+    "arm": "C",
+    "predicate": "sweep_group_or_hunt_group_or_pack_pact",
+    "credit_identity": ["kind", "run", "threshold_pct"],
+    "thresholds_pct": [25, 50, 75, 100],
+    "increments": [1, 1, 2, 4],
+    "marks_per_unit": 4,
+    "seal_bonus": null
+  },
+  "status": "hold_for_live_verification",
+  "field": "RoguelikeField",
+  "live_allowlist": [],
+  "scope": "ordinary",
+  "trigger": "last_objective_and_confirmed_departures",
+  "settlement_identity": ["kind", "run"],
+  "boss_requests": 0,
+  "elite_bonus": false,
+  "withdrawal_penalty": false,
+  "requests_per_run": 1,
+  "requests_per_encounter": 0,
+  "invalid_offer": "withhold_chronicle",
+  "outcome_order": ["regular", "double", "rare"],
+  "higher_delta_pp": [-8, 5, 3],
+  "families": {
+    "scale": {
+      "review": "material",
+      "items": ["Item_gimmick_snake_boss_scales_01"],
+      "counts": [1, 2, 3]
+    },
+    "component": {
+      "review": "material",
+      "items": ["Item_gimmick_attach_mechanical_powerplant_0001"],
+      "counts": [1, 2, 3]
+    },
+    "destruction": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_DDD_LV1", "Item_Stat_AbyssGear_DDD_LV2", "Item_Stat_AbyssGear_DDD_LV3"],
+      "counts": [1, 1, 1]
+    },
+    "insight": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_CriticalRate_LV1", "Item_Stat_AbyssGear_CriticalRate_LV2", "Item_Stat_AbyssGear_CriticalRate_LV3"],
+      "counts": [1, 1, 1]
+    },
+    "fortification": {
+      "review": "socket",
+      "items": ["Item_Stat_AbyssGear_DPV_LV1", "Item_Stat_AbyssGear_DPV_LV2", "Item_Stat_AbyssGear_DPV_LV3"],
+      "counts": [1, 1, 1]
+    }
+  },
+  "ordinary_cards": [
+    { "site": "stone_altar", "tier": 1, "risk": "standard", "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "stonemire", "tier": 1, "risk": "standard", "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "sunrise", "tier": 2, "risk": "standard", "objective": "twisted_chronicle", "material": "component", "socket": "destruction" },
+    { "site": "abyss_0089", "tier": 2, "risk": "standard", "objective": "twisted_chronicle", "material": "component", "socket": "insight" },
+    { "site": "icemoor", "tier": 3, "risk": "standard", "objective": "purge", "material": "scale", "socket": "destruction" },
+    { "site": "red_mountain", "tier": 4, "risk": "higher", "objective": "hunt", "material": "component", "socket": "insight" },
+    { "site": "abyss_0009", "tier": 5, "risk": "higher", "objective": "purge", "material": "scale", "socket": "destruction" }
+  ],
+  "weights_pct": [
+    { "tier": 1, "band": "I", "risk": "standard", "purge": [93, 6, 1], "hunt": [88, 10, 2], "twisted_chronicle": [86, 12, 2] },
+    { "tier": 2, "band": "II", "risk": "standard", "purge": [86, 12, 2], "hunt": [81, 16, 3], "twisted_chronicle": [79, 18, 3] },
+    { "tier": 3, "band": "III", "risk": "standard", "purge": [79, 18, 3], "hunt": [74, 22, 4], "twisted_chronicle": [72, 24, 4] },
+    { "tier": 4, "band": "IV", "risk": "standard", "purge": [72, 24, 4], "hunt": [67, 28, 5], "twisted_chronicle": [65, 30, 5] },
+    { "tier": 4, "band": "IV", "risk": "higher", "purge": [64, 29, 7], "hunt": [59, 33, 8], "twisted_chronicle": [57, 35, 8] },
+    { "tier": 5, "band": "V", "risk": "standard", "purge": [65, 30, 5], "hunt": [60, 34, 6], "twisted_chronicle": [58, 36, 6] },
+    { "tier": 5, "band": "V", "risk": "higher", "purge": [57, 35, 8], "hunt": [52, 39, 9], "twisted_chronicle": [50, 41, 9] }
+  ]
+}

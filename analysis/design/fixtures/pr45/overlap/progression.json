@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "status": "offline_hypotheses_only",
+  "live_allowlist": [],
+  "targets": {
+    "active_s": 300,
+    "engaged": [
+      100,
+      300
+    ]
+  },
+  "measured_active_s": null,
+  "measured_engaged": null,
+  "skills_tabs": [
+    "Kliff",
+    "Damiane",
+    "Oongka",
+    "Constellation"
+  ],
+  "points_after_seals": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    10
+  ],
+  "builds": {
+    "Crowd": [
+      "cadence",
+      "echo",
+      "spread.stagger",
+      "pair",
+      "precision",
+      "economy"
+    ],
+    "Focus": [
+      "precision",
+      "fourth",
+      "memory.evade",
+      "certainty",
+      "economy",
+      "reply"
+    ],
+    "Guard": [
+      "economy",
+      "reply",
+      "poise.stamina",
+      "vigil",
+      "precision",
+      "fourth"
+    ],
+    "Hybrid": [
+      "cadence",
+      "echo",
+      "spread.stamina",
+      "precision",
+      "fourth",
+      "resonance"
+    ]
+  }
+}

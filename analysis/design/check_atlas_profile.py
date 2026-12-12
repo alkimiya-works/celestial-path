@@ -8,29 +8,29 @@ from pathlib import Path
 from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_atlas import (DESIGN, fingerprint, fixture, graph, index, integer, outcome,
-                         preview, read, reject, trials, unique, unlocked, validate)
+from check_atlas import (DESIGN, canonical, fingerprint, fixture, index, integer, load,
+                         outcome, parse, preview, reject, same, unique, unlocked, validate)
 
-ATLAS = read("atlas")
-TILES = read("tilesets")
-NODES = graph(ATLAS, index(TILES["sites"]))
+ATLAS, DATA, CARDS, ROSTERS = load()
+NODES = index(ATLAS["nodes"], "site")
+MILESTONES = DATA["progression"]["points_after_seals"]
 COST = ATLAS["admission"]["new_run_cost_by_tier"]
-KEYS = [(s, "normal", "material") for s in
+KEYS = [(s, "normal", "material", 0) for s in
         ("stone_altar", "sunrise", "icemoor", "red_mountain", "abyss_0009")]
 EPOCH = "c87562d7-c161-4164-9794-5e86faf111f6"
-SOURCE = "encounter-1/pack-1/slot-1/spawn-1/test-credit"
-FALL = "encounter-1/pack-1/slot-2/spawn-2/fall"
+SOURCE = "pack-1/group-1/slot-1/spawn-1/test-credit"
+FALL = "pack-1/group-1/slot-2/spawn-2/fall"
 
 
 def new():
-    return dict(schema_version=3, graph_revision="alpha-3", epoch=EPOCH, revision=0, last_id=0,
+    return dict(schema_version=4, graph_revision="alpha-4", epoch=EPOCH, revision=0, last_id=0,
                 cleared=[], unlocked=unlocked(NODES, set()), tickets=[0]*4, boss_stock=1,
-                remnants=10, build_options=[], plan=None, active=None, history=[],
+                remnants=10, points=0, build_options=[], offers={}, plan=None, active=None, history=[], unresolved=[],
                 stats=dict(sealed=0, failed=0, abandoned=0, interrupted=0, personal_kills=0))
 
 
 def available(pool, tier, clears):
-    return {key for key in pool if NODES[key[0]]["tier"] == tier and
+    return {key for key in pool if key in CARDS and NODES[key[0]]["tier"] == tier and
             key[0] in unlocked(NODES, set(clears))}
 
 
@@ -47,7 +47,8 @@ def source(p, pool, tier):
 
 
 def check(p):
-    assert p.keys() == new().keys() and p["schema_version"] == 3 and UUID(p["epoch"])
+    assert p.keys() == new().keys() and UUID(p["epoch"])
+    same(p["schema_version"], 4, "profile version")
     assert p["graph_revision"] == ATLAS["graph_revision"]
     assert len(p["tickets"]) == 4 and all(map(integer, p["tickets"]))
     assert all(integer(p[k]) for k in ("remnants", "boss_stock", "revision", "last_id"))
@@ -58,21 +59,26 @@ def check(p):
     assert stats.keys() == new()["stats"].keys() and all(map(integer, stats.values()))
     assert len(rows) == min(32, sum(stats.values()) - stats["personal_kills"])
     assert len(p["cleared"]) <= stats["sealed"]
+    same(p["points"], sum(stats["sealed"] >= n for n in MILESTONES), "earned points")
+    assert p["build_options"] == []  # No effects are approved.
+    for site, offer in p["offers"].items():
+        assert site == offer["site"] and site in p["unlocked"] and offer["comparison"]
     seen = set()
-    for row in rows:
+    for row in rows + p["unresolved"]:
         assert row["result"] in ("sealed", "failed", "abandoned", "interrupted")
         assert row["tier"] == NODES[row["site"]]["tier"] and row["site"] in p["unlocked"]
-        assert row["key"][0] == "ordinary" and UUID(row["key"][1])
+        assert row["key"][:2] == ["ordinary", p["epoch"]]
         identifier = row["key"][2]
         assert integer(identifier, 1) and identifier <= p["last_id"] and identifier not in seen
         seen.add(identifier)
-        assert row["debit"] == COST[row["tier"] - 1]
+        same(row["debit"], COST[row["tier"] - 1], "debit")
         assert all(integer(row[k]) for k in ("investment", "bonus", "earned", "personal_kills"))
         receipt = row["receipt"]
         if row["result"] == "sealed":
             assert row["site"] in p["cleared"] and receipt["closed"] is True
             assert receipt["status"] in ("unconfirmed", "confirmed", "refused", "not_sent")
-            assert integer(receipt["confirmed"]) and 0 <= receipt["confirmed"] <= receipt["quantity"] <= 3
+            assert integer(receipt["quantity"], 1) and integer(receipt["confirmed"])
+            assert receipt["confirmed"] <= receipt["quantity"] <= 3
             if receipt["status"] == "confirmed":
                 assert receipt["confirmed"] == receipt["quantity"]
             if receipt["status"] in ("refused", "not_sent"):
@@ -80,11 +86,12 @@ def check(p):
         else:
             assert receipt is None and not row["bonus"] and not row["awards"]
     plan, active = p["plan"], p["active"]
-    if plan:
+    if plan is not None:
+        same(p["offers"][plan["site"]], plan, "selected offer")
         assert plan["site"] in p["unlocked"] and plan["comparison"] and p["last_id"] not in seen
-    if active:
+    if active is not None:
         assert plan and active["key"] == ["ordinary", p["epoch"], p["last_id"]]
-        assert active["status"] in ("running", "technical_hold")
+        assert active["status"] in ("transferring", "running", "technical_hold")
         assert integer(active["aid"]) and active["aid"] + len(active["revived"]) == plan["aid"]
         assert active["debit"] == COST[plan["tier"] - 1] and active["investment"] == plan["investment"]
         assert active["credits"].keys().isdisjoint(active["pending"])
@@ -93,21 +100,22 @@ def check(p):
 
 def persist(p):
     check(p)
-    return json.dumps(p, sort_keys=True), (p["revision"], fingerprint(p))
+    return canonical(dict(profile=p, sha256=fingerprint(p)))
 
 
-def restore(raw, witness, live_key=None):
-    # A witnessed revision is a test assumption. A parseable old backup alone is insufficient.
-    p = json.loads(raw, object_pairs_hook=unique)
+def restore(raw, live_key=None):
+    # A checksum catches damage. Restoring an older intact envelope can roll back all local evidence.
+    envelope = parse(raw)
+    p = envelope["profile"]
+    assert envelope.keys() == {"profile", "sha256"} and envelope["sha256"] == fingerprint(p)
     check(p)
-    assert witness == (p["revision"], fingerprint(p))
     if p["active"] and p["active"]["key"] != live_key:
         p["active"]["status"] = "technical_hold"
     return p
 
 
 def reload_copy(p):
-    return restore(*persist(p), p["active"]["key"] if p["active"] else None)
+    return restore(persist(p), p["active"]["key"] if p["active"] else None)
 
 
 def apply(p, event, *, key=None, revision=None, current=None, pool=(), **args):
@@ -116,11 +124,17 @@ def apply(p, event, *, key=None, revision=None, current=None, pool=(), **args):
     q = deepcopy(p)
     a, plan = q["active"], q["plan"]
     if event == "preview":
-        assert a is None and plan is None
+        assert a is None
         plan = preview(current)
         assert plan["site"] in q["unlocked"]
+        if plan["site"] in q["offers"]:
+            validate(q["offers"][plan["site"]], current)
+        q["offers"][plan["site"]] = plan
         q["last_id"] += 1
         q["plan"] = plan
+    elif event == "cancel":
+        assert a is None and plan
+        q["plan"] = None
     elif event == "boss_loss":
         assert a is None and plan is None and q["boss_stock"] and key == ["boss", q["epoch"], q["last_id"] + 1]
         q["last_id"] += 1
@@ -129,23 +143,27 @@ def apply(p, event, *, key=None, revision=None, current=None, pool=(), **args):
         assert a is None and plan and key == ["ordinary", q["epoch"], q["last_id"]]
         validate(plan, current)
         t = plan["tier"]
-        selected = (plan["site"], plan["variant"], plan["quote"]["edition"])
+        selected = (plan["site"], plan["variant"], plan["quote"]["edition"], plan["layout"]["ticket"])
+        same(current["card"], CARDS[selected], "current offer")
         assert selected in available(pool, t, q["cleared"])
-        assert args["confirmed"] == plan["investment"] <= q["remnants"]
+        assert integer(args["confirmed"]) and args["confirmed"] == plan["investment"] <= q["remnants"]
         if COST[t - 1]:
             assert q["tickets"][t - 2] > 0
             q["tickets"][t - 2] -= 1
         q["remnants"] -= plan["investment"]
-        q["active"] = dict(key=key, status="running", aid=plan["aid"], revived=[],
+        q["active"] = dict(key=key, status="transferring", aid=plan["aid"], revived=[],
                            debit=COST[t - 1], investment=plan["investment"], credits={}, pending={},
                            progress=dict(deaths=[], withdrawn=[], personal_kills=0))
     else:
         assert a and a["key"] == key
-        if event != "interrupted":
+        if event not in ("interrupted", "entry_fault", "control"):
             assert a["status"] == "running"
-        if event in ("pending", "confirm"):
+        if event in ("entry_fault", "control"):
+            assert a["status"] == "transferring"
+            a["status"] = "technical_hold" if event == "entry_fault" else "running"
+        elif event in ("pending", "confirm"):
             token, amount = args["token"], args["amount"]
-            assert token == SOURCE and integer(amount, 1) and token not in a["credits"]
+            assert token == SOURCE and integer(amount, 1) and amount == 2 and token not in a["credits"]
             if event == "pending":
                 assert token not in a["pending"]
                 a["pending"][token] = amount
@@ -185,7 +203,7 @@ def settle(q, result, pool, *, evidence=None, replace=False, promote=False):
         assert a["status"] == "technical_hold"
     bonus, receipt, awards = 0, None, []
     if result == "sealed":
-        assert evidence == proof(q)
+        validate_terminal(q, evidence)
         q["cleared"] = [s for s in NODES if s == site or s in q["cleared"]]
         q["unlocked"] = unlocked(NODES, set(q["cleared"]))
         bonus = 6  # Issue 42 offline fixture
@@ -202,20 +220,48 @@ def settle(q, result, pool, *, evidence=None, replace=False, promote=False):
                comparison=plan["comparison"], result=result, debit=a["debit"], awards=awards,
                investment=a["investment"], earned=sum(a["credits"].values()), pending=a["pending"],
                bonus=bonus, receipt=receipt, personal_kills=kills, observed=evidence or a["progress"])
-    q["history"] = (q["history"] + [row])[-32:]
+    q["history"].append(row)
+    if len(q["history"]) > 32:
+        earlier = q["history"].pop(0)
+        if earlier["pending"] or (earlier["receipt"] or {}).get("status") == "unconfirmed":
+            q["unresolved"].append(earlier)
     q["stats"][result] += 1
+    q["points"] = sum(q["stats"]["sealed"] >= n for n in MILESTONES)
     q["stats"]["personal_kills"] += kills
+    del q["offers"][site]
     q["active"] = q["plan"] = None
 
 
 def proof(p):
     # Synthetic engine evidence for the route replayed in check_atlas. Speed is not a win gate.
     plan = p["plan"]
-    route = CARDS[plan["site"], plan["variant"], plan["quote"]["edition"]]["route"]["plan"]
+    route = plan["route"]["plan"]
     deaths = route["minimum_target_deaths"]
-    return dict(key=p["active"]["key"], route_sha256=route["route_sha256"], resolved=route["encounters"],
-                outstanding=0, dependents=0, deaths=deaths, withdrawn=route["max_withdrawals"],
-                contacts=deaths - 1, personal_kills=deaths - 1, active_s=240, boss_requests=0)
+    return dict(key=p["active"]["key"], route_sha256=route["route_sha256"],
+                resolved_sha256=route["resolved_sha256"], resolved=route["pack_count"],
+                goals_met=True, outstanding=0, replacements=0, dependents=0, deaths=deaths,
+                withdrawn=route["max_withdrawals"], contacts=None, personal_kills=deaths - 1,
+                active_ms=None, elapsed_ms=None, boss_requests=0)
+
+
+def validate_terminal(p, evidence):
+    """Require the full route accounting. Optional measurements never gate a legitimate win."""
+    expected = proof(p)
+    plan = p["plan"]["route"]["plan"]
+    for k in ("deaths", "withdrawn", "personal_kills"):
+        assert integer(evidence[k])
+    assert evidence["deaths"] >= plan["minimum_target_deaths"]
+    assert evidence["withdrawn"] <= plan["max_withdrawals"]
+    assert evidence["deaths"] + evidence["withdrawn"] == plan["planned_primaries"]
+    assert p["active"]["progress"]["personal_kills"] <= evidence["personal_kills"] <= evidence["deaths"]
+    # Footage annotations are imported separately. Never infer contacts from the event ledger.
+    for k in ("active_ms", "elapsed_ms"):
+        assert evidence[k] is None or integer(evidence[k])
+    if evidence["active_ms"] is not None:
+        assert evidence["elapsed_ms"] is not None and evidence["active_ms"] <= evidence["elapsed_ms"]
+    for k in ("deaths", "withdrawn", "personal_kills", "active_ms", "elapsed_ms"):
+        expected[k] = evidence[k]
+    same(evidence, expected, "synthetic terminal evidence")
 
 
 def perform(p, event, **args):
@@ -238,7 +284,7 @@ def start(p, key, pool, stake=0):
     current = dict(fixture(CARDS[key], "base"), investment=stake)
     saved = perform(p, "preview", current=current)
     validate(saved["plan"], current)
-    return perform(saved, "open", pool=pool, current=current, confirmed=stake)
+    return perform(perform(saved, "open", pool=pool, current=current, confirmed=stake), "control")
 
 
 def win(p, pool, **draws):
@@ -265,28 +311,27 @@ def recovery(p, pool):
     again = win(start(p, five, pool), pool, replace=True, promote=True)
     assert again["tickets"] == p["tickets"] and again["cleared"] == p["cleared"]
     assert again["stats"]["sealed"] == p["stats"]["sealed"] + 1
+    p = again
     for _ in range(33):
         p = perform(start(p, one, pool), "abandoned")
     assert len(p["history"]) == 32 and p["cleared"] == again["cleared"] and p["stats"]["abandoned"] >= 33
+    assert again["history"][-1] in p["unresolved"]
 
 
 def writes(before, after):
-    # Before replace, the old copy is authoritative and an incomplete temp is ignored.
-    # After replace, a stale backup must never restore old stock or reopen a dispatch.
-    old, old_proof = persist(before)
-    current, witness = persist(after)
-    assert old_proof[0] + 1 == witness[0]
-    assert restore(old, old_proof, before["active"] and before["active"]["key"]) == before
-    reject(restore, current[:-1], witness)
-    reject(restore, old, witness)
-    reject(restore, current, old_proof)
-    reject(restore, current, None)
-    assert restore(current, witness, after["active"] and after["active"]["key"]) == after
+    old, current = persist(before), persist(after)
+    assert before["revision"] + 1 == after["revision"]
+    assert restore(old, before["active"] and before["active"]["key"]) == before
+    assert restore(current, after["active"] and after["active"]["key"]) == after
+    reject(restore, current[:-1])
+    reject(restore, canonical(dict(profile=after, sha256=fingerprint(before))))
+    # Negative control: even an intact stale copy passes on its own. No trusted witness.
+    assert restore(old)["revision"] < restore(current)["revision"]
 
 
 def migrate_empty(p):
     """No shipped legacy version. Recognise only a validated, empty v2 test profile."""
-    if p["schema_version"] == 3:
+    if p["schema_version"] == 4:
         check(p)
         return p
     assert p == dict(schema_version=2, graph_revision="alpha-2", epoch=p["epoch"],
@@ -331,6 +376,13 @@ def test():
     current = dict(fixture(CARDS[three], "base"), investment=4)
     saved = perform(p, "preview", current=current)
     assert saved["tickets"] == p["tickets"] and saved["remnants"] == 10
+    cancelled = perform(restore(persist(saved)), "cancel")
+    assert cancelled["tickets"] == p["tickets"] and cancelled["remnants"] == 10
+    other = perform(cancelled, "preview", current=fixture(CARDS[one], "base"))
+    assert other["offers"][three[0]] == saved["plan"]
+    blocked(other, "preview", current=dict(current, investment=0))
+    back = perform(other, "preview", current=current)
+    assert back["plan"] == saved["plan"] and back["last_id"] > saved["last_id"]
     for key, val in (("safe_point", None), ("story", False), ("story", None), ("sources", "new"),
                      ("reward_proof", None), ("investment", 0), ("effect_support", None)):
         changed = dict(current, **{key: val})
@@ -345,6 +397,13 @@ def test():
     assert opened["remnants"] == 6 and opened["tickets"] == [0]*4
     writes(saved, opened)
     blocked(opened, "open", current=current, pool=pool, confirmed=4)
+    blocked(opened, "targets")
+    blocked(opened, "fall", token=FALL, safe=True)
+    fault = perform(opened, "entry_fault")
+    blocked(fault, "control")
+    assert fault["active"]["aid"] == 1 and fault["tickets"] == [0]*4
+    assert perform(fault, "interrupted")["remnants"] == 6
+    opened = perform(opened, "control")
     try:
         apply(opened, "pending", revision=saved["revision"], key=opened["active"]["key"],
               token=SOURCE, amount=2)
@@ -356,13 +415,15 @@ def test():
     two_aids = dict(current, aid=2)
     alt = perform(p, "preview", current=two_aids)
     alt = perform(alt, "open", current=two_aids, pool=pool, confirmed=4)
+    alt = perform(alt, "control")
     alt = perform(alt, "fall", token=FALL, safe=True)
     assert alt["active"]["aid"] == 1
     blocked(alt, "fall", token=FALL, safe=True)
     blocked(alt, "confirm", key=["ordinary", p["epoch"], 1], token=SOURCE, amount=2)
-    orphan = restore(*persist(opened))
+    orphan = restore(persist(opened))
     assert orphan["active"]["status"] == "technical_hold"
     assert perform(orphan, "interrupted")["tickets"] == [0]*4
+    blocked(opened, "pending", token=SOURCE, amount=999)
     pending = perform(opened, "pending", token=SOURCE, amount=2)
     assert pending["remnants"] == 6
     blocked(pending, "pending", token=SOURCE, amount=2)
@@ -371,6 +432,11 @@ def test():
         blocked(pending, "confirm", token=token, amount=2)
     earned = perform(pending, "confirm", token=SOURCE, amount=2)
     writes(pending, earned)
+    crash = perform(restore(persist(earned)), "interrupted")
+    assert crash["remnants"] == 8 and crash["tickets"] == [0]*4 and crash["points"] == p["points"]
+    assert crash["history"][-1]["receipt"] is None
+    pending_crash = perform(restore(persist(pending)), "interrupted")
+    assert pending_crash["remnants"] == 6 and pending_crash["history"][-1]["pending"] == {SOURCE: 2}
     active = perform(earned, "targets")
     assert active["remnants"] == 8
     blocked(active, "targets")
@@ -388,7 +454,8 @@ def test():
     assert revived["plan"]["build_options"] == current["build_options"]
     blocked(revived, "fall", token=FALL, safe=True)
     blocked(revived, "confirm", token=SOURCE, amount=2)
-    for bad in (dict(outstanding=1), dict(dependents=1), dict(resolved=0), dict(boss_requests=1),
+    for bad in (dict(outstanding=1), dict(replacements=1), dict(goals_met=False), dict(dependents=1),
+                dict(resolved=0), dict(boss_requests=1), dict(contacts=238), dict(personal_kills=999),
                 dict(withdrawn=1), dict(key=boss_key), dict(route_sha256="changed")):
         blocked(revived, "sealed", evidence=dict(proof(revived), **bad))
     for result in ("failed", "abandoned"):
@@ -403,6 +470,8 @@ def test():
     assert second_loss["tickets"] == [0]*4
     recovery(second_loss, pool)
     sealed = win(revived, pool, replace=True, promote=True)
+    fast = dict(proof(revived), active_ms=1, elapsed_ms=1)  # Boundary test only.
+    assert perform(revived, "sealed", pool=pool, evidence=fast)["remnants"] == 14
     writes(revived, sealed)
     assert sealed["remnants"] == 14 and sealed["tickets"] == [0, 1, 1, 0]
     assert sealed["history"][-1]["bonus"] == 6 and sealed["boss_stock"] == 1
@@ -418,11 +487,11 @@ def test():
         blocked(receipt, "sealed", evidence=proof(revived))
         receipt["history"][-1]["receipt"]["closed"] = False
         reject(check, receipt)
-    for bad in (dict(schema_version=4), dict(graph_revision="alpha-4"), dict(tickets=[0, -1, 0, 0]),
+    for bad in (dict(schema_version=5), dict(graph_revision="alpha-3"), dict(points=99), dict(tickets=[0, -1, 0, 0]),
                 dict(remnants=True), dict(unlocked=list(NODES)), dict(cleared=["icemoor"]),
                 dict(history=sealed["history"] * 2)):
         reject(check, dict(sealed, **bad))
-    reject(restore, '{"schema_version":3,"schema_version":4}', None)
+    reject(restore, b'{"schema_version":3,"schema_version":4}')
     legacy = dict(schema_version=2, graph_revision="alpha-2", epoch="155a125d-03cf-4897-8430-e5f061d8b036",
                   revision=0, last_id=0, cleared=[], unlocked=fresh["unlocked"], plans=[], active=None,
                   history=[], stats=dict(clears=0, failed=0, abandoned=0, interrupted=0, personal_kills=0))
@@ -441,5 +510,4 @@ def test():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run with assertions enabled")
-    CARDS = trials(ATLAS, NODES, TILES)
     test()
