@@ -98,6 +98,39 @@
         "iteminfo.dlc_01"
       ],
       "max_stack": 100
+    },
+    {
+      "section": "TestSpawn",
+      "name": "NIM_Bandit_OneHandAxe_50025",
+      "key": 50025,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "TestSpawn",
+      "name": "NGM_Bandit_Leader_OneHandDagger_50011",
+      "key": 50011,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "TestSpawn",
+      "name": "NHM_Hernand_Soldiers_OneHandSword_53201",
+      "key": 53201,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
     }
   ],
   "problems": []

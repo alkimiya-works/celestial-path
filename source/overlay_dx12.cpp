@@ -925,6 +925,19 @@ void queue_combat_action(uint32_t action, uint32_t profile, const char *label, b
     cp_core_log("Overlay UI: queued combat action %u (profile=%u, '%s').", action, profile, label);
 }
 
+/* Spawn verification harness: spawn [TestSpawn] candidate `index` in front of the player. */
+void queue_test_spawn(uint32_t index, const char *name) {
+    EnterCriticalSection(&g_state_lock);
+    memset(&g_pending_launch, 0, sizeof(g_pending_launch));
+    g_pending_launch.action = CP_UI_ACTION_TEST_SPAWN;
+    g_pending_launch.test_index = index;
+    snprintf(g_pending_launch.label, sizeof(g_pending_launch.label), "Test spawn: %s", name);
+    g_has_pending_launch = true;
+    LeaveCriticalSection(&g_state_lock);
+    InterlockedExchange(&g_atlas_open, 0);
+    cp_core_log("Overlay UI: queued test spawn #%u (%s).", index, name);
+}
+
 static const char *combat_boss_label(uint32_t state) {
     switch (state) {
     case 1: return "ALIVE";
@@ -1225,6 +1238,23 @@ void draw_celestial_atlas_ui() {
             if (run_active || bench_active || snap.combat_alive > 0) {
                 if (ImGui::Button("Abort Run (spawned actors leave)", ImVec2(-1.0f, 30.0f * sc)))
                     queue_combat_action(CP_UI_ACTION_COMBAT_ABORT, 0u, "Atlas: abort", false);
+            }
+
+            /* Spawn verification harness ([TestSpawn] candidates) */
+            if (snap.test_count > 0u && ImGui::CollapsingHeader("Test Spawn (harness)")) {
+                ImGui::TextDisabled("Spawns in front of you. Next hotkey pick: #%u  |  alive %d", snap.test_next,
+                                    snap.test_alive);
+                if (!in_run_field) ImGui::TextDisabled("Test spawns work inside Field 200 / 300.");
+                uint32_t count = snap.test_count < CP_TEST_SPAWN_MAX ? snap.test_count : CP_TEST_SPAWN_MAX;
+                for (uint32_t i = 0; i < count; ++i) {
+                    ImGui::PushID((int)i);
+                    char label[CP_TEST_NAME_LEN + 16];
+                    snprintf(label, sizeof(label), "#%u  %s", i, snap.test_names[i]);
+                    if (!in_run_field) ImGui::BeginDisabled();
+                    if (ImGui::Button(label, ImVec2(-1.0f, 24.0f * sc))) queue_test_spawn(i, snap.test_names[i]);
+                    if (!in_run_field) ImGui::EndDisabled();
+                    ImGui::PopID();
+                }
             }
         }
 

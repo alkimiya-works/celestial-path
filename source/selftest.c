@@ -345,6 +345,90 @@ int main(void) {
         CHECK((uint32_t)CP_RUN_PROFILE_STANDARD == (uint32_t)CP_PROFILE_STANDARD, "UI standard profile id");
     }
 
+    /* 15. Spawn verification harness: test roles, companions, follow-up reports, candidate selection */
+    {
+        const uint32_t player = 0xA0000123u, npc = 0x80000042u, mob = 0xC0000001u, mob2 = 0xC0000002u;
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_NONE, mob, player, false, true) == (int)CP_REL_ENEMY,
+              "forced-hostile test actor vs player -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_NONE, CP_ROLE_TEST_HOSTILE, player, mob, false, true) == (int)CP_REL_ENEMY,
+              "player vs forced-hostile test actor -> Enemy");
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_PACK, mob, mob2, false, true) == (int)CP_REL_ALLY,
+              "forced-hostile test actor joins the warband");
+        CHECK(cp_hostility_override(CP_ROLE_TEST_HOSTILE, CP_ROLE_NONE, mob, npc, false, true) == -1,
+              "forced-hostile test actor leaves NPC relations vanilla");
+        CHECK(cp_hostility_override(CP_ROLE_COMPANION, CP_ROLE_NONE, mob, player, true, true) == -1,
+              "companions are never forced");
+        CHECK(cp_hostility_override(CP_ROLE_COMPANION, CP_ROLE_PACK, mob, mob2, true, true) == -1,
+              "companion vs pack stays vanilla");
+        CHECK((CP_ROLES_ALL & CP_ROLE_BIT(CP_ROLE_COMPANION)) == 0u, "companions are outside CP_ROLES_ALL");
+        CHECK((CP_ROLES_ALL & CP_ROLES_TEST) == CP_ROLES_TEST, "test roles are inside CP_ROLES_ALL");
+        CHECK(CP_ROLE_BIT(CP_ROLE_COMPANION) != 0u && CP_ROLE_COMPANION < 32, "role bit fits the mask");
+        CHECK(strcmp(cp_role_name(CP_ROLE_TEST_HOSTILE), "test-hostile") == 0 &&
+              strcmp(cp_role_name(CP_ROLE_COMPANION), "companion") == 0, "new role names");
+
+        static CpTrackSet ts;
+        memset(&ts, 0, sizeof(ts));
+        CpTracked *parent = cp_track_add(&ts, 0xB0100E95u, 50025u, CP_ROLE_PACK, 0, 1000u);
+        CpTracked *comp = cp_track_add(&ts, 0xB0100E96u, 50025u, CP_ROLE_COMPANION, 0, 1000u);
+        CHECK(parent && comp, "parent and companion tracked");
+        if (parent && comp) {
+            comp->parent_key = parent->key;
+            CHECK(!cp_companion_should_leave(comp, parent, 5000u, 1000u), "companion stays while the parent lives");
+            CHECK(!cp_companion_should_leave(parent, NULL, 5000u, 1000u), "the rule applies to companions only");
+            cp_track_mark_dead(&ts, parent->key, 6000u);
+            CHECK(!cp_companion_should_leave(comp, parent, 7000u, 1000u), "dead parent body still present: stay");
+            cp_track_mark_gone(&ts, parent->key, 8000u);
+            CHECK(parent->removed && parent->removed_tick == 8000u, "removal tick recorded");
+            cp_track_mark_gone(&ts, parent->key, 8500u);
+            CHECK(parent->removed_tick == 8000u, "removal tick kept on repeated polls");
+            CHECK(!cp_companion_should_leave(comp, parent, 8999u, 1000u), "waits for the companion delay");
+            CHECK(cp_companion_should_leave(comp, parent, 9000u, 1000u), "parent gone + delay -> leave");
+            CHECK(cp_companion_should_leave(comp, NULL, 1u, 1000u), "orphan companion leaves");
+            comp->leave_sent = 1;
+            CHECK(!cp_companion_should_leave(comp, parent, 9500u, 1000u), "leave is sent once");
+            CHECK(cp_track_count(&ts, CP_ROLES_ALL, CP_TRACK_ALIVE) == 0u, "companions never count as living run actors");
+
+            CpTracked probe;
+            memset(&probe, 0, sizeof(probe));
+            probe.role = CP_ROLE_TEST_HOSTILE;
+            probe.spawn_tick = 10000u;
+            CHECK(cp_probe_due(&probe, true, 12999u) == 0u, "no report before 3 s");
+            CHECK(cp_probe_due(&probe, true, 13000u) == 1u, "first report at 3 s");
+            CHECK(cp_probe_due(&probe, false, 13000u) == 0u, "unobserved actors get no report");
+            probe.probe_stage = 1;
+            CHECK(cp_probe_due(&probe, true, 19999u) == 0u, "second report waits for 10 s");
+            CHECK(cp_probe_due(&probe, true, 20000u) == 2u, "second report at 10 s");
+            probe.probe_stage = 0;
+            CHECK(cp_probe_due(&probe, true, 25000u) == 2u, "a late poll jumps to the final report");
+            probe.probe_stage = 2;
+            CHECK(cp_probe_due(&probe, true, 99999u) == 0u, "reports end after stage 2");
+            probe.probe_stage = 0;
+            probe.removed = 1;
+            CHECK(cp_probe_due(&probe, true, 13000u) == 0u, "removed actors get no report");
+        }
+
+        CHECK(cp_test_index_wrap(0u, 0u) == 0u && cp_test_index_wrap(5u, 0u) == 0u, "empty list -> index 0");
+        CHECK(cp_test_index_wrap(3u, 3u) == 0u && cp_test_index_wrap(4u, 3u) == 1u, "index wraps");
+        CHECK(CP_TEST_SPAWN_MAX <= 16u, "candidate index fits the 4-bit mailbox argument");
+        LONG word = cp_mailbox_pack(CP_CCMD_TEST, cp_start_arg(200u, CP_TEST_SPAWN_MAX - 1u));
+        CHECK(cp_mailbox_cmd(word) == CP_CCMD_TEST && cp_start_arg_field(cp_mailbox_arg(word)) == 200u &&
+              cp_start_arg_profile(cp_mailbox_arg(word)) == CP_TEST_SPAWN_MAX - 1u, "test spawn mailbox word");
+        uint32_t keys[CP_TEST_SPAWN_MAX];
+        CHECK(cp_parse_u32_list(L"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16", keys, CP_TEST_SPAWN_MAX) == 16u,
+              "16 test keys parsed");
+        CHECK(cp_parse_u32_list(L"1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17", keys, CP_TEST_SPAWN_MAX) == 0u,
+              "17 test keys rejected");
+
+        CpOverlaySnapshot snap;
+        memset(&snap, 0, sizeof(snap));
+        CHECK(sizeof(snap.test_names[0]) >= sizeof("NHM_Hernand_Soldiers_OneHandSword_53201"), "candidate name fits");
+        CpOverlayLaunchRequest lr;
+        memset(&lr, 0, sizeof(lr));
+        lr.action = CP_UI_ACTION_TEST_SPAWN;
+        lr.test_index = 2u;
+        CHECK(lr.action == 6u && lr.test_index == 2u, "test spawn UI action");
+    }
+
     if (failures) {
         fprintf(stderr, "SELFTEST FAILED (%d failures)\n", failures);
         return 1;

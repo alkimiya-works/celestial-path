@@ -35,7 +35,7 @@
 #include "gates_2_06_1.h"
 #include "overlay_bridge.h"
 
-#define CP_VERSION "0.3.0-poc2"
+#define CP_VERSION "0.4.0-dev.1"
 
 /* Return addresses verified by verify_gates.py against CrimsonDesert.exe 1.0.0.3850. */
 #define CP_RET_LOADSLOT_QUEUE          0x98EC6D5u  /* LoadSlot's QueueRequest call (soft .sxdata gate) */
@@ -433,6 +433,7 @@ static void combat_fill_snapshot(CpOverlaySnapshot *snap);
 static void combat_ui_start(uint32_t profile, const char *why);
 static void combat_ui_abort(const char *why);
 static void combat_ui_status(void);
+static void combat_ui_test_spawn_index(uint32_t index, const char *why);
 static void combat_arm_autostart(uint32_t field_key, uint32_t profile);
 static void combat_log_client_status(void);
 
@@ -1023,6 +1024,8 @@ static void execute_overlay_launch(const CpOverlayLaunchRequest *lreq) {
         combat_ui_start(lreq->run_profile, lreq->label[0] ? lreq->label : "Atlas Chronicle run");
     } else if (lreq->action == CP_UI_ACTION_COMBAT_ABORT) {
         combat_ui_abort("Atlas abort");
+    } else if (lreq->action == CP_UI_ACTION_TEST_SPAWN) {
+        combat_ui_test_spawn_index(lreq->test_index, "Atlas test spawn");
     }
 }
 
@@ -1812,7 +1815,9 @@ static void hotkey_loop(void) {
                     break;
                 case 8: combat_ui_abort("Run abort hotkey"); break;
                 case 9: combat_post(CP_CCMD_BENCH, cp_start_arg(combat_current_field(), 0), "Pool bench hotkey"); break;
-                case 10: combat_post(CP_CCMD_TEST, cp_start_arg(combat_current_field(), 0), "Test spawn hotkey"); break;
+                case 10:
+                    combat_ui_test_spawn((GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0, "Test spawn hotkey");
+                    break;
                 }
             }
             down[i] = now;
@@ -1858,7 +1863,7 @@ static DWORD WINAPI start_plugin(void *parameter) {
         log_file = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     }
-    log_message("Celestial Path " CP_VERSION " (PoC #2 combat loop + DX12 Atlas build); pid=%lu.", GetCurrentProcessId());
+    log_message("Celestial Path " CP_VERSION " (PoC #2 combat loop + spawn verification harness + DX12 Atlas build); pid=%lu.", GetCurrentProcessId());
     if (sibling_path(ini, L".ini")) {
         read_config(ini);
         combat_read_config(ini);
@@ -2017,7 +2022,7 @@ done:
 }
 
 __declspec(dllexport) const char *CelestialPathBuildInfo(void) {
-    return "Celestial Path " CP_VERSION " (PoC #2); Crimson Desert " CP_GAME_PATCH " verified executable only";
+    return "Celestial Path " CP_VERSION " (Phase 4 development); Crimson Desert " CP_GAME_PATCH " verified executable only";
 }
 
 __declspec(dllexport) LONG CelestialPathStatus(void) {

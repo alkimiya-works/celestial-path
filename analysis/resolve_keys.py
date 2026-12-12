@@ -13,6 +13,7 @@ Name -> key lines handled (section: names line -> keys line, table):
     [Boss]   Name         -> Key          characterinfo
     [Boss]   HpStatName   -> HpStatKey    statusinfo
     [Reward] ItemName     -> ItemKey      iteminfo (not blocked; Count must fit _maxStackCount)
+    [TestSpawn] Names     -> Keys         characterinfo (spawnable; spawn verification harness, at most 16)
 
 Environment overrides: CD_MODING_SCRIPTS (folder holding cdmw_env.py), CDMW_ROOT (unpacked CDMW alpha.8),
 CRIMSON_DESERT_EXE (bin64\\CrimsonDesert.exe; the game folder is two levels up).
@@ -54,7 +55,9 @@ MAPPINGS = (
     ('Boss', 'Name', 'Key', 'characterinfo', False),
     ('Boss', 'HpStatName', 'HpStatKey', 'statusinfo', False),
     ('Reward', 'ItemName', 'ItemKey', 'iteminfo', False),
+    ('TestSpawn', 'Names', 'Keys', 'characterinfo', True),
 )
+MAX_NAMES = {('Spawn', 'PackNames'): 8, ('Spawn', 'TwistedNames'): 8, ('TestSpawn', 'Names'): 16}
 
 _archives: dict = {}
 
@@ -181,6 +184,9 @@ def main():
         if not names:
             print(f'[{section}] {names_key} is empty; {keys_key} left as is')
             continue
+        limit = MAX_NAMES.get((section, names_key))
+        if limit and len(names) > limit:
+            problems.append(f'[{section}] {names_key} lists {len(names)} names; the ASI reads at most {limit}')
         keys = []
         for name in names:
             hit = resolve(table, name, problems)

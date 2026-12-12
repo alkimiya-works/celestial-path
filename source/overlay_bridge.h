@@ -16,8 +16,13 @@ typedef enum CpUiAction {
     CP_UI_ACTION_ENTER_FIELD_POS = 2,
     CP_UI_ACTION_RETURN_MAIN = 3,
     CP_UI_ACTION_COMBAT_START = 4,   /* start a Chronicle run in the current instance field (run_profile) */
-    CP_UI_ACTION_COMBAT_ABORT = 5    /* abort the run; spawned actors leave */
+    CP_UI_ACTION_COMBAT_ABORT = 5,   /* abort the run; spawned actors leave */
+    CP_UI_ACTION_TEST_SPAWN = 6      /* spawn [TestSpawn] candidate test_index in front of the player */
 } CpUiAction;
+
+/* [TestSpawn] candidate list shared with the overlay (names are ASCII internal character names). */
+#define CP_TEST_SPAWN_MAX 16u
+#define CP_TEST_NAME_LEN 48u
 
 typedef enum CpRunProfile {
     CP_RUN_PROFILE_STANDARD = 0,     /* bandit packs */
@@ -51,6 +56,11 @@ typedef struct CpOverlaySnapshot {
     int32_t combat_overrides;
     uint32_t combat_last_error;
     char combat_phase_name[16];
+    /* Spawn verification harness ([TestSpawn]) */
+    uint32_t test_count;           /* candidates with a resolved key */
+    uint32_t test_next;            /* candidate the hotkey spawns next */
+    int32_t test_alive;            /* living test actors */
+    char test_names[CP_TEST_SPAWN_MAX][CP_TEST_NAME_LEN];
 } CpOverlaySnapshot;
 
 typedef struct CpOverlayLaunchRequest {
@@ -60,6 +70,7 @@ typedef struct CpOverlayLaunchRequest {
     char label[64];
     uint32_t run_profile;      /* CpRunProfile (COMBAT_START, or the auto-started run of an ENTER action) */
     uint32_t auto_start;       /* ENTER_*: start a Chronicle run after arrival */
+    uint32_t test_index;       /* TEST_SPAWN: [TestSpawn] candidate index */
 } CpOverlayLaunchRequest;
 
 typedef struct CpOverlayDiag {

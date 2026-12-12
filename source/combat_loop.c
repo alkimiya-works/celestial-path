@@ -71,7 +71,13 @@ typedef uint32_t (*RelQueryFn)(void *actor_a, void *actor_b, uint8_t static_flag
 
 /* ------------------------------------------------------------------ pure helpers (selftest) ---------- */
 
-enum { CP_ROLE_NONE = 0, CP_ROLE_PACK = 1, CP_ROLE_TWISTED = 2, CP_ROLE_BOSS = 3, CP_ROLE_BENCH = 4, CP_ROLE_TEST = 5 };
+/* TEST keeps vanilla relations; TEST_HOSTILE is forced hostile like a run boss ([TestSpawn] ForceHostile=1).
+ * COMPANION is an extra actor a spawn created next to the primary one (bandit rows apply twice): observed and
+ * sent away after its parent, never counted as a kill, never forced hostile. */
+enum {
+    CP_ROLE_NONE = 0, CP_ROLE_PACK = 1, CP_ROLE_TWISTED = 2, CP_ROLE_BOSS = 3, CP_ROLE_BENCH = 4, CP_ROLE_TEST = 5,
+    CP_ROLE_TEST_HOSTILE = 6, CP_ROLE_COMPANION = 7,
+};
 enum { CP_TRACK_FREE = 0, CP_TRACK_ALIVE = 1, CP_TRACK_DEAD = 2, CP_TRACK_GONE = 3 };
 enum {
     CP_RUN_IDLE = 0,
@@ -88,8 +94,10 @@ enum { CP_PROFILE_STANDARD = 0, CP_PROFILE_TWISTED = 1 };
 
 #define CP_ROLE_BIT(r) (1u << (r))
 #define CP_ROLES_PURGE (CP_ROLE_BIT(CP_ROLE_PACK) | CP_ROLE_BIT(CP_ROLE_TWISTED))
+#define CP_ROLES_TEST  (CP_ROLE_BIT(CP_ROLE_TEST) | CP_ROLE_BIT(CP_ROLE_TEST_HOSTILE))
+/* Every role a spawn request creates directly (companions follow their parent and are excluded). */
 #define CP_ROLES_ALL   (CP_ROLE_BIT(CP_ROLE_PACK) | CP_ROLE_BIT(CP_ROLE_TWISTED) | CP_ROLE_BIT(CP_ROLE_BOSS) | \
-                        CP_ROLE_BIT(CP_ROLE_BENCH) | CP_ROLE_BIT(CP_ROLE_TEST))
+                        CP_ROLE_BIT(CP_ROLE_BENCH) | CP_ROLES_TEST)
 
 static const char *cp_run_phase_name(uint32_t phase) {
     switch (phase) {
@@ -113,6 +121,8 @@ static const char *cp_role_name(uint8_t role) {
     case CP_ROLE_BOSS: return "boss";
     case CP_ROLE_BENCH: return "bench";
     case CP_ROLE_TEST: return "test";
+    case CP_ROLE_TEST_HOSTILE: return "test-hostile";
+    case CP_ROLE_COMPANION: return "companion";
     default: return "none";
     }
 }
@@ -310,9 +320,14 @@ typedef struct CpTracked {
     uint8_t removed;      /* 1 once the actor no longer resolves (reclaimed or despawned) */
     uint8_t leave_sent;   /* RequestLeave (or the abort kill) was issued once */
     uint8_t dead_flag0;   /* status dead byte at spawn; the poll fallback only trusts a 0 -> nonzero change */
+    uint8_t probe_stage;  /* harness follow-up reports already written (test roles and their companions) */
+    uint8_t have_spawn_pos;
+    uint32_t parent_key;  /* COMPANION: key of the primary actor the same spawn request created */
+    float spawn_pos[3];   /* world position right after the spawn (harness movement report) */
     uint64_t spawn_tick;
     uint64_t end_tick;
     uint64_t leave_tick;
+    uint64_t removed_tick; /* when the key stopped resolving */
 } CpTracked;
 
 typedef struct CpTrackSet {
@@ -357,6 +372,7 @@ static bool cp_track_mark_dead(CpTrackSet *s, uint32_t key, uint64_t tick) {
 static bool cp_track_mark_gone(CpTrackSet *s, uint32_t key, uint64_t tick) {
     CpTracked *t = cp_track_find(s, key);
     if (!t) return false;
+    if (!t->removed) t->removed_tick = tick;
     t->removed = 1;
     if (t->state != CP_TRACK_ALIVE) return false;
     t->state = CP_TRACK_GONE;
@@ -383,6 +399,29 @@ static uint32_t cp_track_count(const CpTrackSet *s, uint32_t role_mask, uint8_t 
         if ((role_mask & CP_ROLE_BIT(s->e[i].role)) && (state == CP_TRACK_FREE || s->e[i].state == state)) ++n;
     return n;
 }
+
+/* A companion is sent away once its parent no longer resolves (or was never tracked) for `delay_ms`: if the game
+ * removes it together with its parent, it is already gone by then and nothing is called. */
+static bool cp_companion_should_leave(const CpTracked *companion, const CpTracked *parent, uint64_t now,
+                                      uint32_t delay_ms) {
+    if (!companion || companion->role != CP_ROLE_COMPANION || companion->removed || companion->leave_sent) return false;
+    if (!parent) return true;
+    return parent->removed && now >= parent->removed_tick && now - parent->removed_tick >= delay_ms;
+}
+
+/* Harness follow-up reports for test actors and their companions: stage 1 after 3 s, stage 2 after 10 s. */
+#define CP_PROBE_STAGE1_MS 3000u
+#define CP_PROBE_STAGE2_MS 10000u
+static uint32_t cp_probe_due(const CpTracked *t, bool observed, uint64_t now) {
+    if (!t || !observed || t->removed || t->probe_stage >= 2u || now < t->spawn_tick) return 0;
+    uint64_t age = now - t->spawn_tick;
+    if (t->probe_stage == 0u && age >= CP_PROBE_STAGE1_MS) return age >= CP_PROBE_STAGE2_MS ? 2u : 1u;
+    if (t->probe_stage == 1u && age >= CP_PROBE_STAGE2_MS) return 2u;
+    return 0;
+}
+
+/* Test candidate index for the next hotkey press (wraps; 0 when the list is empty). */
+static uint32_t cp_test_index_wrap(uint32_t index, uint32_t count) { return count ? index % count : 0u; }
 
 /* Lock-free open-addressing key set: inserts happen on the server pump only; reads from any thread. Cleared as a
  * whole between runs (readers seeing a half-cleared table only fall back to the game's own answer). */
@@ -424,11 +463,17 @@ static uint8_t cp_keyset_role(const volatile LONG keys[CP_KEYSET_SIZE], const vo
  *   - our hostile actor vs a player-type actor (key 0xA.......)   -> Enemy (both argument orders)
  *   - two of our hostile actors (bandit pack + twisted soldiers)   -> Ally (one warband, no infighting)
  *   - anything else                                                -> the game's own answer (returns -1 here)
- * Bench/test actors are tracked but never forced (they keep vanilla relations). */
+ * Bench, test and companion actors are tracked but never forced (they keep vanilla relations); a TEST_HOSTILE
+ * actor ([TestSpawn] ForceHostile=1) is forced like a run boss. */
+static bool cp_role_forced_hostile(uint8_t role, bool twisted_enabled) {
+    return role == CP_ROLE_PACK || role == CP_ROLE_BOSS || role == CP_ROLE_TEST_HOSTILE ||
+           (twisted_enabled && role == CP_ROLE_TWISTED);
+}
+
 static int cp_hostility_override(uint8_t role_a, uint8_t role_b, uint32_t key_a, uint32_t key_b,
                                  bool twisted_enabled, bool warband_allied) {
-    bool hostile_a = role_a == CP_ROLE_PACK || role_a == CP_ROLE_BOSS || (twisted_enabled && role_a == CP_ROLE_TWISTED);
-    bool hostile_b = role_b == CP_ROLE_PACK || role_b == CP_ROLE_BOSS || (twisted_enabled && role_b == CP_ROLE_TWISTED);
+    bool hostile_a = cp_role_forced_hostile(role_a, twisted_enabled);
+    bool hostile_b = cp_role_forced_hostile(role_b, twisted_enabled);
     if (hostile_a && hostile_b) return warband_allied ? (int)CP_REL_ALLY : -1;
     if (hostile_a && cp_actor_key_is_player(key_b)) return (int)CP_REL_ENEMY;
     if (hostile_b && cp_actor_key_is_player(key_a)) return (int)CP_REL_ENEMY;
@@ -539,6 +584,14 @@ typedef struct CombatConfig {
     uint16_t reward_endurance;
     bool reward_direct_on_300;
     uint32_t bench_max_spawns;
+    uint32_t test_keys[CP_TEST_SPAWN_MAX];   /* [TestSpawn] Keys (resolved by name: analysis/resolve_keys.py) */
+    uint32_t test_key_count;
+    char test_names[CP_TEST_SPAWN_MAX][CP_TEST_NAME_LEN];
+    uint32_t test_name_count;
+    float test_distance;
+    bool test_force_hostile;
+    bool test_scale_hp;
+    uint32_t companion_leave_delay_ms;
     UINT key_run_start;
     UINT key_run_abort;
     UINT key_pool_bench;
@@ -578,6 +631,12 @@ static CombatConfig combat_config = {
     .reward_endurance = 65535u,
     .reward_direct_on_300 = false,
     .bench_max_spawns = 24,
+    .test_key_count = 0,
+    .test_name_count = 0,
+    .test_distance = 8.0f,
+    .test_force_hostile = true,
+    .test_scale_hp = false,
+    .companion_leave_delay_ms = 1000,
     .key_run_start = '7',
     .key_run_abort = '8',
     .key_pool_bench = '9',
@@ -615,6 +674,7 @@ typedef struct CombatPublished {
     volatile LONG last_error;
     volatile LONG untracked_spawn; /* a spawn may have created an actor we could not identify */
     volatile LONG run_serial;
+    volatile LONG test_alive;      /* TEST / TEST_HOSTILE actors ALIVE */
 } CombatPublished;
 static CombatPublished combat_pub;
 
@@ -632,6 +692,10 @@ typedef struct CombatDiagnostics {
     volatile LONG relquery_overrides;
     volatile LONG handler_calls;
     volatile LONG handler_refusals;
+    volatile LONG companions_seen;       /* extra actors a spawn request applied (tracked as COMPANION) */
+    volatile LONG companions_with_parent;/* gone on their own by the time the companion rule looked */
+    volatile LONG companions_sent;       /* RequestLeave accepted after the parent was gone */
+    volatile LONG companions_refused;    /* outlived the parent and are not a cheat-spawned normal actor */
 } CombatDiagnostics;
 static CombatDiagnostics combat_diag;
 
@@ -944,12 +1008,15 @@ static uint8_t *combat_lease_player_body(CpSelfScope *scope, uint32_t *out_key) 
 }
 
 static void combat_publish(void) {
-    uint32_t alive = 0, gone = 0;
+    uint32_t alive = 0, gone = 0, test_alive = 0;
     for (uint32_t i = 0; i < combat_track.count; ++i) {
         const CpTracked *t = &combat_track.e[i];
-        if (t->state == CP_TRACK_ALIVE && !t->removed) ++alive;
-        if (t->state == CP_TRACK_GONE) ++gone;
+        bool live = t->state == CP_TRACK_ALIVE && !t->removed;
+        if (live && t->role != CP_ROLE_COMPANION) ++alive;   /* companions follow their parent */
+        if (live && (CP_ROLES_TEST & CP_ROLE_BIT(t->role))) ++test_alive;
+        if (t->state == CP_TRACK_GONE && t->role != CP_ROLE_COMPANION) ++gone;
     }
+    InterlockedExchange(&combat_pub.test_alive, (LONG)test_alive);
     uint32_t boss_state = 0;
     if (combat_run.boss_key) {
         const CpTracked *b = cp_track_find(&combat_track, combat_run.boss_key);
@@ -991,6 +1058,117 @@ static void combat_reset_state(const char *why) {
     combat_publish();
 }
 
+/* ------------------------------------------------------------------ spawn harness diagnostics ------- */
+
+static const char *cp_relation_name(uint32_t rel) {
+    switch (rel) {
+    case 0: return "Enemy";
+    case 1: return "Neutral";
+    case 2: return "Ally";
+    default: return "other";
+    }
+}
+
+static volatile LONG combat_companion_logs;
+
+/* Harness: the game's own relation between the player body and a spawned actor (both orders), next to what the
+ * scoped override makes of it. Server thread, actors leased; RelQuery is a pure query (called by AI every frame). */
+static void combat_log_relation(const char *tag, const uint8_t *actor, uint32_t key) {
+    if (!orig_rel_query || !actor) return;
+    CpSelfScope scope;
+    uint32_t pkey = 0;
+    uint8_t *body = combat_lease_player_body(&scope, &pkey);
+    if (body) {
+        uint32_t to_actor = orig_rel_query(body, (void *)actor, 0, NULL) & 0xFFu;
+        uint32_t to_player = orig_rel_query((void *)actor, body, 0, NULL) & 0xFFu;
+        uint8_t role = cp_keyset_role(combat_keyset_keys, combat_keyset_roles, key);
+        int forced = cp_hostility_override(role, CP_ROLE_NONE, key, pkey, combat_twisted_active != 0,
+                                           combat_config.warband_allied);
+        log_message("%s: relation (vanilla) player->actor=%u %s, actor->player=%u %s; scoped override=%s%s.", tag,
+                    to_actor, cp_relation_name(to_actor), to_player, cp_relation_name(to_player),
+                    forced < 0 ? "none" : cp_relation_name((uint32_t)forced),
+                    (forced >= 0 && !combat_hostility_active) ? " (inactive: [Hostility] Enabled=0)" : "");
+    }
+    release_self_player(&scope);
+}
+
+/* Every extra actor the spawn request applied besides the primary one becomes a COMPANION of it. */
+static void combat_track_companions(uint32_t primary, uint32_t char_key, uint8_t pack, const uint32_t *keys,
+                                    uint32_t n, const float *player_pos, uint64_t now, const char *tag, bool detail) {
+    for (uint32_t i = 0; i < n; ++i) {
+        uint32_t k = keys[i];
+        if (!k || k == primary) continue;
+        InterlockedIncrement(&combat_diag.companions_seen);
+        bool verbose = detail || InterlockedIncrement(&combat_companion_logs) <= 6;
+        CpSelfScope scope;
+        uint8_t *actor = lease_realm_actor(k, &scope);
+        if (!actor) {
+            release_self_player(&scope);
+            if (verbose) log_message("%s: companion apply #%u key=0x%08X of 0x%08X does not resolve (gone already).",
+                                     tag, i, k, primary);
+            continue;
+        }
+        CpTracked *t = cp_track_add(&combat_track, k, char_key, CP_ROLE_COMPANION, pack, now);
+        if (t) {
+            const uint8_t *status = combat_status_of(actor);
+            t->dead_flag0 = status ? status[OFF_STATUS_DEAD_FLAG] : 1u;
+            t->parent_key = primary;
+            float at[3];
+            if (combat_server_world_pos(k, at)) {
+                memcpy(t->spawn_pos, at, sizeof(at));
+                t->have_spawn_pos = 1;
+            }
+            cp_keyset_insert(combat_keyset_keys, combat_keyset_roles, k, CP_ROLE_COMPANION);  /* NotifyDead visibility */
+        }
+        if (verbose) {
+            float d = -1.0f;
+            if (t && t->have_spawn_pos && player_pos) {
+                float dx = t->spawn_pos[0] - player_pos[0], dy = t->spawn_pos[1] - player_pos[1];
+                float dz = t->spawn_pos[2] - player_pos[2];
+                d = sqrtf(dx * dx + dy * dy + dz * dz);
+            }
+            log_message("%s: companion apply #%u key=0x%08X of 0x%08X%s, %.2fm from player.", tag, i, k, primary,
+                        t ? "" : " (track set FULL, not tracked)", (double)d);
+            combat_log_actor(tag, actor);
+            if (detail) combat_log_relation(tag, actor, k);
+        }
+        release_self_player(&scope);
+    }
+}
+
+/* Harness follow-up for a living test actor (or a test actor's companion): did it move, how far is the player. */
+static void combat_probe_report(CpTracked *t, uint32_t stage, const uint8_t *actor, uint64_t now) {
+    float at[3] = {0.0f, 0.0f, 0.0f}, player[3] = {0.0f, 0.0f, 0.0f};
+    bool have_at = combat_server_world_pos(t->key, at);
+    uint32_t pkey = (uint32_t)InterlockedCompareExchange(&combat_server_player_key, 0, 0);
+    bool have_player = pkey && combat_server_world_pos(pkey, player);
+    float moved = -1.0f, dist = -1.0f;
+    if (have_at && t->have_spawn_pos) {
+        float dx = at[0] - t->spawn_pos[0], dy = at[1] - t->spawn_pos[1], dz = at[2] - t->spawn_pos[2];
+        moved = sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+    if (have_at && have_player) {
+        float dx = at[0] - player[0], dy = at[1] - player[1], dz = at[2] - player[2];
+        dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+    uint16_t state = 0;
+    if (cp_readable(actor, 0x60)) memcpy(&state, actor + OFF_ACTOR_STATE_WORD, 2);
+    const uint8_t *status = combat_status_of(actor);
+    log_message("Harness +%.0fs: key=0x%08X char=%u role=%s%s moved=%.2fm since spawn, %.2fm from player, state=0x%04X "
+                "dead=%u track=%u.", (double)(now - t->spawn_tick) / 1000.0, t->key, t->char_key, cp_role_name(t->role),
+                t->role == CP_ROLE_COMPANION ? " (companion)" : "", (double)moved, (double)dist, (unsigned)state,
+                status ? (unsigned)status[OFF_STATUS_DEAD_FLAG] : 0xFFu, (unsigned)t->state);
+    t->probe_stage = (uint8_t)stage;
+}
+
+/* Test roles, and companions whose parent is a test role, get the harness follow-up reports. */
+static bool combat_probe_observed(const CpTracked *t) {
+    if (CP_ROLES_TEST & CP_ROLE_BIT(t->role)) return true;
+    if (t->role != CP_ROLE_COMPANION) return false;
+    const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
+    return parent && (CP_ROLES_TEST & CP_ROLE_BIT(parent->role));
+}
+
 /* ------------------------------------------------------------------ spawn / kill / reclaim ----------- */
 
 static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8_t role, uint8_t pack,
@@ -1025,6 +1203,11 @@ static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8
     bool sent = combat_call_troc(&cp_troc_spawn, body, payload, CP_SPAWN_PAYLOAD_SIZE, &res);
     release_self_player(&scope);
     if (!sent) return 0;
+    /* Copy the thread-local apply capture before anything else can call a handler. */
+    uint32_t applied_keys[4];
+    memcpy(applied_keys, t_captured_keys, sizeof(applied_keys));
+    uint32_t applied_listed = res.applied_count < 4u ? res.applied_count : 4u;
+    bool detail = (CP_ROLES_TEST & CP_ROLE_BIT(role)) != 0;   /* harness spawns log every applied actor */
 
     uint32_t key = res.applied_key;
     CpSelfScope spawned_scope;
@@ -1037,6 +1220,10 @@ static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8
         cp_keyset_insert(combat_keyset_keys, combat_keyset_roles, key, role);
         float at[3] = {0.0f, 0.0f, 0.0f};
         bool have_at = combat_server_world_pos(key, at);
+        if (t && have_at) {
+            memcpy(t->spawn_pos, at, sizeof(at));
+            t->have_spawn_pos = 1;
+        }
         float dx = at[0] - player_pos[0], dy = at[1] - player_pos[1], dz = at[2] - player_pos[2];
         log_message("%s: char=%u role=%s pack=%u -> key=0x%08X%s at %s(%.2f, %.2f, %.2f) %.2fm from player "
                     "(B=0x%08X off=(%.1f, %.1f, %.1f) applied=%u).",
@@ -1044,7 +1231,10 @@ static uint32_t combat_spawn_one(uint32_t char_key, const float offset[3], uint8
                     have_at ? "" : "n/a ", (double)at[0], (double)at[1], (double)at[2],
                     (have_at && have_player_pos) ? (double)sqrtf(dx * dx + dy * dy + dz * dz) : -1.0,
                     ref_key, (double)pos[0], (double)pos[1], (double)pos[2], res.applied_count);
-        if (combat_track.count <= 2 || role == CP_ROLE_BOSS) combat_log_actor(tag, spawned);
+        if (detail || combat_track.count <= 2 || role == CP_ROLE_BOSS) combat_log_actor(tag, spawned);
+        if (detail) combat_log_relation(tag, spawned, key);
+        combat_track_companions(key, char_key, pack, applied_keys, applied_listed, have_player_pos ? player_pos : NULL,
+                                now, tag, detail);
     } else if (key) {
         InterlockedExchange(&combat_pub.untracked_spawn, 1);
         log_message("%s: char=%u applied key 0x%08X does not resolve (creation rolled back?); not tracked.", tag, char_key, key);
@@ -1230,6 +1420,13 @@ static void combat_on_death(uint32_t key, uint64_t now, const char *source) {
     if (!t || !cp_track_mark_dead(&combat_track, key, now)) return;
     bool counted = combat_counts_as_kill(t->role) && cp_run_phase_active(combat_run.phase);
     if (counted) ++combat_run.kills;
+    if (t->role == CP_ROLE_COMPANION) {
+        const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
+        log_message("Death (%s): companion key=0x%08X of 0x%08X (parent %s) after %.1fs; not a kill.", source, key,
+                    t->parent_key, !parent ? "untracked" : parent->state == CP_TRACK_ALIVE ? "alive" : "dead or gone",
+                    (double)(now - t->spawn_tick) / 1000.0);
+        return;
+    }
     log_message("Death (%s): key=0x%08X role=%s pack=%u after %.1fs -> kills=%u, purge alive=%u/%u.", source, key,
                 cp_role_name(t->role), (unsigned)t->pack, (double)(now - t->spawn_tick) / 1000.0, combat_run.kills,
                 cp_track_count(&combat_track, CP_ROLES_PURGE, CP_TRACK_ALIVE),
@@ -1251,7 +1448,43 @@ static void combat_drain_deaths(uint64_t now) {
     }
 }
 
-/* Resolve every tracked key: vanished actors, the dead-byte fallback, and delayed reclamation of the dead. */
+/* A companion stopped resolving: did it go together with its parent? */
+static void combat_note_companion_gone(const CpTracked *t, uint64_t now) {
+    const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
+    bool parent_ended = !parent || parent->removed || parent->state != CP_TRACK_ALIVE || parent->leave_sent;
+    if (t->leave_sent) {
+        log_message("Track: companion key=0x%08X of 0x%08X left on request after %.1fs.", t->key, t->parent_key,
+                    (double)(now - t->spawn_tick) / 1000.0);
+        return;
+    }
+    if (parent_ended) InterlockedIncrement(&combat_diag.companions_with_parent);
+    log_message("Track: companion key=0x%08X of 0x%08X %s after %.1fs (parent %s).", t->key, t->parent_key,
+                parent_ended ? "left with its parent" : "VANISHED while its parent lives",
+                (double)(now - t->spawn_tick) / 1000.0,
+                !parent ? "untracked" : parent->removed ? "gone" : parent->state == CP_TRACK_DEAD ? "dead" :
+                parent->leave_sent ? "leaving" : "alive");
+}
+
+/* Companion rule: once its parent has been gone for [Reclaim] CompanionDelayMs, a companion that is still
+ * there is sent away with the same gated RequestLeave (cheat-spawned ServerNormalInGameActor only). */
+static void combat_companion_rule(CpTracked *t, uint8_t *actor, uint64_t now) {
+    const CpTracked *parent = cp_track_find(&combat_track, t->parent_key);
+    if (!cp_companion_should_leave(t, parent, now, combat_config.companion_leave_delay_ms)) return;
+    t->leave_sent = 1;
+    t->leave_tick = now;
+    char why[48];
+    snprintf(why, sizeof(why), "companion of 0x%08X", t->parent_key);
+    if (combat_reclaim_leased(actor, t->key, why)) {
+        InterlockedIncrement(&combat_diag.companions_sent);
+    } else {
+        InterlockedIncrement(&combat_diag.companions_refused);
+        log_message("Track: companion key=0x%08X (%s) outlived its parent 0x%08X; left in place (the instance field "
+                    "unloads it on return).", t->key, cp_rtti_name(actor) ? cp_rtti_name(actor) : "?", t->parent_key);
+    }
+}
+
+/* Resolve every tracked key: vanished actors, the dead-byte fallback, delayed reclamation of the dead, the
+ * companion rule and the harness follow-up reports. */
 static void combat_poll(uint64_t now) {
     for (uint32_t i = 0; i < combat_track.count; ++i) {
         CpTracked *t = &combat_track.e[i];
@@ -1261,7 +1494,10 @@ static void combat_poll(uint64_t now) {
         if (!actor) {
             release_self_player(&scope);
             uint8_t before = t->state;
-            if (cp_track_mark_gone(&combat_track, t->key, now)) {
+            if (t->role == CP_ROLE_COMPANION) {
+                cp_track_mark_gone(&combat_track, t->key, now);
+                combat_note_companion_gone(t, now);
+            } else if (cp_track_mark_gone(&combat_track, t->key, now)) {
                 ++combat_run.gone;
                 log_message("Track: key=0x%08X role=%s %s (no death seen) after %.1fs.", t->key, cp_role_name(t->role),
                             t->leave_sent ? "left on request" : "VANISHED", (double)(now - t->spawn_tick) / 1000.0);
@@ -1275,7 +1511,11 @@ static void combat_poll(uint64_t now) {
             const uint8_t *status = combat_status_of(actor);
             if (status && status[OFF_STATUS_DEAD_FLAG]) combat_on_death(t->key, now, "dead-byte poll");
         }
-        if (t->state == CP_TRACK_DEAD && !t->leave_sent && now - t->end_tick >= combat_config.reclaim_delay_ms) {
+        uint32_t stage = cp_probe_due(t, combat_probe_observed(t), now);
+        if (stage) combat_probe_report(t, stage, actor, now);
+        if (t->role == CP_ROLE_COMPANION) {
+            combat_companion_rule(t, actor, now);
+        } else if (t->state == CP_TRACK_DEAD && !t->leave_sent && now - t->end_tick >= combat_config.reclaim_delay_ms) {
             t->leave_sent = 1;
             t->leave_tick = now;
             combat_reclaim_leased(actor, t->key, "dead body");
@@ -1284,12 +1524,13 @@ static void combat_poll(uint64_t now) {
     }
 }
 
-/* Remove every living tracked actor: RequestLeave when reclamation is available, otherwise the kill cheat. */
+/* Remove every living tracked actor: RequestLeave when reclamation is available, otherwise the kill cheat.
+ * Companions are not touched here: the companion rule sends them away after their parent is gone. */
 static uint32_t combat_remove_alive(uint64_t now, const char *why) {
     uint32_t n = 0;
     for (uint32_t i = 0; i < combat_track.count; ++i) {
         CpTracked *t = &combat_track.e[i];
-        if (t->removed || t->state != CP_TRACK_ALIVE || t->leave_sent) continue;
+        if (t->removed || t->state != CP_TRACK_ALIVE || t->leave_sent || t->role == CP_ROLE_COMPANION) continue;
         CpSelfScope scope;
         uint8_t *actor = lease_realm_actor(t->key, &scope);
         bool left = actor && combat_reclaim_leased(actor, t->key, why);
@@ -1539,22 +1780,47 @@ static void combat_start_bench(uint32_t field_key, uint64_t now) {
     combat_log_child_pool("Pool bench start");
 }
 
-static void combat_test_spawn(uint32_t field_key, uint64_t now) {
+/* Spawn verification harness: [TestSpawn] candidate `index` in front of the player (falls back to the first
+ * [Spawn] PackKeys entry when the candidate list is empty). Allowed beside a run; never counts as a kill. */
+static void combat_test_spawn(uint32_t field_key, uint32_t index, uint64_t now) {
     if (field_key != CP_FIELD_ROGUELIKE && field_key != CP_FIELD_BOSSRUSH) {
         log_message("Test spawn refused: only inside RoguelikeField(200) or BossRushField(300) (field=%u).", field_key);
         return;
     }
-    if (!combat_config.pack_key_count) {
-        log_message("Test spawn refused: [Spawn] PackKeys is empty (run analysis/resolve_keys.py).");
+    uint32_t char_key;
+    const char *name;
+    if (combat_config.test_key_count) {
+        index = cp_test_index_wrap(index, combat_config.test_key_count);
+        char_key = combat_config.test_keys[index];
+        name = index < combat_config.test_name_count ? combat_config.test_names[index] : "?";
+    } else if (combat_config.pack_key_count) {
+        index = 0;
+        char_key = combat_config.pack_keys[0];
+        name = "[Spawn] PackKeys #0";
+    } else {
+        log_message("Test spawn refused: [TestSpawn] Keys and [Spawn] PackKeys are empty (run analysis/resolve_keys.py).");
         return;
     }
-    if (combat_track.count >= CP_TRACK_MAX - 2u) cp_track_compact(&combat_track);
-    const float offset[3] = {0.0f, combat_config.spawn_height, 6.0f};
+    if (combat_track.count >= CP_TRACK_MAX - 4u) cp_track_compact(&combat_track);
+    if (combat_track.count >= CP_TRACK_MAX - 4u) {
+        log_message("Test spawn refused: the track set is full (%u); abort with Ctrl+Alt+8 first.", combat_track.count);
+        return;
+    }
+    uint8_t role = combat_config.test_force_hostile ? CP_ROLE_TEST_HOSTILE : CP_ROLE_TEST;
+    if (role == CP_ROLE_TEST_HOSTILE && combat_config.hostility_enabled) InterlockedExchange(&combat_hostility_active, 1);
+    const float offset[3] = {0.0f, combat_config.spawn_height, combat_config.test_distance};
+    char tag[80];
+    snprintf(tag, sizeof(tag), "Test spawn #%u %s", index, name);
+    log_message("%s: char=%u, %.1fm ahead, %s, HP scaling %s.", tag, char_key, (double)combat_config.test_distance,
+                role == CP_ROLE_TEST_HOSTILE ? "forced hostile" : "vanilla relations",
+                combat_config.test_scale_hp ? "on" : "off");
     combat_log_child_pool("Test spawn (before)");
-    uint32_t key = combat_spawn_one(combat_config.pack_keys[0], offset, CP_ROLE_TEST, 0, now, "Test spawn");
+    uint32_t key = combat_spawn_one(char_key, offset, role, 0, now, tag);
     combat_log_child_pool("Test spawn (after)");
-    log_message("Test spawn: %s. Kill it to verify NotifyDead tracking; its body is reclaimed %u ms after death.",
-                key ? "tracked" : "not tracked", combat_config.reclaim_delay_ms);
+    if (key && combat_config.test_scale_hp) combat_scale_boss(key);
+    log_message("%s: %s. Follow-up reports at +3 s and +10 s; kill it to check NotifyDead; its body is reclaimed "
+                "%u ms after death; Ctrl+Alt+8 sends living test actors away.", tag, key ? "tracked" : "NOT tracked",
+                combat_config.reclaim_delay_ms);
     combat_run.next_poll_tick = now + 500;
 }
 
@@ -1583,9 +1849,9 @@ static void combat_log_status(void) {
                 combat_error_label(combat_run.last_error));
     for (uint32_t i = 0; i < combat_track.count; ++i) {
         const CpTracked *t = &combat_track.e[i];
-        log_message("  #%u key=0x%08X char=%u role=%s pack=%u state=%u removed=%u leaveSent=%u", i, t->key, t->char_key,
-                    cp_role_name(t->role), (unsigned)t->pack, (unsigned)t->state, (unsigned)t->removed,
-                    (unsigned)t->leave_sent);
+        log_message("  #%u key=0x%08X char=%u role=%s pack=%u state=%u removed=%u leaveSent=%u parent=0x%08X", i, t->key,
+                    t->char_key, cp_role_name(t->role), (unsigned)t->pack, (unsigned)t->state, (unsigned)t->removed,
+                    (unsigned)t->leave_sent, t->parent_key);
     }
     log_message("Combat diag: exec=%ld from349=%ld pumpSteps=%ld move=%ld apply=%ld errLookups=%ld notifyDead=%ld/%ld "
                 "ringOverflow=%ld relQuery=%ld overrides=%ld handlers=%ld refusals=%ld.",
@@ -1593,6 +1859,8 @@ static void combat_log_status(void) {
                 combat_diag.apply_calls, combat_diag.error_lookups, combat_diag.notify_dead_tracked,
                 combat_diag.notify_dead_calls, combat_diag.death_ring_overflow, combat_diag.relquery_calls,
                 combat_diag.relquery_overrides, combat_diag.handler_calls, combat_diag.handler_refusals);
+    log_message("Companions: seen=%ld leftWithParent=%ld sentAway=%ld outlivedParent=%ld.", combat_diag.companions_seen,
+                combat_diag.companions_with_parent, combat_diag.companions_sent, combat_diag.companions_refused);
     combat_log_child_pool("Combat status");
 }
 
@@ -1602,7 +1870,7 @@ static void combat_handle_command(LONG word, uint64_t now) {
     case CP_CCMD_START: combat_start_run(cp_start_arg_profile(arg), cp_start_arg_field(arg), now); break;
     case CP_CCMD_ABORT: combat_abort(now, "abort command"); break;
     case CP_CCMD_BENCH: combat_start_bench(cp_start_arg_field(arg), now); break;
-    case CP_CCMD_TEST: combat_test_spawn(cp_start_arg_field(arg), now); break;
+    case CP_CCMD_TEST: combat_test_spawn(cp_start_arg_field(arg), cp_start_arg_profile(arg), now); break;
     case CP_CCMD_STATUS: combat_log_status(); break;
     default: break;
     }
@@ -1783,6 +2051,27 @@ static void combat_ui_status(void) {
     if (combat_config.enabled) InterlockedExchange(&combat_mailbox, cp_mailbox_pack(CP_CCMD_STATUS, 0));
 }
 
+/* Harness candidate selection (hotkey thread and client frame pump). */
+static volatile LONG combat_test_next;          /* candidate the hotkey spawns next */
+static volatile LONG combat_test_last;          /* candidate spawned last (Shift repeats it) */
+
+static void combat_ui_test_spawn_index(uint32_t index, const char *why) {
+    uint32_t count = combat_config.test_key_count;
+    index = cp_test_index_wrap(index, count);
+    InterlockedExchange(&combat_test_last, (LONG)index);
+    InterlockedExchange(&combat_test_next, (LONG)cp_test_index_wrap(index + 1u, count));
+    combat_post(CP_CCMD_TEST, cp_start_arg(combat_current_field(), index), why);
+}
+
+#ifndef CP_SELF_TEST
+/* Ctrl+Alt+0: the next candidate; with Shift: the last one again. */
+static void combat_ui_test_spawn(bool repeat, const char *why) {
+    LONG index = repeat ? InterlockedCompareExchange(&combat_test_last, 0, 0)
+                        : InterlockedCompareExchange(&combat_test_next, 0, 0);
+    combat_ui_test_spawn_index((uint32_t)index, why);
+}
+#endif
+
 static bool combat_blocks_save(void) {
     return combat_config.enabled && (InterlockedCompareExchange(&combat_pub.alive, 0, 0) > 0 ||
                                      cp_run_phase_active((uint32_t)InterlockedCompareExchange(&combat_pub.phase, 0, 0)));
@@ -1882,6 +2171,14 @@ static void combat_fill_snapshot(CpOverlaySnapshot *snap) {
     snap->combat_overrides = (int32_t)InterlockedCompareExchange(&combat_diag.relquery_overrides, 0, 0);
     snap->combat_last_error = (uint32_t)InterlockedCompareExchange(&combat_pub.last_error, 0, 0);
     snprintf(snap->combat_phase_name, sizeof(snap->combat_phase_name), "%s", cp_run_phase_name(snap->combat_phase));
+    snap->test_count = combat_config.test_key_count;
+    snap->test_next = (uint32_t)InterlockedCompareExchange(&combat_test_next, 0, 0);
+    snap->test_alive = (int32_t)InterlockedCompareExchange(&combat_pub.test_alive, 0, 0);
+    for (uint32_t i = 0; i < CP_TEST_SPAWN_MAX; ++i) {
+        const char *name = i < combat_config.test_name_count ? combat_config.test_names[i] : "";
+        if (i < combat_config.test_key_count && !name[0]) name = "(unnamed)";
+        snprintf(snap->test_names[i], sizeof(snap->test_names[i]), "%s", i < combat_config.test_key_count ? name : "");
+    }
 }
 
 static void combat_log_client_status(void) {
@@ -1901,18 +2198,42 @@ static void combat_log_client_status(void) {
 static UINT ini_key(const wchar_t *ini, const wchar_t *name, UINT fallback);   /* CelestialPath.c startup */
 
 static void combat_read_key_list(const wchar_t *ini, const wchar_t *section, const wchar_t *name,
-                                 uint32_t *out, uint32_t *out_count) {
-    wchar_t text[256];
-    GetPrivateProfileStringW(section, name, L"", text, 256, ini);
-    uint32_t tmp[CP_KEY_LIST_MAX];
-    uint32_t n = cp_parse_u32_list(text, tmp, CP_KEY_LIST_MAX);
+                                 uint32_t *out, uint32_t *out_count, uint32_t max) {
+    wchar_t text[512];
+    GetPrivateProfileStringW(section, name, L"", text, 512, ini);
+    uint32_t tmp[CP_TEST_SPAWN_MAX > CP_KEY_LIST_MAX ? CP_TEST_SPAWN_MAX : CP_KEY_LIST_MAX];
+    if (max > CP_COUNT(tmp)) max = (uint32_t)CP_COUNT(tmp);
+    uint32_t n = cp_parse_u32_list(text, tmp, max);
     if (text[0] && !n)
         log_message("Config: [%ls] %ls is malformed (comma-separated numeric keys, max %u); ignored.", section, name,
-                    (unsigned)CP_KEY_LIST_MAX);
+                    (unsigned)max);
     if (n) {
         memcpy(out, tmp, n * sizeof(uint32_t));
         *out_count = n;
     }
+}
+
+/* [TestSpawn] Names: comma-separated ASCII internal names (log and overlay labels only; the keys come from Keys). */
+static uint32_t combat_read_name_list(const wchar_t *ini, const wchar_t *section, const wchar_t *name,
+                                      char out[][CP_TEST_NAME_LEN], uint32_t max) {
+    wchar_t text[1024];
+    GetPrivateProfileStringW(section, name, L"", text, 1024, ini);
+    uint32_t n = 0;
+    const wchar_t *p = text;
+    while (*p && n < max) {
+        while (*p == L' ' || *p == L'\t' || *p == L',') ++p;
+        if (!*p) break;
+        size_t len = 0;
+        while (p[len] && p[len] != L',') ++len;
+        size_t end = len;
+        while (end && (p[end - 1] == L' ' || p[end - 1] == L'\t')) --end;
+        size_t w = 0;
+        for (size_t i = 0; i < end && w + 1 < CP_TEST_NAME_LEN; ++i) out[n][w++] = p[i] < 0x80 ? (char)p[i] : '?';
+        out[n][w] = '\0';
+        ++n;
+        p += len;
+    }
+    return n;
 }
 
 static float combat_read_float(const wchar_t *ini, const wchar_t *section, const wchar_t *name, float fallback,
@@ -1948,8 +2269,8 @@ static void combat_read_config(const wchar_t *ini) {
     c->member_spread = combat_read_float(ini, L"Spawn", L"MemberSpread", c->member_spread, 0.0f, 10.0f);
     c->spawn_height = combat_read_float(ini, L"Spawn", L"Height", c->spawn_height, -2.0f, 10.0f);
     c->spawn_interval_ms = combat_read_u32(ini, L"Spawn", L"IntervalMs", c->spawn_interval_ms, 50, 5000);
-    combat_read_key_list(ini, L"Spawn", L"PackKeys", c->pack_keys, &c->pack_key_count);
-    combat_read_key_list(ini, L"Spawn", L"TwistedKeys", c->twisted_keys, &c->twisted_key_count);
+    combat_read_key_list(ini, L"Spawn", L"PackKeys", c->pack_keys, &c->pack_key_count, CP_KEY_LIST_MAX);
+    combat_read_key_list(ini, L"Spawn", L"TwistedKeys", c->twisted_keys, &c->twisted_key_count, CP_KEY_LIST_MAX);
     c->twisted_per_pack = combat_read_u32(ini, L"Spawn", L"TwistedPerPack", c->twisted_per_pack, 0, 10);
     c->boss_key = combat_read_u32(ini, L"Boss", L"Key", c->boss_key, 0, 0xFFFFFFFFu);
     c->hp_stat_key = combat_read_u32(ini, L"Boss", L"HpStatKey", c->hp_stat_key, 0, 0xFFFFFFFFu);
@@ -1961,6 +2282,13 @@ static void combat_read_config(const wchar_t *ini) {
     c->warband_allied = GetPrivateProfileIntW(L"Hostility", L"WarbandAllied", 1, ini) != 0;
     c->reclaim_enabled = GetPrivateProfileIntW(L"Reclaim", L"Enabled", 1, ini) != 0;
     c->reclaim_delay_ms = combat_read_u32(ini, L"Reclaim", L"DelayMs", c->reclaim_delay_ms, 0, 60000);
+    c->companion_leave_delay_ms = combat_read_u32(ini, L"Reclaim", L"CompanionDelayMs", c->companion_leave_delay_ms,
+                                                  0, 60000);
+    combat_read_key_list(ini, L"TestSpawn", L"Keys", c->test_keys, &c->test_key_count, CP_TEST_SPAWN_MAX);
+    c->test_name_count = combat_read_name_list(ini, L"TestSpawn", L"Names", c->test_names, CP_TEST_SPAWN_MAX);
+    c->test_distance = combat_read_float(ini, L"TestSpawn", L"Distance", c->test_distance, 2.0f, 40.0f);
+    c->test_force_hostile = GetPrivateProfileIntW(L"TestSpawn", L"ForceHostile", 1, ini) != 0;
+    c->test_scale_hp = GetPrivateProfileIntW(L"TestSpawn", L"ScaleHp", 0, ini) != 0;
     c->reward_item_key = combat_read_u32(ini, L"Reward", L"ItemKey", c->reward_item_key, 0, 0xFFFFFFFFu);
     c->reward_count = combat_read_u32(ini, L"Reward", L"Count", c->reward_count, 1, 100);
     c->reward_direct_on_300 = GetPrivateProfileIntW(L"Reward", L"DirectInventoryOnField300", 0, ini) != 0;
@@ -1983,5 +2311,14 @@ static void combat_log_config(void) {
                 c->reward_item_key, c->reward_count, c->reward_direct_on_300, c->bench_max_spawns, c->max_run_seconds);
     if (!c->pack_key_count || !c->boss_key || !c->hp_stat_key || !c->reward_item_key)
         log_message("Combat config: some keys are 0. Resolve them by name with analysis/resolve_keys.py before a run.");
+    log_message("Test spawn harness: %u candidates (%u names), %.1fm ahead, %s, HP scaling %s, companion delay %u ms.",
+                c->test_key_count, c->test_name_count, (double)c->test_distance,
+                c->test_force_hostile ? "forced hostile" : "vanilla relations", c->test_scale_hp ? "on" : "off",
+                c->companion_leave_delay_ms);
+    if (c->test_key_count && c->test_name_count != c->test_key_count)
+        log_message("Test spawn harness: [TestSpawn] Names (%u) and Keys (%u) differ in length; rerun "
+                    "analysis/resolve_keys.py --write.", c->test_name_count, c->test_key_count);
+    for (uint32_t i = 0; i < c->test_key_count; ++i)
+        log_message("  candidate #%u: %s = %u", i, i < c->test_name_count ? c->test_names[i] : "?", c->test_keys[i]);
 }
 #endif /* !CP_SELF_TEST */
