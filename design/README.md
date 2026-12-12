@@ -9,10 +9,10 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
-| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [offline survey](TILESETS.md#reproduce) | Review [seven held locations](TILESETS.md#field-cards), [route and edition dependencies](TILESETS.md#availability-and-rewards) and [maintainer checks](TILESETS.md#maintainer-protocol). This supplies the tileset draft listed below. |
+| [Map tilesets](TILESETS.md) · [site draft](data/tilesets.json) · [offline survey](TILESETS.md#reproduce) | Review [seven held sites](TILESETS.md#field-cards) under the 320-slot proposal. Check [both free starts](TILESETS.md#opening-retreat-and-survey-radius), [movement](TILESETS.md#which-movement-changes-spacing), [the v4 Atlas handoff](TILESETS.md#profile-handoff) and [maintainer trials](TILESETS.md#maintainer-protocol). |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
 
-The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The remaining planned drafts in `design/data/` are `objectives.json`, `tiers.json`, `modifiers.json`, `rewards.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 

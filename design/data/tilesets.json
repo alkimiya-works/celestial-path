@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "status": "pending_playtest",
   "game_patch": "2.06.1",
   "field": "RoguelikeField",
@@ -10,16 +10,20 @@
     "pursuit_m": 4,
     "replacement_max_m": 20,
     "replacement_error_probe_m": 2,
+    "opening_retreat_m": 4,
+    "floor_clearance": "hold",
+    "safe_return": "hold",
     "live_entry_approved": false
   },
   "admission": {
     "minimum_active_s": 300,
-    "preferred_faced": [100, 300],
+    "contact_ceiling": null,
     "live_allowlist": [],
-    "objective_schema_version": 4,
-    "tier_schema_version": 3,
+    "objective_schema_version": 5,
+    "tier_schema_version": 4,
+    "modifier_schema_version": 4,
     "reward_schema_version": 4,
-    "reward_revision": "overlap.1",
+    "reward_revision": "overlap.2",
     "storage": "external_profile_only",
     "actual_active_s": null,
     "actual_faced": null
@@ -44,9 +48,9 @@
         "objective": "purge",
         "tier": 1,
         "risk": "standard",
-        "radius_spread_m": [[14, 6]],
+        "radius_spread_m": [[16, 10]],
         "playable_radius_estimate_m": 28,
-        "survey_radius_m": 58,
+        "survey_radius_m": 62,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -73,9 +77,9 @@
         "objective": "hunt",
         "tier": 1,
         "risk": "standard",
-        "radius_spread_m": [[14, 6]],
+        "radius_spread_m": [[16, 10]],
         "playable_radius_estimate_m": 29,
-        "survey_radius_m": 59,
+        "survey_radius_m": 63,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -101,9 +105,9 @@
         "objective": "twisted_chronicle",
         "tier": 2,
         "risk": "standard",
-        "radius_spread_m": [[13.5, 6], [16, 6]],
+        "radius_spread_m": [[15, 10], [18, 10]],
         "playable_radius_estimate_m": 31,
-        "survey_radius_m": 61,
+        "survey_radius_m": 67,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -130,9 +134,9 @@
         "objective": "purge",
         "tier": 3,
         "risk": "standard",
-        "radius_spread_m": [[14, 5.5], [14, 6.25]],
+        "radius_spread_m": [[16, 9], [16, 11]],
         "playable_radius_estimate_m": 30,
-        "survey_radius_m": 60,
+        "survey_radius_m": 65,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -160,9 +164,9 @@
         "objective": "hunt",
         "tier": 4,
         "risk": "higher",
-        "radius_spread_m": [[13, 5.5]],
+        "radius_spread_m": [[14, 9]],
         "playable_radius_estimate_m": 27,
-        "survey_radius_m": 57,
+        "survey_radius_m": 58,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "dispatch", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -189,9 +193,9 @@
         "objective": "twisted_chronicle",
         "tier": 2,
         "risk": "standard",
-        "radius_spread_m": [[13.5, 6], [16, 6]],
+        "radius_spread_m": [[15, 10], [18, 10]],
         "playable_radius_estimate_m": 31,
-        "survey_radius_m": 61,
+        "survey_radius_m": 67,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "broken_ranks", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
@@ -218,9 +222,9 @@
         "objective": "purge",
         "tier": 5,
         "risk": "higher",
-        "radius_spread_m": [[12.5, 5.5], [18, 7.5], [18, 8]],
+        "radius_spread_m": [[13, 9], [18, 12], [19, 11]],
         "playable_radius_estimate_m": 34,
-        "survey_radius_m": 68,
+        "survey_radius_m": 72,
         "schedules": [
           {"variant": "normal", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}},
           {"variant": "crossroads", "site_approval": "hold", "reward_proof": {"material": null, "socket": null}}
