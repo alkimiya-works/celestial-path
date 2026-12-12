@@ -10,7 +10,7 @@ from math import prod
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_rewards import DESIGN, check_all, controls, inputs, load
+from check_rewards import DESIGN, ROUTES, check_all, controls, inputs, load, resolve, routes
 
 
 def rounded(value, places=2):
@@ -142,6 +142,27 @@ def saturation(weights, doc):
     print("One remaining socket saturates by four deliveries. Checked surplus at 1, 4 and 10.")
 
 
+def proof_costs(docs, study):
+    """Replay one ordered selective finish per route. Times never follow from these counts."""
+    obj = docs["objectives"]
+    for row in routes(obj):
+        plan, roles, goals = resolve(obj, row)
+        thresholds, minimum, withdrawals, pending = ROUTES[row["id"], row["variant"]]
+        cumulative, counts = set(), []
+        for i, options in enumerate(goals.values(), 1):
+            assert not cumulative.intersection(options[0])
+            cumulative.update(options[0])
+            if i in thresholds:
+                counts.append(len(cumulative))
+        assert len(cumulative) == minimum and len(roles) - minimum == withdrawals
+        assert sum(k[2] == plan["pack_count"] for k in roles.keys()-cumulative) == pending
+        assert f'| {row["title"]} | {" / ".join(map(str, counts))} | {withdrawals} | {pending} |' in study
+    odds = next(w["hunt"] for w in docs["rewards"]["weights_pct"] if w["tier"] == 4 and w["risk"] == "higher")
+    assert sum(i*p for i, p in enumerate(odds, 1)) == 149
+    assert all(149 < plan["minimum_target_deaths"] <= 320 for plan in docs["tiers"]["routes"])
+    print("Verified 24 proof counts in schedule order, including selective exits and all-death finishes.")
+
+
 def economics(docs, study):
     p = docs["progression"]
     e = p["economy"]
@@ -162,6 +183,7 @@ def economics(docs, study):
             ("Control", F(str(e["setup_min"])), e["seal_min"], e["loss_min"], (2, 4, 6)),
             ("Fast", F(1, 2), 4, 2, (1, 2, 3)),
             ("Cheap reset", F(1, 10), 8, 4, (F(2, 5), 1, F(5, 2))),
+            ("Slow return", F(2), 8, 4, (2, 4, 6)),
         ):
             wall = setup+lower*win+(1-lower)*loss
             rate = (lower*(earned[4]+e["seal_by_tier"][0])+(1-lower)*earned[2])/wall
@@ -171,6 +193,11 @@ def economics(docs, study):
             assert line in study, line
             if budget == "Cheap reset":
                 assert (max(rates[1:4]) < rate) == (trial == "C")
+                # Exit while full proof awaits a departure. Compare exact fractions on both sides.
+                tie = 2*F(77, 1)/F("54.5" if trial == "C" else "55") - F(1, 10)
+                assert rates[4] == tie and earned[-1]/(setup + tie) == rate
+                assert earned[-1]/(setup + tie - F(1, 1000)) > rate > earned[-1]/(setup + tie + F(1, 1000))
+                assert (earned[-1]/(setup + F("2.71")) > rate) == (trial == "C")
         # Tier III after losing the last ticket. Earn replacement from free I with no reserve.
         setup, win, loss = F(str(e["setup_min"])), e["seal_min"], e["loss_min"]
         recovery = (n1+n2)*(setup+lower*win+(1-lower)*loss)
@@ -229,6 +256,9 @@ def check_import():
     sample = dict(schema_version=1, source="footage", runs=[row])
     totals = observations(sample)["synthetic", "fail", 4]
     assert totals["active"] == 3 and totals["contacts"] == 2 and totals["net"] == F(-7, 2)
+    full = row | dict(engaged_primary_ids=[str(i) for i in range(320)], result="abandon", earned=8)
+    trial = observations(sample | dict(runs=[full]))["synthetic", "abandon", 4]
+    assert trial["contacts"] == 320 and trial["net"] == -2
     for change in (dict(source="log"), dict(runs=[row, row]), dict(runs=[]),
                    *(dict(runs=[row | update]) for update in (dict(seal_bonus=1), dict(earned=True),
                      dict(active_intervals_s=[[1, 4], [3, 7]]), dict(engaged_primary_ids=2), dict(marks_per_unit=3)))):
@@ -252,6 +282,7 @@ if __name__ == "__main__":
     compare(weights, study)
     ledger(weights, study, docs["progression"])
     saturation(weights, study)
+    proof_costs(docs, study)
     economics(docs, study)
     check_import()
     if args.observations:

@@ -13,13 +13,23 @@ from tempfile import TemporaryDirectory
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from reward_replay import STOPS, replay, check_admission, check_delivery
+from reward_replay import STOPS, replay, check_admission, check_delivery, check_pacing
 
 DESIGN = Path(__file__).resolve().parents[2] / "design"
 FIX = Path(__file__).resolve().parent / "fixtures/pr32"
 DATA = DESIGN / "data"
 HOLD = "hold_for_live_verification"
 GOALS = ("purge", "hunt", "twisted_chronicle")
+# Independent review points. Each tuple gives four crossings, minimum deaths,
+# maximum withdrawals and possible pack-eight survivors after earlier departures.
+ROUTES = {
+    ("purge", "normal"): ((20, 40, 60, 80), 320, 0, 0),
+    ("hunt", "normal"): ((20, 40, 60, 80), 256, 64, 9),
+    ("twisted_chronicle", "normal"): ((14, 28, 42, 55), 256, 64, 6),
+    ("purge", "crossroads"): ((20, 40, 60, 80), 320, 0, 0),
+    ("hunt", "dispatch"): ((20, 40, 60, 80), 280, 40, 9),
+    ("twisted_chronicle", "broken_ranks"): ((17, 33, 49, 65), 280, 40, 6),
+}
 
 
 def unique(pairs):
@@ -66,7 +76,8 @@ def inputs(root=DATA, verbose=True):
         path = root / f"{key}.json"
         actual = supplied(path)
         if verbose:
-            print("CHECKOUT" if actual else "FIXTURE pr32", path.name)
+            print("CHECKOUT" if actual else "FIXTURE pr32", path.name,
+                  "(historical comparison only)" if key == "progression" else "")
         spec = load(FIX / path.name)
         value = load(path) if actual else deepcopy(spec)
         if key == "objectives" and actual:
@@ -83,8 +94,12 @@ def inputs(root=DATA, verbose=True):
             else:
                 value = spec
         elif key == "progression" and actual:
-            # Only the shared economics, measurement state and comparison sites feed rewards.
-            for section in ("paths", "masteries", "links", "builds", "combat"):
+            # Only these v2 comparisons are shared. Never import old limits or plans.
+            sections = {"paths", "masteries", "links", "builds", "combat"}
+            if (set(value) != set(spec) | sections | {"points_after_seals"}
+                    or not isinstance(value["points_after_seals"], list) or not value["points_after_seals"]):
+                raise ValueError("unknown progression revision")
+            for section in sections:
                 if not isinstance(value[section], dict) or not value[section]:
                     raise ValueError("incomplete progression draft")
             if not isinstance(value["journey"]["starts"], list) or not value["journey"]["starts"]:
@@ -137,11 +152,12 @@ def resolve(obj, row):
                     continue
                 if rule == "pursuit" and not any(m["role"] == "escort" for m in members):
                     continue
-                if len(aliases) == 4 and aliases[0] != aliases[3] and aliases[1] != aliases[2]:
+                swaps = (rule["swap"] for rule in spec["formation"].values())
+                if len(aliases) == 4 and all(members[a-1] != members[b-1] for a, b in swaps):
                     eligible.append(g)
             sizes.append(sum(len(g["members"]) for g in groups))
             packs.append(dict(chapter=chapter, direction=(p-1) % obj["shared"]["setup"]["ring"], groups=groups))
-            if eligible and p != 1 and p != sum(map(len, row["schedule"])):
+            if eligible and p not in spec["excluded_packs"]:
                 pool[chapter].append((p, eligible))
 
     def index(label, n, options):
@@ -159,6 +175,8 @@ def resolve(obj, row):
         draws.append([p, g, mark])
 
     goals = {k: tuple(v.values()) for k, v in proof.items()}
+    assert sizes == [40]*8 and len(roles) == 320
+    assert len(draws) == 6 and draws[-1][0] == 8
     required = sum(min(map(len, options)) for options in goals.values())
     plan = dict(pack_count=len(packs), pack_sizes=sizes, group_count=sum(len(p["groups"]) for p in packs),
                 planned_primaries=len(roles), minimum_target_deaths=required,
@@ -172,9 +190,16 @@ def resolve(obj, row):
 
 
 def geometries(tiers, mods):
-    limits, decision = mods["limits"], mods["risk"]["higher_if_any"]
+    limits = mods["limits"]
     setup = tiers["shared"]["setup"]
-    result = {}
+    labels = {}
+    assert set(mods["risk"]) == {"standard", "higher"}
+    for risk, triples in mods["risk"].items():
+        for triple in triples:
+            assert len(triple) == 3 and all(type(n) is int for n in triple)
+            assert tuple(triple) not in labels
+            labels[tuple(triple)] = risk
+    result, candidates = {}, 0
     for tier in tiers["tiers"]:
         t = tier["tier"]
         axes = []
@@ -184,22 +209,24 @@ def geometries(tiers, mods):
             assert int(bool(choices)) == tier[slot + "es"]
             axes.append(choices or [(setup[field], None)])
         for (r, prefix), (s, suffix) in product(*axes):
+            candidates += 1
             if [prefix, suffix] in mods["selection"]["excluded_pairs"]:
                 continue
             if not (limits["radius_m"][0] <= r <= limits["radius_m"][1]
                     and limits["spread_m"][0] <= s <= limits["spread_m"][1]
                     and r-s >= limits["min_radius_minus_spread_m"] and r+s <= limits["max_radius_plus_spread_m"]
-                    and 2*s*sin(pi/setup["wave_size"]) >= limits["min_member_chord_m"]
-                    and 2*r*sin(pi/setup["ring"])-2*s + 1e-10 >= limits["min_adjacent_circle_gap_m"]):
+                    and 2*s*sin(pi/setup["wave_size"]) >= limits["min_member_chord_m"]):
                 continue
-            high = r <= decision["radius_at_most_m"] or r+s >= decision["outer_reach_at_least_m"]
             assert (t, r, s) not in result
-            result[t, r, s] = "higher" if high else mods["risk"]["default"]
+            result[t, r, s] = labels[t, r, s]
+    assert candidates == 20 and result == labels
+    assert mods["selection"]["requires_dynamic_occupancy"] is True
+    same(mods["selection"]["weight_per_legal_tuple"], 1, "layout weight")
     assert {k for k, v in result.items() if v == "higher"} == {
-        (4, 13, 5.5), (5, 12.5, 5.5), (5, 18, 7.5), (5, 18, 8)}
+        (4, 14, 9), (5, 13, 9), (5, 18, 12), (5, 19, 11)}
     assert {k for k, v in result.items() if v == "standard"} == {
-        (1, 14, 6), (2, 13.5, 6), (2, 16, 6), (3, 14, 5.5), (3, 14, 6.25),
-        (4, 16, 6.5), (4, 16, 7), (5, 17, 7.5)}
+        (1, 16, 10), (2, 15, 10), (2, 18, 10), (3, 16, 9), (3, 16, 11),
+        (4, 17, 11), (4, 17, 12), (5, 18, 11)}
     return result
 
 
@@ -224,7 +251,16 @@ def controls(progress, data):
 def validate(docs):
     obj, tiers, mods, progress, data = (docs[k] for k in ("objectives", "tiers", "modifiers", "progression", "rewards"))
     terminal = obj["shared"]["terminal"]
-    same([obj["schema_version"], tiers["schema_version"], mods["schema_version"]], [4, 3, 3], "schemas")
+    same([obj["schema_version"], tiers["schema_version"], mods["schema_version"]], [5, 4, 4], "schemas")
+    same(tiers["shared"]["objective_schema_version"], 5, "tier linkage")
+    for field in ("setup", "guard", "contacts", "terminal"):
+        same(tiers["shared"][field], obj["shared"][field], field)
+    same(tiers["shared"]["draw"], dict(revision="ink.3", mode="effect", seed=17), "draw")
+    same(obj["shared"]["guard"]["max_replacements"], 48, "replacement limit")
+    assert tiers["shared"]["contact_ceiling"] is obj["admission"]["contact_ceiling"] is None
+    assert tiers["shared"]["minimum_active_s"] == obj["admission"]["minimum_active_s"] == 300
+    same([t["entry_tickets"] for t in tiers["tiers"]], [0, 1, 1, 1, 1], "tickets")
+    check_pacing(obj["shared"]["setup"], tiers["shared"]["stress_packs"])
     assert obj["status"] == tiers["status"] == mods["status"] == HOLD
     assert obj["example_field"] == tiers["shared"]["field"] == "RoguelikeField"
     assert obj["admission"]["live_allowlist"] == tiers["shared"]["live_allowlist"] == []
@@ -235,9 +271,9 @@ def validate(docs):
     assert terminal["settlement_identity"] == ["kind", "run"]
     assert obj["shared"]["contacts"] == dict(source="timecoded_footage_only",
         count_once="first_live_exchange_with_bound_primary", actual_faced=None, actual_active_s=None)
-    assert progress["targets"] == {"active_s": 300, "engaged": [100, 300]}
+    same(progress["targets"], {"active_s": 300, "engaged": [100, 300]}, "historical v2 comparison")
     same({k: v for k, v in data.items() if k not in ("families", "ordinary_cards", "weights_pct", "earning_trial")},
-         dict(schema_version=4, revision="overlap.1", objective_schema_version=obj["schema_version"],
+         dict(schema_version=4, revision="overlap.2", objective_schema_version=obj["schema_version"],
               tier_schema_version=tiers["schema_version"], delivery_mode=None, progression_storage="external_profile_only",
               status=HOLD, field="RoguelikeField", live_allowlist=[], scope="ordinary", trigger=terminal["clear"],
               settlement_identity=terminal["settlement_identity"], boss_requests=0, elite_bonus=False,
@@ -284,16 +320,27 @@ def check_all(docs):
     rows = routes(obj)
     assert obj["shared"]["stops"] == STOPS
     study = (DESIGN / "REWARDS.md").read_text("utf-8")
-    for row, reference, n, left in zip(rows, tiers["routes"], [60, 75, 56, 65, 75, 63],
-                                      [0, 9, 6, 0, 9, 6], strict=True):
+    assert f'revision `{rewards["revision"]}`' in study
+    for tier in tiers["tiers"]:
+        pairs = [f"({r}, {s})" + ("★" if layouts[t, r, s] == "higher" else "")
+                 for t, r, s in sorted(layouts) if t == tier["tier"]]
+        assert f'| {tier["reward_band"]} | {", ".join(pairs)} |' in study
+    plans = {}
+    assert [(r["id"], r["variant"]) for r in rows] == list(ROUTES)
+    for row, reference in zip(rows, tiers["routes"], strict=True):
+        key = row["id"], row["variant"]
+        thresholds, minimum, withdrawals, left = ROUTES[key]
+        n = thresholds[-1]
         plan, roles, goals = resolve(obj, row)
         same(dict(id=row["id"], variant=row["variant"], **plan), reference, "tier route")
-        thresholds = [(n*q+99)//100 for q in arms["C"]]
+        plans[key] = plan
+        assert plan["minimum_target_deaths"] == minimum and plan["max_withdrawals"] == withdrawals
+        assert len(goals) == n and tuple((n*q+99)//100 for q in arms["C"]) == thresholds
         counts = " / ".join(map(str, thresholds))
-        assert f'| {plan["group_count"]} | {n} | {counts} | {left} |' in study
+        assert f'| {row["title"]} | {minimum} | {withdrawals} | {n} | {counts} | {left} |' in study
         print(row["title"], "goals", n, "first proof per stage", thresholds, "final withdrawals", left)
         for arm in arms.values():
-            replay(roles, goals, arm, n, left)
+            replay(roles, goals, arm, thresholds, left)
     weights = {}
     for row in rewards["weights_pct"]:
         label = f'{row["band"]} {row["risk"]}'
@@ -306,19 +353,24 @@ def check_all(docs):
             weights[row["tier"], row["risk"], goal] = probs
         assert "| " + " | ".join(text) + " |" in study
     assert len(weights) == 21
-    offers = set()
+    offers = defaultdict(list)
+    schedules = set()
     draws = 0
     for card in rewards["ordinary_cards"]:
         t, risk, goal = card["tier"], card["risk"], card["objective"]
-        assert any(t == level and risk == band for (level, _, _), band in layouts.items())
+        pairs = sorted((r, s) for (level, r, s), band in layouts.items() if t == level and risk == band)
+        assert pairs
         probs = weights[t, risk, goal]
+        tier = tiers["tiers"][t-1]
         for row in rows:
             if row["id"] != goal:
                 continue
+            plan = plans[goal, row["variant"]]
             for edition in ("material", "socket"):
                 family = rewards["families"][card[edition]]
                 assert family["review"] == edition
-                offers.add((card["site"], row["variant"], edition))
+                identity = card["site"], row["variant"], edition
+                assert identity not in offers
                 outcomes = Counter()
                 for roll in range(100):
                     i = next(i for i in range(3) if roll < sum(probs[:i+1]))
@@ -326,15 +378,29 @@ def check_all(docs):
                     outcomes[names[i if len(names) > 1 else 0], family["counts"][i]] += 1
                     draws += 1
                 assert list(outcomes.values()) == probs
-    assert len(offers) == 28 and draws == 2800
-    example = rewards["ordinary_cards"][5]
-    check_admission(example | dict(revision=rewards["revision"], fee=16, edition="material",
-                                   arm=rewards["earning_trial"]["arm"], mode="inventory"))
+                for index, (r, s) in enumerate(pairs):
+                    schedules.add((card["site"], row["variant"], r, s, risk))
+                    offers[identity].append(dict(
+                        revision=rewards["revision"], site=card["site"], objective=goal, variant=row["variant"],
+                        edition=edition, family=card[edition], outcomes=[(*k, v) for k, v in outcomes.items()],
+                        tier=t, band=tier["reward_band"], risk=risk, tickets=tier["entry_tickets"],
+                        radius_m=r, spread_m=s, layout_index=index, ordered_pairs=pairs,
+                        route_sha256=plan["route_sha256"], resolved_sha256=plan["resolved_sha256"],
+                        draw=tiers["shared"]["draw"], arm=rewards["earning_trial"]["arm"],
+                        fee=0, mode=rewards["delivery_mode"]))
+    assert len(offers) == 28 and draws == 2800 and sum(map(len, offers.values())) == 48
+    assert Counter(k[-1] for k in schedules) == {"standard": 16, "higher": 8}
+    assert sum(len(v) for v in offers.values() if v[0]["family"] == "component") == 12
+    assert sum(len(v) for v in offers.values() if v[0]["objective"] != "purge") == 24
+    check_admission(offers, digest)
     old = load(FIX / "historical_grant.json")
-    assert old["schema_version"] == 1 and old["scope"] == "engineering_control_only"
+    same(old["schema_version"], 1, "historical control")
+    assert set(old) == {"schema_version", "scope", "source", "grant_fixtures"}
+    assert old["scope"] == "engineering_control_only"
     assert old["source"] == "12d675586ef77a3411da4d810b4f6faf2ed0f300"
     check_delivery(old["grant_fixtures"])
-    print("6 route and roster hashes, 36 marks, 12 geometries, 21 distributions, 28 held offers, 2800 draws.")
+    print("6 route and roster hash pairs, 36 marks, 12 layouts, 21 distributions, 28 held offers, 2800 draws.")
+    print("24 site/route/layout combinations, 48 layout editions, 48 ordered same-risk swaps rejected.")
     print("A/B/C and isolated grant controls passed. No active time or contact measurements.")
 
 
@@ -357,7 +423,13 @@ def negatives(docs):
                 reject(lambda: validate(inputs(root, False)))
             if key != "rewards":
                 path.unlink()
-    for key, path, bad in (
+    risk = docs["modifiers"]["risk"]
+    standard, higher = risk["standard"], risk["higher"]
+    mutations = (
+        ("rewards", ["revision"], "overlap.1"),
+        ("rewards", ["tier_schema_version"], 3),
+        ("rewards", ["objective_schema_version"], 4),
+        ("rewards", ["ordinary_cards", 0, "site"], "stonemire"),
         ("rewards", ["ordinary_cards", 2, "risk"], "higher"),
         ("rewards", ["ordinary_cards", 5, "risk"], "standard"),
         ("rewards", ["families", "component", "items", 0], "Spider_Poison"),
@@ -368,17 +440,31 @@ def negatives(docs):
         ("rewards", ["weights_pct", 6, "purge"], [58, 34, 8]),
         ("objectives", ["shared", "hud", "clear"], "old label"),
         ("objectives", ["objectives", 0, "schedule", 0, 0, 0], "wall"),
-        ("modifiers", ["risk", "higher_if_any", "radius_at_most_m"], 14),
+        ("objectives", ["schema_version"], 4),
+        ("tiers", ["schema_version"], 3),
+        ("tiers", ["shared", "objective_schema_version"], 4),
+        ("tiers", ["shared", "contact_ceiling"], 300),
+        ("tiers", ["routes", 0, "route_sha256"], "0"*64),
+        ("tiers", ["routes", 0, "resolved_sha256"], "0"*64),
+        ("modifiers", ["schema_version"], 3),
+        ("modifiers", ["risk", "standard"], standard[1:]),
+        ("modifiers", ["risk", "higher"], higher + [standard[0]]),
+        ("modifiers", ["risk", "higher"], higher + [[4, 17, 9]]),
+        ("modifiers", ["risk", "standard", 0, 0], True),
+        ("modifiers", ["risk", "standard", 0, 1], 16.0),
+        ("modifiers", ["risk"], risk | {"default": "standard"}),
+        ("modifiers", ["risk"], dict(standard=standard[:-1] + higher[-1:], higher=higher[:-1] + standard[-1:])),
         ("tiers", ["routes", 0, "pack_sizes", -1], 24),
         ("progression", ["economy", "credit_thresholds_pct"], [[10], [20]]),
-    ):
+    )
+    for key, path, bad in mutations:
         test = deepcopy(docs)
         target = test[key]
         for field in path[:-1]:
             target = target[field]
         target[path[-1]] = bad
         reject(lambda: check_all(test))
-    print("25 invalid supplied files and 13 contract mutations rejected.")
+    print(f"25 invalid supplied files and {len(mutations)} contract mutations rejected.")
 
 
 if __name__ == "__main__":

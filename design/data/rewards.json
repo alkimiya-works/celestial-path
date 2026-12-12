@@ -1,8 +1,8 @@
 {
   "schema_version": 4,
-  "revision": "overlap.1",
-  "objective_schema_version": 4,
-  "tier_schema_version": 3,
+  "revision": "overlap.2",
+  "objective_schema_version": 5,
+  "tier_schema_version": 4,
   "delivery_mode": null,
   "progression_storage": "external_profile_only",
   "earning_trial": {

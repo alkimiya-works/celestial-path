@@ -39,7 +39,20 @@ When a revival remains, Alustin and White Crow return the player to a safe point
 
 ## When is it worth stopping?
 
-The [three credit trials](REWARDS.md#combat-earnings-and-the-sealing-bonus) share the same two-unit ceiling. None is approved. The [historical early-exit control](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md#when-does-quitting-pay) let a player collect two units in one minute on free I. That beats 0.691 units per minute for playing through under its assumptions. Retire that trigger. Even a whole first pack resolves at most six goals, below every first threshold on these routes.
+The [three credit trials](REWARDS.md#combat-earnings-and-the-sealing-bonus) share the same two-unit ceiling. None is approved. The [historical early-exit control](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/PROGRESSION_TESTS.md#when-does-quitting-pay) let a player collect two units in one minute on free I. That beats 0.691 units per minute for playing through under its assumptions. Retire that trigger. In the [current six routes](REWARDS.md#combat-earnings-and-the-sealing-bonus), clearing the first 40 opponents resolves ten goals. That earns zero under A, B and C.
+
+**Same 320 slots, different work.** Follow the schedule in order. Resolve each sweep or pursuit group before the next. At the first pact group in a pack, defeat one complete side across that pack. Withdraw every eligible survivor. These are cumulative true deaths when the next proof threshold is crossed in this example. They are neither universal kill requirements nor a clock. Earlier packs have departed before the final pack in this trace.
+
+| Route | Deaths at 25 / 50 / 75 / 100% | Total withdrawals | Last pack still leaving at full proof |
+| --- | --- | ---: | ---: |
+| Purge | 80 / 160 / 240 / 320 | 0 | 0 |
+| Hunt | 63 / 127 / 192 / 256 | 64 | 9 |
+| Twisted Alliance | 58 / 122 / 194 / 256 | 64 | 6 |
+| Crossroads | 80 / 160 / 240 / 320 | 0 | 0 |
+| Dispatch | 71 / 142 / 213 / 280 | 40 | 9 |
+| Broken Ranks | 70 / 134 / 206 / 280 | 40 | 6 |
+
+Every full proof earns two units in each trial, even with 64 confirmed withdrawals. Killing all 320 earns the same two. At halfway A and B keep one unit and C keeps half. Consequently a player who can release escorts quickly may prefer free I Hunt to Purge. A pack advancing, an escort leaving or a replacement arriving adds zero. Test actual exit time and ordinary pickups at both sites.
 
 The table shows Star Remnants per **elapsed** minute. Assume 90% success, two earned plus four on a seal, and failure after 50% proof. Full play divides expected receipts by expected minutes including losses. Each early exit divides cumulative earnings by its own minutes. **Late tie** is the maximum time before overhead for two banked units to tie playing through, if an exit remains possible after 100% proof. **Loot** is independent ordinary pickups per minute assuming one per start, including every loss or exit. Real drops may be zero. No exchange or completion item enters these rates.
 
@@ -54,12 +67,23 @@ The table shows Star Remnants per **elapsed** minute. Assume 90% success, two ea
 | Cheap reset | A | 0.714 | 2.000 | 0.909 | 0.769 | 2.700 | 0.130 | 2.000 |
 | Cheap reset | B | 0.714 | 0.000 | 0.909 | 0.769 | 2.700 | 0.130 | 2.000 |
 | Cheap reset | C | 0.708 | 0.500 | 0.455 | 0.385 | 2.726 | 0.130 | 2.000 |
+| Slow return | A | 0.573 | 0.250 | 0.167 | 0.250 | 1.491 | 0.104 | 0.250 |
+| Slow return | B | 0.573 | 0.000 | 0.167 | 0.250 | 1.491 | 0.104 | 0.250 |
+| Slow return | C | 0.568 | 0.063 | 0.083 | 0.125 | 1.523 | 0.104 | 0.250 |
 
-Control budgets 0.5 minutes overhead, 8/4 to win/lose and 2/4/6 to exit. Fast halves those play budgets with the same overhead. Cheap reset uses 0.1 overhead, 8/4 and 0.4/1/2.5 to exit. C reduces the early incentive but doubles the number of genuine halfway losses needed for a four-unit option from four to eight. A late exit still beats full play in C below 2 × 77 / 54.5 = 2.826 total minutes in the cheap case. No positive delay between proof and sealing is assumed. Measure opportunities and actual exit times. Preserve earned credits and Abort. If ordinary loot alone favours resetting, flag the site for review without touching drops.
+Control budgets 0.5 minutes overhead, 8/4 to win/lose and 2/4/6 to exit. Fast halves those play budgets with the same overhead. Slow return raises control overhead to two minutes (C at 25% is exactly 0.0625, rounded half up here). Cheap reset uses 0.1 overhead, 8/4 and 0.4/1/2.5 to exit. A favours leaving at 25%, B at 50% and C favours playing through over all three early exits in that scenario. C doubles the number of genuine halfway losses needed for a four-unit option from four to eight.
+
+### Can a player bank two and leave?
+
+On Hunt or Dispatch the final three leaders can release nine escorts. On both pact routes the last side can leave six awaiting departure. A player who aborts before or on that confirmation keeps two with zero bonus. All-death finishes close that particular opportunity. Purge and Crossroads can seal on the final proof update. Abort on that update wins before new proof. Any route can still hold at 100% while revival, dependent accounting or a request remains unresolved. There is no assumed positive delay. Record whether Abort is actually usable.
+
+**Overlap test.** Keep 20 earlier withdrawals pending across multiple packs as pack 8 enters. This can leave 29 departures unresolved on the two Hunt routes or 26 on the two pact routes. Confirm the last pack first. The remaining 20 still block sealing. Aborting on the update that would confirm those 20 retains the two earned units, with no bonus or item request. Confirming them without a stop can seal once.
+
+Under cheap reset, nine seals plus one halfway loss pay 55 in A/B or 54.5 in C over 77 minutes. A two-unit exit ties full play after 2.800 total minutes in A/B and 154/54.5 ≈ 2.825688 in C. Subtract 0.1 overhead to get **2.700** and **2.725688…** minutes for the fight and other delays. A 2.71-minute exit plus overhead beats C but trails A/B. This tests a possible incentive, independent of whether players can achieve it. Keep Abort, earned credits and legitimate fast victories. Never delay a seal. If ordinary loot alone favours resetting, flag the site for review without changing drops.
 
 ### Investment versus saving
 
-Use [#46 economics](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/data/progression.json) as test inputs. Spend the last III ticket and recover from free I on a loss. Assume 90% lower success and raw 40% promotion per eligible lower seal. A II seal replaces II, a II loss returns to I. Expected starts at II are 1/(0.9 × 0.4). Multiply that count by (1 + 0.1 × expected II starts) for I starts. Use the control clock and 4/5 bonuses on lower tiers. Count each halfway failure's retained income in recovery.
+Use [#46 economics](https://github.com/alkimiya-works/celestial-path/blob/37bb8f7dcf655d2b1e14f8c9b892157917b3cae5/design/data/progression.json) as historical comparison inputs only. Its former objective, density and contact assumptions do not constrain this study. Spend the last III ticket and recover from free I on a loss. Assume 90% lower success and raw 40% promotion per eligible lower seal. A II seal replaces II, a II loss returns to I. Expected starts at II are 1/(0.9 × 0.4). Multiply that count by (1 + 0.1 × expected II starts) for I starts. Use the control clock and 4/5 bonuses on lower tiers. Count each halfway failure's retained income in recovery.
 
 | Trial | Recovery min | Recovered units | III basic 0/6 | 4/12 | 4/15 | 2/12 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
