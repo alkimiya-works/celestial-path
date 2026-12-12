@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "status": "pending_playtest",
+  "selection": {
+    "order": ["prefix", "suffix"],
+    "weight_per_legal_tuple": 1,
+    "excluded_pairs": [["unfurled", "tight_binding"]],
+    "on_empty": "withhold_chronicle"
+  },
+  "limits": {
+    "radius_m": [9, 16],
+    "spread_m": [1.5, 5],
+    "min_radius_minus_spread_m": 6,
+    "max_radius_plus_spread_m": 20
+  },
+  "modifiers": [
+    {
+      "id": "folded",
+      "slot": "prefix",
+      "name": "Folded",
+      "set": "radius_m",
+      "values_by_tier": [[], [10], [], [10], [9]],
+      "preview": "Packs start closer. Pick a gap before they close in."
+    },
+    {
+      "id": "unfurled",
+      "slot": "prefix",
+      "name": "Unfurled",
+      "set": "radius_m",
+      "values_by_tier": [[], [14], [], [14], [15, 16]],
+      "preview": "Packs start farther out. Rush one group before the others join it."
+    },
+    {
+      "id": "tight_binding",
+      "slot": "suffix",
+      "name": "of the Tight Binding",
+      "set": "spread_m",
+      "values_by_tier": [[], [], [1.5], [1.5], [1.5]],
+      "preview": "Each pack starts bunched up. Circle to expose a target or hit the group together."
+    },
+    {
+      "id": "loose_leaves",
+      "slot": "suffix",
+      "name": "of the Loose Leaves",
+      "set": "spread_m",
+      "values_by_tier": [[], [], [4], [4], [4, 5]],
+      "preview": "Each pack fans out. Watch the outer fighters before you commit to the middle."
+    }
+  ]
+}

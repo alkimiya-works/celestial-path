@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "status": "pending_playtest",
+  "shared": {
+    "field": "RoguelikeField",
+    "pack_count": 3,
+    "pack_size": 4,
+    "elite_slots": {
+      "purge": { "count": 0, "out_of": 12 },
+      "hunt": { "count": 3, "out_of": 12 },
+      "twisted_chronicle": { "count": 0, "out_of": 12 }
+    },
+    "layout": {
+      "type": "player_relative_ring",
+      "radius_m": 12,
+      "spread_m": 2.5,
+      "interval_ms": 150
+    },
+    "boss_count": 1,
+    "all_actors": {
+      "hp_stat": "Hp",
+      "max_hp_add": 0,
+      "refill_current": false,
+      "multipliers": { "hp": 1, "damage": 1, "defence": 1, "speed": 1 }
+    },
+    "handoff_budget_s": 5
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "prefixes": 0,
+      "suffixes": 0,
+      "boss_band": "Opening duel",
+      "candidates": [
+        "MiddleBoss_Sizlek_DualDagger_50801",
+        "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
+      ],
+      "target_s": { "packs": 30, "boss": 30, "total": 65 },
+      "reward_band": "I"
+    },
+    {
+      "tier": 2,
+      "prefixes": 1,
+      "suffixes": 0,
+      "boss_band": "Opening duel",
+      "candidates": [
+        "MiddleBoss_Sizlek_DualDagger_50801",
+        "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
+      ],
+      "target_s": { "packs": 35, "boss": 30, "total": 70 },
+      "reward_band": "II"
+    },
+    {
+      "tier": 3,
+      "prefixes": 0,
+      "suffixes": 1,
+      "boss_band": "Reach and pursuit",
+      "candidates": [
+        "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
+        "MiddleBoss_Gregor_TwoHandHalberd_50807",
+        "Boss_Satyros"
+      ],
+      "target_s": { "packs": 35, "boss": 35, "total": 75 },
+      "reward_band": "III"
+    },
+    {
+      "tier": 4,
+      "prefixes": 1,
+      "suffixes": 1,
+      "boss_band": "Sustained duel",
+      "candidates": [
+        "MiddleBoss_Gregor_TwoHandHalberd_50807",
+        "Boss_Void_Knight_1"
+      ],
+      "target_s": { "packs": 40, "boss": 35, "total": 80 },
+      "reward_band": "IV"
+    },
+    {
+      "tier": 5,
+      "prefixes": 1,
+      "suffixes": 1,
+      "boss_band": "Air or charge",
+      "candidates": [
+        "Boss_AncientPriscus_60014",
+        "Boss_GearhornRENW_55510"
+      ],
+      "target_s": { "packs": 40, "boss": 40, "total": 85 },
+      "reward_band": "V"
+    }
+  ]
+}
