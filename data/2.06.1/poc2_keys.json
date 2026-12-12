@@ -1,0 +1,104 @@
+{
+  "cdmw_version": "0.12.0-alpha.8",
+  "tables": "base 0008 + dlc_01",
+  "resolved": [
+    {
+      "section": "Spawn",
+      "name": "NIM_Bandit_OneHandAxe_50025",
+      "key": 50025,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Spawn",
+      "name": "NIM_Bandit_OneHandMace_50028",
+      "key": 50028,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Spawn",
+      "name": "NIM_Bandit_OneHandBola_50027",
+      "key": 50027,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Spawn",
+      "name": "NHM_Hernand_Soldiers_OneHandSword_53201",
+      "key": 53201,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Spawn",
+      "name": "NHM_Hernand_Soldiers_TwoHandSpear_53202",
+      "key": 53202,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Spawn",
+      "name": "NHM_Hernand_Soldiers_SwordShield_53228",
+      "key": 53228,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Boss",
+      "name": "NGM_Bandit_Leader_OneHandDagger_50011",
+      "key": 50011,
+      "table": "characterinfo",
+      "archives": [
+        "characterinfo",
+        "characterinfo.dlc_01"
+      ],
+      "spawn_actor_type": 3
+    },
+    {
+      "section": "Boss",
+      "name": "Hp",
+      "key": 1000000,
+      "table": "statusinfo",
+      "archives": [
+        "statusinfo"
+      ]
+    },
+    {
+      "section": "Reward",
+      "name": "SilverOre",
+      "key": 720002,
+      "table": "iteminfo",
+      "archives": [
+        "iteminfo",
+        "iteminfo.dlc_01"
+      ],
+      "max_stack": 100
+    }
+  ],
+  "problems": []
+}
