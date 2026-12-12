@@ -1,4 +1,4 @@
-"""Read-only Atlas comparison. No real offer can open from these drafts."""
+"""Read-only Atlas v5 trials. No real offer can open from these drafts."""
 
 import argparse
 import hashlib
@@ -14,6 +14,20 @@ HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parents[1] / "design"
 FIXTURES = HERE / "fixtures/pr45/overlap"
 INPUTS = ("objectives", "tiers", "modifiers", "tilesets", "rewards", "progression")
+# Canonical JSON, independent of the source checkout. The two excerpts omit
+# derived plans or unrelated build simulations. Supplied files must be complete.
+REVIEWED = {
+    "objectives": "b11d3f75b34230f5455a51f0c739f1f21b963a151fced726becfd21682e25800",
+    "tiers": "1f2ecd36b84a8b1d58b8f24987e05fd4b0386506867eeb07a0171ff8b6408d0d",
+    "modifiers": "d1cd02ecbb0aad8e5e413c37bcaa8464786ff9b3ad95c2ab948ee18901617311",
+    "tilesets": "6ac72562774ff54fa6f9239291462060da5d20fd5a579b61b7900dc822cb44a8",
+    "rewards": "cffc38c6f4bcf171d66eff7d39125d93c74a8d81c6f005d759eb15c26448dfb2",
+    "progression": "d6d871511a089d3474776c6cd71ef5833df1b34dd48310f87dbbf67f7fcae609",
+}
+EXCERPTS = {
+    "objectives": "1c2391e5dab6eed61bb200006aab829e531f68a8297415fe57509535ece4ac46",
+    "progression": "387e74d021ff77821cc5a4f63a084e37c093daa18ca9a13ab3e39eb07483816d",
+}
 
 
 def unique(pairs):
@@ -27,7 +41,7 @@ def integer(n, low=0):
 
 
 def canonical(value):
-    """CPython 3.14 JSON comparison bytes, also used by the v4 route draw."""
+    """CPython 3.14 JSON comparison bytes, also used by the v5 route draw."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                       allow_nan=False).encode("utf-8")
 
@@ -46,7 +60,7 @@ def parse(raw):
     return obj
 
 
-def read(name, root=DESIGN / "data"):
+def read(name, root=DESIGN / "data", *, strict=False):
     path = root / (name + ".json")
     if name == "atlas":
         return parse(path.read_bytes())
@@ -55,22 +69,15 @@ def read(name, root=DESIGN / "data"):
     try:
         path.lstat()
     except FileNotFoundError:
-        print(f"fixture: {name} (historical comparison)")
-        return parse((FIXTURES / path.name).read_bytes())
-    print(f"checkout: {name} (historical comparison)")
-    data = parse(path.read_bytes())
-    reference = parse((FIXTURES / path.name).read_bytes())
-    # Compare semantic review fields. Use the supplied schedules and verify every
-    # supplied derived plan independently below. Never replace a mismatched value.
-    if name == "objectives":
-        projection = deepcopy(data)
-        for row in projection["objectives"] + projection["alternates"]["routes"]:
-            assert isinstance(row.pop("plan"), dict)
-    elif name == "progression":
-        projection = {k: data[k] for k in reference}
+        if strict:
+            raise
+        path = FIXTURES / path.name
+        source, expected = "fixture", EXCERPTS.get(name, REVIEWED[name])
     else:
-        projection = data
-    same(projection, reference, name)
+        source, expected = "checkout", REVIEWED[name]
+    print(f"{source}: {name}")
+    data = parse(path.read_bytes())
+    same(fingerprint(data), expected, name)
     return data
 
 
@@ -102,7 +109,7 @@ def post_umbra(access, content, signals):
 def graph(data, sites):
     assert set(data) == {"schema_version", "graph_revision", "status", "field", "access",
                          "pacing_target", "admission", "route", "nodes", "live_approvals"}
-    same([data["schema_version"], data["graph_revision"]], [4, "alpha-4"], "atlas")
+    same([data["schema_version"], data["graph_revision"]], [5, "alpha-5"], "atlas")
     same(data["admission"], dict(new_run_cost_by_tier=[0, 1, 1, 1, 1],
          stock="ordinary_by_tier", debit="valid_new_opening_once", last_ticket_loss="earn_from_below",
          investment="separate_optional", revival="same_run_near_encounter", boss_stock="independent",
@@ -116,21 +123,26 @@ def graph(data, sites):
         primary_hub="Region_Node_Abyssone_0002", dlc_01_hub="Region_Node_Abyssone_GardenofTrials",
         trigger="Celestial Astrolabe", sandbox_override="story_gate_only"), "gate")
     nodes = index(data["nodes"], "site")
-    assert len(nodes) == 7 and nodes.keys() == sites.keys()
+    assert list(nodes) == ["stone_altar", "stonemire", "sunrise", "abyss_0089",
+                           "icemoor", "red_mountain", "abyss_0009"]
+    assert nodes.keys() == sites.keys()
     assert [n["tier"] for n in nodes.values()] == [1, 1, 2, 2, 3, 4, 5]
     for site, node in nodes.items():
-        assert set(node) == {"site", "region", "tier", "after_any", "objective", "variants", "editions"}
+        assert set(node) == {"site", "region", "tier", "after_any", "objective", "variants", "editions",
+                             "risk", "radius_spread_m"}
         tier = node["tier"]
         assert integer(tier, 1) and sites[site]["trial"]["tier"] == tier
         assert node["region"] == sites[site]["region"]
+        for field in ("risk", "radius_spread_m"):
+            same(node[field], sites[site]["trial"][field], field)
         assert node["after_any"] == [s for s in nodes if nodes[s]["tier"] == tier - 1]
     return nodes
 
 
-def gate(setup, count, earlier_alive, room, elapsed_ms, fps, pending=0):
-    """The new guard counts queued replacements as occupied primaries."""
+def gate(setup, count, earlier_alive, room, elapsed_ms, fps, pending=0, *, bound=True, recovering=False):
+    """Count unconfirmed departures and queued replacements across earlier packs."""
     occupied = sum(earlier_alive) + pending
-    return (0 < count <= setup["wave_size"]
+    return (bound and not recovering and count == setup["wave_size"]
             and occupied <= setup["next_wave_at"]
             and room >= setup["track_reserve"] + count * setup["tracks_per_primary"]
             and elapsed_ms >= setup["wave_gap_ms"]
@@ -145,38 +157,43 @@ def position(config, pack, member):
 
 
 def check_pacing(target, setup):
-    same(target, dict(status="hold_pending_matched_drafts_and_live_tests", total=320, stress_total=400,
+    same(target, dict(status="hold_pending_live_tests", total=320, stress_total=400,
          wave_size=40, next_wave_at=20, ring=6, radius_m=16, spread_m=10, interval_ms=150,
          wave_gap_ms=2000, min_fps=15, track_reserve=16, tracks_per_primary=2), "owner target")
-    same(setup, dict(layout="player_relative_ring", wave_size=24, next_wave_at=2, ring=6, radius_m=14,
-         spread_m=6, interval_ms=150, wave_gap_ms=2000, min_fps=15, track_max=1024, track_reserve=16,
-         tracks_per_primary=2, ordinary_test_boss=0, run_limit_s=None), "historical density")
-    for config, totals, peak in ((setup, (238, 300), 26), (target, (320, 400), 60)):
-        size, limit = config["wave_size"], config["next_wave_at"]
-        assert size + limit == peak
-        for total in totals:
-            sizes = [min(size, total-i) for i in range(0, total, size)]
-            for n in set(sizes):
-                room = config["track_reserve"] + n * config["tracks_per_primary"]
-                gap, fps = config["wave_gap_ms"], config["min_fps"]
-                survivors = [1, limit-1]
-                assert gate(config, n, survivors, room, gap, fps)
-                assert gate(config, n, survivors, room, gap, 0)
-                assert gate(config, n, [], room, gap, 1)
-                assert not gate(config, n, survivors+[1], room, gap, fps)
-                assert not gate(config, n, survivors, room-1, gap, fps)
-                assert not gate(config, n, survivors, room, gap-1, fps)
-                assert not gate(config, n, survivors, room, gap, fps-1)
+    settings = {k: v for k, v in target.items() if k not in ("total", "stress_total", "status")}
+    same(setup, dict(settings, layout="player_relative_ring", track_max=1024,
+                     ordinary_test_boss=0, run_limit_s=None), "density")
+    size = setup["wave_size"]
+    span = (size - 1) * setup["interval_ms"]
+    assert span == 5850 and size + setup["next_wave_at"] == 60
+    for total, packs in ((target["total"], 8), (target["stress_total"], 10)):
+        assert total == size * packs
+        last_request = span
+        for pack in range(2, packs+1):  # Include the final pack at the same threshold.
+            earlier = [20] if pack == 2 else [1] + [0]*(pack-3) + [19]
+            first = last_request + setup["wave_gap_ms"]
+            room = setup["track_max"] - (pack-1)*size*setup["tracks_per_primary"]
+            assert gate(setup, size, earlier, room, first-last_request, 15)
+            assert not gate(setup, size, earlier, room, first-last_request-1, 15)
+            assert not gate(setup, size, earlier, room, first-last_request, 15, pending=1)
+            last_request = first + span
+    assert gate(setup, 40, [20], 96, 2000, 0)
+    assert gate(setup, 40, [], 96, 2000, 14)
+    assert not gate(setup, 40, [20], 95, 2000, 15)
+    assert not gate(setup, 40, [1], 96, 2000, 14)
+    assert not gate(setup, 39, [], 96, 2000, 15)
+    assert not gate(setup, 40, [], 96, 2000, 15, bound=False)
+    assert not gate(setup, 40, [], 96, 2000, 15, recovering=True)
     assert gate(target, 40, [9, 10], 96, 2000, 15, pending=1)
     assert not gate(target, 40, [10, 10], 96, 2000, 15, pending=1)
     assert not gate(target, 40, [], 96, 2000, 14, pending=1)
     assert position(target, 1, 1) == position(target, 7, 1)
     assert round(dist(position(target, 1, 10), position(target, 2, 32)), 3) == 0.457
-    print("Target 8 x 40, stress 10 x 40, peak 60: HELD. Historical 24/2 comparison only.")
+    print("8 x 40, separate stress 10 x 40, peak budget 60. Placement and entry HELD.")
 
 
 def resolve(obj, row):
-    """Rebuild both v4 hashes from ordered named groups and the seed-17 draw."""
+    """Rebuild both v5 hashes from ordered named groups and the seed-17 draw."""
     spec, schedule = obj["elite_draw"], row["schedule"]
     width, ring = (obj["shared"]["setup"][k] for k in ("wave_size", "ring"))
     body = {k: v for k, v in obj.items() if k not in ("objectives", "alternates")}
@@ -193,7 +210,9 @@ def resolve(obj, row):
     last = sum(map(len, schedule))
     for chapter, (packs, quota) in enumerate(zip(schedule, spec["groups_per_chapter"], strict=True), 1):
         candidates = []
+        assert len(packs) == 2
         for names in packs:
+            assert len(names) == 10
             number = len(ordered) + 1
             groups, eligible = [], []
             counts = Counter()
@@ -206,6 +225,9 @@ def resolve(obj, row):
                     members.append(dict(actor=obj["actors"][alias], role=role))
                     counts[role] += 1
                 groups.append(dict(name=name, rule=rule, members=members, mark=None))
+                assert len(members) == 4
+                if any(m["role"] == "escort" for m in members):
+                    assert sum(m["role"] == "leader" for m in members) == 1
                 if rule == "pursuit" and all(m["role"] != "escort" for m in members):
                     continue
                 if len(members) == 4 and members[0] != members[-1] and members[1] != members[-2]:
@@ -214,7 +236,7 @@ def resolve(obj, row):
                 assert counts["soldier"] == counts["raider"] > 0
                 pacts += 1
                 eligible = [g for g in eligible if groups[g-1]["rule"] == "pact"]
-            if 1 < number < last and eligible and counts.total() == width:
+            if number not in spec["excluded_packs"] and eligible and counts.total() == width:
                 candidates.append((number, eligible))
             ordered.append(dict(chapter=chapter, direction=(number-1) % ring, groups=groups))
             roles.update(counts)
@@ -228,7 +250,8 @@ def resolve(obj, row):
         ordered[number-1]["groups"][group-1]["mark"] = effect
         marks.append([number, group, effect])
     total = roles.total()
-    assert sizes == [min(width, total-i) for i in range(0, total, width)]
+    assert sizes == [40]*8 and total == 320
+    assert len(marks) == 6 and marks[-1][0] == 8
     leave = roles["escort"] + roles["soldier"]
     summary = dict(pack_count=last, pack_sizes=sizes, group_count=sum(len(p["groups"]) for p in ordered),
                    planned_primaries=total, minimum_target_deaths=total-leave, max_withdrawals=leave,
@@ -248,7 +271,7 @@ def layouts(tier, mods, setup):
                    for v in m["values_by_tier"][tier["tier"]-1]]
         assert tier[slot + "es"] == int(bool(options))
         axes.append(options or [(None, setup[field])])
-    limits, risk = mods["limits"], mods["risk"]["higher_if_any"]
+    limits = mods["limits"]
     legal = []
     for (prefix, r), (suffix, s) in product(*axes):
         if [prefix, suffix] in mods["selection"]["excluded_pairs"]:
@@ -256,12 +279,10 @@ def layouts(tier, mods, setup):
         if not (limits["radius_m"][0] <= r <= limits["radius_m"][1]
                 and limits["spread_m"][0] <= s <= limits["spread_m"][1]
                 and r-s >= limits["min_radius_minus_spread_m"] and r+s <= limits["max_radius_plus_spread_m"]
-                and 2*s*sin(pi/setup["wave_size"]) >= limits["min_member_chord_m"]
-                and 2*r*sin(pi/setup["ring"])-2*s+1e-10 >= limits["min_adjacent_circle_gap_m"]):
+                and 2*s*sin(pi/setup["wave_size"]) >= limits["min_member_chord_m"]):
             continue
-        high = r <= risk["radius_at_most_m"] or r+s >= risk["outer_reach_at_least_m"]
-        legal.append(dict(prefix=prefix, suffix=suffix, radius_m=r, spread_m=s,
-                          risk="higher" if high else mods["risk"]["default"]))
+        risk, = [label for label, rows in mods["risk"].items() if [tier["tier"], r, s] in rows]
+        legal.append(dict(prefix=prefix, suffix=suffix, radius_m=r, spread_m=s, risk=risk))
     assert len(legal) == len({(c["radius_m"], c["spread_m"]) for c in legal})
     return sorted(legal, key=lambda c: (c["radius_m"], c["spread_m"]))
 
@@ -285,43 +306,49 @@ def quote(rewards, tier, trial, edition, site):
                 outcomes=outcomes)
 
 
-def outcome(offer, ticket):
-    assert integer(ticket) and ticket < 100
+def outcome(offer, draw):
+    assert integer(draw) and draw < 100
     for name, count, pct in offer["outcomes"]:
-        if ticket < pct:
+        if draw < pct:
             return name, count
-        ticket -= pct
+        draw -= pct
     raise AssertionError("incomplete distribution")
 
 
 def contract(atlas, data):
     obj, tiers, mods, tiles, rewards, progression = (data[name] for name in INPUTS)
     same([d["schema_version"] for d in (obj, tiers, mods, tiles, rewards, progression)],
-         [4, 3, 3, 3, 4, 2], "input versions")
+         [5, 4, 4, 4, 4, 2], "input versions")
     assert all(d["status"] == "hold_for_live_verification" for d in (obj, tiers, mods, rewards))
     assert tiles["status"] == "pending_playtest" and tiles["game_patch"] == "2.06.1"
     assert progression["status"] == "offline_hypotheses_only"
     assert progression["skills_tabs"] == ["Kliff", "Damiane", "Oongka", "Constellation"]
     assert progression["points_after_seals"] == [1, 2, 3, 5, 7, 10]
     assert progression["measured_active_s"] is progression["measured_engaged"] is None
-    assert progression["targets"] == {"active_s": 300, "engaged": [100, 300]}
     shared, trial = tiers["shared"], tiles["admission"]
     for section in (obj["admission"], obj["elite_draw"], shared, trial, rewards, progression):
         assert section["live_allowlist"] == []
     for section in (obj["admission"], shared, trial):
-        same([section["minimum_active_s"], section["preferred_faced"]], [300, [100, 300]], "targets")
-    for field in ("setup", "contacts", "terminal"):
+        same([section["minimum_active_s"], section["contact_ceiling"]], [300, None], "targets")
+    for field in ("setup", "contacts", "terminal", "guard"):
         same(shared[field], obj["shared"][field], field)
+    same(shared["draw"], dict(revision="ink.3", seed=17, mode="effect"), "tier draw")
+    draw = obj["elite_draw"]
+    same([draw["revision"], draw["fixture_seed"], draw["excluded_packs"], draw["status"]],
+         ["ink.3", 17, [1], "withheld"], "objective draw")
+    assert shared["test_requires_cleanup"] and shared["stress_packs"] == 10
+    assert mods["selection"]["requires_dynamic_occupancy"] and mods["selection"]["weight_per_legal_tuple"] == 1
     check_pacing(atlas["pacing_target"], shared["setup"])
     assert tiles["survey"]["live_entry_approved"] is False
+    assert tiles["survey"]["floor_clearance"] == tiles["survey"]["safe_return"] == "hold"
     assert trial["actual_faced"] is trial["actual_active_s"] is None
     assert shared["contacts"]["actual_active_s"] is shared["contacts"]["actual_faced"] is None
     assert rewards["field"] == tiles["field"] == shared["field"] == obj["example_field"] == atlas["field"]
     assert rewards["delivery_mode"] is None and rewards["earning_trial"]["status"] == "unapproved"
     assert trial["storage"] == shared["storage"] == rewards["progression_storage"] == "external_profile_only"
-    assert rewards["revision"] == trial["reward_revision"] == "overlap.1"
-    assert rewards["tier_schema_version"] == trial["tier_schema_version"] == 3
-    assert rewards["objective_schema_version"] == trial["objective_schema_version"] == shared["objective_schema_version"] == 4
+    assert rewards["revision"] == trial["reward_revision"] == "overlap.2"
+    assert rewards["tier_schema_version"] == trial["tier_schema_version"] == trial["modifier_schema_version"] == 4
+    assert rewards["objective_schema_version"] == trial["objective_schema_version"] == shared["objective_schema_version"] == 5
     assert trial["reward_schema_version"] == 4
     terminal = shared["terminal"]
     assert terminal["kind"] == rewards["scope"] == "ordinary"
@@ -330,11 +357,11 @@ def contract(atlas, data):
     assert terminal["boss_count"] == terminal["boss_requests"] == rewards["boss_requests"] == 0
     assert terminal["max_delivery_intents_per_clear"] == rewards["requests_per_run"] == 1
     assert rewards["requests_per_encounter"] == 0
-    same(atlas["route"], dict(kind="ordinary", scope="historical_comparison_only",
-         objective_schema_version=4, tier_schema_version=3, tileset_schema_version=3,
-         reward_schema_version=4, reward_revision="overlap.1", progression_schema_version=2,
+    same(atlas["route"], dict(kind="ordinary", scope="offline_trials_only",
+         objective_schema_version=5, tier_schema_version=4, modifier_schema_version=4, tileset_schema_version=4,
+         reward_schema_version=4, reward_revision="overlap.2", progression_schema_version=2,
          terminal=terminal["clear"], settlement_identity=terminal["settlement_identity"],
-         chapters=obj["chapters"], minimum_active_s=300, preferred_faced=[100, 300],
+         chapters=obj["chapters"], minimum_active_s=300, contact_ceiling=None, draw=shared["draw"],
          final_boss_count=0), "route")
     same([t["entry_tickets"] for t in tiers["tiers"]], atlas["admission"]["new_run_cost_by_tier"], "tickets")
 
@@ -355,6 +382,15 @@ def trials(atlas, data):
     assert len(routes) == len(tiers["routes"]) == 6
     cards = {}
     setup = obj["shared"]["setup"]
+    grid = {t: layouts(tier, mods, setup) for t, tier in tier_rows.items()}
+    # Price each legal tuple exactly once, including tuples outside this site's risk.
+    matrix = {risk: [[t, c["radius_m"], c["spread_m"]] for t in grid for c in grid[t]
+                     if c["risk"] == risk] for risk in ("standard", "higher")}
+    same(matrix, mods["risk"], "risk assignments")
+    assert [len(grid[t]) for t in range(1, 6)] == [1, 2, 2, 3, 4]
+    survey = tiles["survey"]
+    margins = []
+    generation = fingerprint(dict(atlas=atlas, inputs=REVIEWED))
     for site, node in nodes.items():
         record = sites[site]
         trial, landing = record["trial"], record["landing"]
@@ -363,8 +399,13 @@ def trials(atlas, data):
         assert trial["objective"] == node["objective"]
         assert [s["variant"] for s in trial["schedules"]] == node["variants"]
         tier = tier_rows[node["tier"]]
-        legal = [c for c in layouts(tier, mods, setup) if c["risk"] == trial["risk"]]
+        legal = [c for c in grid[tier["tier"]] if c["risk"] == trial["risk"]]
         same(trial["radius_spread_m"], [[c["radius_m"], c["spread_m"]] for c in legal], "site layouts")
+        pairs = trial["radius_spread_m"]
+        q = trial["playable_radius_estimate_m"]
+        reach = max(max(map(sum, pairs)), survey["replacement_max_m"] + survey["replacement_error_probe_m"])
+        assert trial["survey_radius_m"] == q + survey["request_drift_m"] + reach + survey["pursuit_m"]
+        margins.extend(q-r-s-survey["opening_retreat_m"] for r, s in pairs)
         assert legal and set(node["editions"]) == {"material", "socket"}
         for schedule in trial["schedules"]:
             variant = schedule["variant"]
@@ -379,25 +420,31 @@ def trials(atlas, data):
                     key = site, variant, edition, draw
                     assert key not in cards
                     cards[key] = dict(site=site, name=record["name"], region=node["region"],
-                        site_revision=fingerprint(record), variant=variant, graph=atlas["graph_revision"],
+                        generation=generation, site_revision=fingerprint(record), variant=variant, graph=atlas["graph_revision"],
                         tier=node["tier"], objective=node["objective"], route=route, quote=offer,
-                        terminal=obj["shared"]["terminal"], setup=setup, layout_order=legal,
-                        layout=dict(layout, ticket=draw), cost=tier["entry_tickets"],
+                        terminal=obj["shared"]["terminal"], setup=setup, guard=obj["shared"]["guard"],
+                        ordered_pairs=pairs, layout_index=draw, layout=layout, cost=tier["entry_tickets"],
+                        test_clock=tiers["shared"]["test_clock"], earning_trial=rewards["earning_trial"],
                         test_limit_s=tier["test_limit_s"], reward_revision=rewards["revision"],
                         comparison_scope=atlas["route"]["scope"], build_revision=fingerprint(progression["builds"]))
     assert [len({k[:n] for k in cards}) for n in (2, 3, 4)] == [14, 28, 48]
     single = [v["route"]["plan"] for k, v in cards.items() if k[2] == "material"]
-    assert len(single) == 24 and sum(p["pack_count"] for p in single) == 282
-    assert sum(p["planned_primaries"] for p in single) == 6588
-    assert sum(bool(c["route"]["plan"]["max_withdrawals"]) for c in cards.values()) == 24
-    assert sum(c["quote"]["family"] == "component" for c in cards.values()) == 12
+    assert len(single) == 24 and sum(p["pack_count"] for p in single) == 192
+    assert sum(p["planned_primaries"] for p in single) == 7680
+    assert sum(p["max_withdrawals"] for p in single) == 624
+    assert margins[:2] == [-2, -1]
+    assert [sum(m >= drift for m in margins) for drift in range(5)] == [7, 4, 3, 1, 1]
+    assert Counter(c["layout"]["risk"] for c in cards.values()) == {"standard": 32, "higher": 16}
+    withdrawal = {k for k, c in cards.items() if c["route"]["plan"]["max_withdrawals"]}
+    component = {k for k, c in cards.items() if c["quote"]["family"] == "component"}
+    assert component < withdrawal and len(withdrawal) == 24 and len(component) == 12
     print("6 routes / 14 schedules / 28 editions / 24 layout schedules / 48 layout-editions. Live pool empty.")
     return cards, rosters
 
 
-def load():
+def load(*, strict=False):
     atlas = read("atlas")
-    data = {name: read(name) for name in INPUTS}
+    data = {name: read(name, strict=strict) for name in INPUTS}
     cards, rosters = trials(atlas, data)
     return atlas, data, cards, rosters
 
@@ -405,17 +452,20 @@ def load():
 def fixture(card, content):
     """Hypothetical comparison, including a base topology test with the story check isolated."""
     offer = card["quote"]
-    scope = f"fixture/{content}/{card['site']}/{card['variant']}/{card['layout']['ticket']}"
+    scope = f"fixture/{content}/{card['site']}/{card['variant']}/{card['layout_index']}"
     edition = f"{scope}/{offer['edition']}"
     return dict(
         card=card, build="fixture-2.06.1", content=content, field="RoguelikeField",
         transform=scope + "/settled", phase=scope + "/phase", sources=content + "/names",
-        boundary=scope + "/boundary", time_limit_s=None, site_proof=scope + "/site",
+        boundary=scope + "/boundary", time_limit_s=card["test_limit_s"], site_proof=scope + "/site",
+        first_arrival=scope + "/control", floor=scope + "/floor", placement=scope + "/occupied",
+        origin=scope + "/library", loadout=scope + "/loadout", safe_return=scope + "/return",
         reward_proof=edition + "/reward", safety=scope + "/roster", turnover=scope + "/capacity",
         access=edition + "/access", delivery=edition + "/single-mode-test",
         equipment=edition + "/equipment" if offer["edition"] == "socket" else None,
         outcomes=[edition + f"/outcome-{i}" for i in range(3)],
-        story="isolated-fixture", withdrawal=True, safe_point=scope + "/nearby", aid=1,
+        story="isolated-fixture", withdrawal=True if card["route"]["plan"]["max_withdrawals"] else None,
+        safe_point=scope + "/nearby", aid=1,
         effect_support=scope + "/effects", reveal=scope + "/cue", cleanup=scope + "/return",
         crime=scope + "/props", replacement=scope + "/ownership", timing_review=scope + "/review",
         investment=0, price_revision="test-1", build_options="fixture-specialisation")
@@ -425,20 +475,22 @@ def preview(current):
     """Create a test card only. There is no runtime authorization path."""
     card = current["card"]
     assert current["story"] == "isolated-fixture"
-    assert card["comparison_scope"] == "historical_comparison_only"
-    for gate_name in ("safe_point", "site_proof", "effect_support", "reveal", "cleanup", "safety",
-                      "turnover", "reward_proof", "access", "delivery", "transform", "sources",
-                      "boundary", "crime", "replacement", "timing_review"):
-        assert current[gate_name], gate_name
+    assert card["comparison_scope"] == "offline_trials_only"
+    assert current["content"] in ("base", "dlc_01") and current["field"] == "RoguelikeField"
+    # Only the named synthetic proofs for this variant, pair and edition can
+    # stand in for missing evidence. A truthy "hold" or raw anchor is unsafe.
+    expected = fixture(card, current["content"])
+    assert current.keys() == expected.keys()
+    for field in expected:
+        if field not in ("card", "aid", "investment"):
+            same(current[field], expected[field], field)
     assert integer(current["aid"]) and integer(current["investment"])
     assert card["terminal"]["boss_requests"] == 0 and card["terminal"]["kind"] == "ordinary"
-    if card["route"]["plan"]["max_withdrawals"]:
-        assert current["withdrawal"]
-    if card["quote"]["edition"] == "socket":
-        assert current["equipment"]
-    assert len(current["outcomes"]) == 3 and all(current["outcomes"])
-    draw = card["layout"]["ticket"]
-    assert integer(draw) and dict(card["layout_order"][draw], ticket=draw) == card["layout"]
+    draw, layout = card["layout_index"], card["layout"]
+    assert integer(draw) and draw < len(card["ordered_pairs"])
+    same([layout["radius_m"], layout["spread_m"]], card["ordered_pairs"][draw], "selected pair")
+    same(layout["risk"], card["quote"]["risk"], "risk")
+    assert layout["risk"] in ("standard", "higher")
     return dict(card, content=current["content"], build=current["build"],
                 aid=current["aid"], investment=current["investment"], build_options=current["build_options"],
                 time_limit_s=current["time_limit_s"], comparison=fingerprint(current))
@@ -473,18 +525,22 @@ def check_changes(cards, content):
             "build": "changed", "site_proof": None, "reward_proof": None, "story": False,
             "safe_point": None, "turnover": None, "safety": None, "access": None,
             "boundary": None, "crime": None, "replacement": None, "timing_review": None,
-            "delivery": None, "time_limit_s": 900, "card.setup.wave_size": 40, "card.setup.next_wave_at": 20,
+            "first_arrival": None, "floor": None, "placement": None, "origin": None, "loadout": None,
+            "safe_return": None, "field": "MainField", "card.generation": "old",
+            "delivery": None, "time_limit_s": 900, "card.setup.wave_size": 24, "card.setup.next_wave_at": 2,
             "card.terminal.boss_requests": 1, "card.tier": 0, "card.graph": "unknown",
             "effect_support": None, "reveal": None, "cleanup": None, "aid": 0, "investment": 4,
             "price_revision": "stale", "build_options": "changed", "card.route.seed": 18,
-            "card.route.mode": "formation", "card.route.marks": [], "card.route.revision": "stale",
+            "card.route.mode": "formation", "card.route.marks": [], "card.route.revision": "ink.2",
             "card.route.roster": "changed", "card.route.plan.route_sha256": "changed",
             "card.route.plan.resolved_sha256": "changed", "card.route.plan.pack_sizes.0": 23,
             "card.quote.risk": "changed", "card.variant": "changed", "card.reward_revision": "stale",
             "card.quote.mode": "ground", "card.quote.outcomes.0.1": 99,
             "card.quote.outcomes.0.2": 0, "card.quote.outcomes.2.0": "changed",
             "card.layout.radius_m": 11, "card.layout.prefix": "changed", "card.cost": 2,
-            f"card.layout_order.{key[3]}.spread_m": 3,
+            f"card.ordered_pairs.{key[3]}.1": 3, "card.layout_index": False, "card.layout.suffix": "old",
+            "card.guard.max_replacements": 47, "card.earning_trial.increments.0": 2,
+            "card.test_clock": "changed", "card.site_revision": "old", "card.route.marks.0.0": 1,
             "outcomes.0": None, "outcomes.1": None, "outcomes.2": None,
         }
         if key[2] == "socket":
@@ -506,7 +562,7 @@ def check_changes(cards, content):
 
 
 def observation(trial, cards, rosters, builds):
-    """Accept the tilesets v3 footage annotation without granting eligibility."""
+    """Map the tilesets v4 annotation to a held pair. Never infer approval."""
     assert set(trial) == {"site", "tier", "risk", "radius_m", "spread_m", "edition", "observation"}
     item = trial["observation"]
     assert set(item) == {"run", "build", "footage", "route_sha256", "resolved_sha256",
@@ -529,7 +585,38 @@ def observation(trial, cards, rosters, builds):
         assert all(integer(i, 1) for i in (p, g, slot, generation))
         assert slot <= len(packs[p-1]["groups"][g-1]["members"]) and (p, g, slot) not in seen
         seen.add((p, g, slot))
-    return dict(run=item["run"], active_ms=total, distinct_exchanges=len(seen), status="requires_footage_review")
+    return dict(run=item["run"], active_ms=total, distinct_exchanges=len(seen),
+                layout_index=card["layout_index"], revision=card["reward_revision"],
+                family=card["quote"]["family"], status="requires_footage_review")
+
+
+def check_observations(cards, rosters, builds):
+    """Synthetic parser boundaries only. No recorded contacts or timing."""
+    args = cards, rosters, builds
+    for (site, _, edition, draw), card in cards.items():
+        plan = card["route"]["plan"]
+        note = dict(run="synthetic", build="Guard", footage="synthetic", elapsed_ms=100,
+                    route_sha256=plan["route_sha256"], resolved_sha256=plan["resolved_sha256"],
+                    active_ms=[[5, 15], [50, 70]], exchanges=[[8, 1, 1, 1, 1], [50, 8, 10, 4, 2]])
+        radius, spread = card["ordered_pairs"][draw]
+        sample = dict(site=site, tier=card["tier"], risk=card["layout"]["risk"], radius_m=radius,
+                      spread_m=spread, edition=edition, observation=note)
+        same(observation(sample, *args), dict(run="synthetic", active_ms=30, distinct_exchanges=2,
+             layout_index=draw, revision="overlap.2", family=card["quote"]["family"],
+             status="requires_footage_review"), "annotation join")
+        for changes in (dict(footage=""), dict(build="other"), dict(active_ms=[[5, 15], [14, 30]]),
+                        dict(route_sha256="stale"), dict(resolved_sha256="stale"),
+                        dict(exchanges=[[15, 1, 1, 1, 1]]), dict(exchanges=[[8, 1, 1, 1, 1], [9, 1, 1, 1, 2]]),
+                        dict(exchanges=[[7, 1, 1, 5, 1]]), dict(exchanges=[[7, 9, 1, 1, 1]])):
+            reject(observation, dict(sample, observation=dict(note, **changes)), *args)
+        for changes in (dict(radius_m=0), dict(spread_m=0), dict(risk="other"), dict(edition="unknown"),
+                        dict(tier=True), dict(layout_index=draw)):
+            reject(observation, dict(sample, **changes), *args)
+    # The parser must not impose a 300-enemy ceiling on recorded exchanges.
+    every_slot = [[8, p, g, s, 1] for p, g, s in product(range(1, 9), range(1, 11), range(1, 5))]
+    full = dict(sample, observation=dict(note, exchanges=every_slot))
+    assert observation(full, *args)["distinct_exchanges"] == 320
+    print("48 annotation joins and 320-slot parser boundary passed. No footage supplied by the tests.")
 
 
 def checks(atlas, data, cards, rosters):
@@ -548,32 +635,34 @@ def checks(atlas, data, cards, rosters):
         assert not post_umbra(signals, "dlc_01", dict(evidence, quest_source=None))
     for raw in (b'{"x":1,"x":1}', b'{"x":1e500}', b'{"x":NaN}', b'{', b'\xff', b'"\\ud800"'):
         reject(parse, raw)
-    for vector in parse((HERE / "fixtures/pr45/digests.json").read_bytes())["vectors"]:
+    examples = parse((HERE / "fixtures/pr45/digests.json").read_bytes())
+    assert examples["schema_version"] == 2
+    for vector in examples["vectors"]:
         assert canonical(vector["value"]).hex() == vector["utf8_hex"]
         assert fingerprint(vector["value"]) == vector["sha256"]
+    example = examples["selection"]
+    saved = preview(fixture(cards[tuple(example["key"])], example["content"]))
+    same([saved["generation"], saved["comparison"], fingerprint(saved)],
+         [example["generation"], example["comparison"], example["accepted"]], "Sunrise digest vector")
     sites = index(data["tilesets"]["sites"])
     for pos, field, value in [(0, "site", "stonemire"), (0, "region", "unknown"),
                               (1, "after_any", ["icemoor"]), (2, "after_any", []),
-                              (4, "after_any", ["missing"]), (6, "tier", 4)]:
+                              (4, "after_any", ["missing"]), (6, "tier", 4), (5, "risk", "standard"),
+                              (2, "radius_spread_m", [[18, 10], [15, 10]]), (6, "radius_spread_m", [[18, 11]])]:
         broken = deepcopy(atlas)
         broken["nodes"][pos][field] = value
         reject(graph, broken, sites)
     reject(graph, dict(atlas, live_approvals=["stone_altar"]), sites)
     for content in ("base", "dlc_01"):
         check_changes(cards, content)
-    plan = cards["stone_altar", "normal", "material", 0]["route"]["plan"]
-    note = dict(run="synthetic", build="Guard", footage="synthetic", elapsed_ms=100,
-                route_sha256=plan["route_sha256"], resolved_sha256=plan["resolved_sha256"],
-                active_ms=[[5, 15], [50, 70]], exchanges=[[8, 1, 1, 1, 1]])
-    sample = dict(site="stone_altar", tier=1, risk="standard", radius_m=14, spread_m=6,
-                  edition="material", observation=note)
-    args = cards, rosters, data["progression"]["builds"]
-    assert observation(sample, *args)["active_ms"] == 30
-    for changes in (dict(footage=""), dict(build="other"), dict(active_ms=[[5, 15], [14, 30]]),
-                    dict(resolved_sha256="stale"), dict(exchanges=[[15, 1, 1, 1, 1]]),
-                    dict(exchanges=[[8, 1, 1, 1, 1], [9, 1, 1, 1, 2]]), dict(exchanges=[[7, 1, 1, 5, 1]])):
-        reject(observation, dict(sample, observation=dict(note, **changes)), *args)
-    reject(observation, dict(sample, radius_m=16), *args)
+    for card in cards.values():
+        current = fixture(card, "base")
+        record = sites[card["site"]]
+        for changes in (dict(transform=record["anchor"]), dict(transform=record["landing"]["probe_xz_offset_m"]),
+                        dict(first_arrival="hold"), dict(floor="hold"), dict(safe_return="hold"),
+                        dict(site_proof="hold"), dict(reward_proof=None)):
+            reject(preview, dict(current, **changes))
+    check_observations(cards, rosters, data["progression"]["builds"])
 
 
 if __name__ == "__main__":
@@ -581,8 +670,9 @@ if __name__ == "__main__":
         raise SystemExit("Run with assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--observations", type=Path)
+    parser.add_argument("--require-checkout", action="store_true", help="require all six full upstream files")
     options = parser.parse_args()
-    atlas, data, cards, rosters = load()
+    atlas, data, cards, rosters = load(strict=options.require_checkout)
     checks(atlas, data, cards, rosters)
     if options.observations:
         print(observation(parse(options.observations.read_bytes()), cards, rosters, data["progression"]["builds"]))

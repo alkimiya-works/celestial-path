@@ -1,4 +1,4 @@
-# External Atlas profile v4
+# External Atlas profile v5
 
 **Proposed for [storage](https://github.com/alkimiya-works/celestial-path/issues/20) and [settlement](https://github.com/alkimiya-works/celestial-path/issues/42).** No format has shipped. Keep tickets, points, Star Remnants, builds, previews, seals and history in one external JSON profile under `%LOCALAPPDATA%\CelestialPath\`. Never read or change campaign saves. Do not serialize actor handles. Keep the sandbox in a different test lineage with no normal awards or transfers of value.
 
@@ -21,8 +21,8 @@ The [in-memory replay](../analysis/design/check_atlas_profile.py) starts with **
 
 ```json
 {
-  "schema_version": 4,
-  "graph_revision": "alpha-4",
+  "schema_version": 5,
+  "graph_revision": "alpha-5",
   "epoch": "c87562d7-c161-4164-9794-5e86faf111f6",
   "revision": 0,
   "last_id": 0,
@@ -34,6 +34,7 @@ The [in-memory replay](../analysis/design/check_atlas_profile.py) starts with **
   "points": 0,
   "build_options": [],
   "offers": {},
+  "accepted": {},
   "plan": null,
   "active": null,
   "history": [],
@@ -48,7 +49,7 @@ The [in-memory replay](../analysis/design/check_atlas_profile.py) starts with **
 | `cleared`, `unlocked` | Unique stable site IDs in [chart order](data/atlas.json). Recompute roots plus children of any seal. Validate ancestry. A current hold preserves prior progress. |
 | `tickets`, `boss_stock` | II, III, IV and V counts. No I balance. The [boss mission](https://github.com/alkimiya-works/celestial-path/issues/41) comparison uses independent stock. |
 | `remnants`, `points`, `build_options` | Spendable net confirmed income, lifetime Constellation points earned and approved choices. The comparison awards one point after ordinary seals 1, 2, 3, 5, 7 and 10, repeats included. Derive available points by subtracting committed allocations. Test allocations stay empty. Production awards, refunds, prices and effects remain open. Never spend campaign skill points. |
-| `offers`, `plan` | Frozen offers keyed by site, one explicitly selected for confirmation. Focusing another star preserves each offer. Cancel releases selection and reserves nothing. After settlement retire only the used offer. Preserve stale previews as held until explicit review. |
+| `offers`, `accepted`, `plan` | Frozen offers keyed by site, each with its original selection digest in `accepted[site]`. An explicit selection copies one into `plan`. Focusing another star preserves each offer. Cancel releases selection and reserves nothing. After settlement retire only the used offer and its digest. Preserve stale previews as held until explicit review. |
 | `active` | One committed run, including debit, investment, aid, credit ledger, pending evidence and objective progress. States are `transferring`, `running` and `technical_hold`. |
 | `history`, `stats`, `unresolved` | Last 32 terminal rows in the example, lifetime counts and evicted rows with pending income or uncertain delivery. Never prune unresolved work, high-water marks or earned seals with the display window. History cannot authorize another request. |
 
@@ -56,13 +57,13 @@ Use nonnegative integers below 2⁵³ for counts. Reject duplicate keys, boolean
 
 ## Two checks for each preview
 
-Under [#36](https://github.com/alkimiya-works/celestial-path/issues/36), rebuild the full current evidence on load and immediately before **Open Starpath** under the writer lock. Compare the digest and visible fields. Reject a missing value, a stale offer or a revoked approval before transfer or spending. Display the failing reason and keep all other offers, stock and seals. Never silently draw another.
+Under [#36](https://github.com/alkimiya-works/celestial-path/issues/36), first validate the envelope and restore the profile. Then rebuild the full current evidence on load and immediately before **Open Starpath** under the writer lock. Compare the original selection digest, current approval evidence and visible fields. Reject a missing value, a stale offer or a revoked approval before transfer or spending. Display the failing reason and keep other offers, stock and seals. Never silently draw another.
 
 | Identity | Include in the comparison |
 | --- | --- |
 | Scope | Graph revision, game build, content, phase, field, named sources, story and hub eligibility, site revision, independently settled transform, boundary, placement, recovery, crime isolation and return proof. An anchor or proposed offset cannot fill the transform. |
 | Route | Generation and density settings, objective, variant, title, full schedule digest, resolved roster digest, marked groups, mode, seed, effect support, departures, replacement ownership, capacity, terminal and clock. Timing review is a separate evidence ID. Active time and contacts may be unknown. |
-| Roll | Ordered legal layouts, zero-based `layout.ticket` index, selected affixes, radius, spread, exact risk and outcome edition. The index never pays admission. |
+| Roll | Copy the site's exact risk-filtered `radius_spread_m` to `ordered_pairs`. Bind zero-based `layout_index`, selected `layout` with both affixes, radius, spread and risk, and the quote edition. The retired `layout.ticket` was a draw index. Only the tier determines ticket cost. |
 | Value | Reward revision, family, band, every ordered item/count/percentage outcome, access and delivery evidence, socket approval if relevant, build revision, investment, aid, ticket cost and award rules. Recheck actual funds and equipped support. |
 
 ### Canonical comparison bytes
@@ -71,7 +72,8 @@ Use the [checker](../analysis/design/check_atlas.py) as a reference for offline 
 
 1. Parse JSON with unique string keys. Reject unpaired surrogates, non-finite numbers and invalid UTF-8. Preserve Unicode code points without normalization. Sort object keys recursively by Unicode scalar value. Preserve array order, including marks and probabilities.
 2. Use CPython 3.14 `json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")`. Use lowercase JSON literals, standard JSON string escapes and CPython's shortest round-tripping binary64 float spelling, including `.0` for integral floats. Integer `1`, float `1.0` and boolean `true` differ. A native implementation must reproduce these bytes or withhold comparison.
-3. The [three vectors](../analysis/design/fixtures/pr45/digests.json) supply inputs, exact byte hex and expected digests for empty, reordered Unicode/escape and decimal layout cases. For `{}` the bytes are `7b7d` and the digest is `44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a`. The historical v4 route and resolved identities use the same encoding with their own [payloads](ATLAS.md#planning-contract).
+3. The [vectors](../analysis/design/fixtures/pr45/digests.json) supply byte hex and digests for empty, reordered Unicode/escape and decimal encoding cases. The v5 route and resolved identities use the same encoding with their own [payloads](ATLAS.md#planning-contract). The offline generation digest covers the Atlas object and the six reviewed content digests as `{"atlas": atlas, "inputs": REVIEWED}`. The same review generation applies when a missing file uses its checked excerpt.
+4. The Sunrise vector uses the base test topology, normal route, material edition, index 1, no investment and a synthetic evidence bundle. Hash that bundle into `comparison`. Hash the complete returned preview including `comparison` into `accepted[site]` on first selection. Keep it independently of the editable confirmation copy until retirement. At both gates require exact agreement with the stored offer, this acceptance record and today's independently approved catalogue. A fresh, internally valid 15/10 offer cannot replace the saved 18/10 choice. A fixture digest grants no permission.
 
 A checksum detects damage. It cannot authenticate the writer or prove freshness.
 
@@ -97,7 +99,7 @@ With I and II sealed, open III on the last ticket. From 10 invest 4, confirm 2 a
   "investment": 4,
   "credits": {"pack-1/group-1/slot-1/spawn-1/test-credit": 2},
   "pending": {},
-  "progress": {"deaths": ["bound-1/player", "bound-2/fall"], "withdrawn": [], "personal_kills": 1}
+  "progress": {"deaths": ["1/1/1/1/player", "1/1/2/2/fall"], "withdrawn": [], "personal_kills": 1}
 }
 ```
 
@@ -114,13 +116,15 @@ Failure, abandonment or interruption after confirmation leaves **8**. On a separ
 }
 ```
 
-Each terminal summary retains the key, site, tier, objective, variant, comparison, result, debit, awards, investment, earned and pending amounts, bonus, personal kills, observed progress and receipt. Track elapsed and active time, contacts, deaths, withdrawals and unresolved work separately. Missing measurements stay null. A short legitimate run stays sealed.
+The example uses `pack/group/slot/generation/source`. The second slot fell after replacement. Reject the retired first generation, duplicates, cleanup, disappearance and confirmed withdrawal as kill evidence. Count the current designated death once, with positive player attribution required for a personal kill.
+
+Each terminal summary retains the key, site, tier, objective, variant, layout index, comparison and acceptance digests, result, debit, awards, investment, earned and pending amounts, bonus, personal kills, observed progress and receipt. Track elapsed and active time, contacts, deaths, withdrawals and unresolved work separately. Missing measurements stay null. A short legitimate run stays sealed.
 
 ## Recovery cases for engine
 
 - **Write interruption.** Serialize writers. Check expected revision, flush and validate a same-directory temporary file, preserve the previous valid generation, replace atomically and verify. Never replace a good backup with corruption. An incomplete temporary file cannot authorize travel or payout.
 - **Restart.** An intact active record without affirmative same-process continuity enters technical hold. Reconcile and record interruption. JSON cannot restore a fight. No reliable vanilla reload detector is assumed. Reloading a different save may leave a different inventory and the same external balance. Do not scan saves or infer a compensating grant.
 - **Rollback.** Retain damaged or conflicting copies for review. Offer explicit restore of a validated backup with a warning about lost credits, resurrected tickets or duplicate-looking balances. Preserve known high-water marks, retire active work and stale previews, close uncertain deliveries, then start a new lineage while retaining old receipt identities. No automatic dispatch on restore. Rolling back all local copies together can look valid. The test accepts that stale envelope on its own. No local witness survives such a rollback reliably.
-- **Migration.** Preserve original bytes. The only automatic fixture is an empty unpublished v2 profile moving once to v4 with zero funds, no boss stock and a new epoch. Hold populated, v3, ambiguous and future data for explicit ID mapping, preserving history and uncertain receipts. Never promote an old preview to a ready card.
+- **Migration.** Preserve original bytes. The only automatic fixture is an empty unpublished v2 profile moving once to v5 with zero funds, no boss stock and a new epoch. Hold populated legacy profiles, v3, v4, ambiguous and future data for explicit ID mapping. Preserve seals, balances, history and uncertain receipts. Never promote an old preview to a ready card.
 
 [Reproduce offline](ATLAS.md#reproduce-offline). Engine tests still need real filesystem faults, competing writers, receipt correlation, continuity and removal checks.

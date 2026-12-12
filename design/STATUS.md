@@ -1,10 +1,10 @@
 # Design status
 
-**Last updated 2026-12-12.** The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
+**Last updated 2026-12-13.** See [Atlas review](#atlas-review) for the current #16 work. The earlier baseline follows. The [bootstrap](https://github.com/alkimiya-works/celestial-path/pull/25) landed on `dev`. For #11, design checked eight [boss candidates](BOSS_CANDIDATES.md) by exact name against both 2.06.1 character and knowledge archives. Six occur in both copies and two occur only in the DLC. All eight await the maintainer's [off-arena playtest](BOSS_PLAYTEST.md). The [data draft](data/bosses.json) records provisional tiers and the intended response for each.
 
 ## Next steps
 
-The boss survey is ready for design review and handoff to engine. The other five design issues remain queued in the standing order.
+The table gives the standing handoff order. The [review inputs](ATLAS.md#review-inputs) identify the separate draft revisions used here.
 
 | Order | Design issue | Handoff |
 | --- | --- | --- |
@@ -27,10 +27,10 @@ The boss survey is ready for design review and handoff to engine. The other five
 
 ## Atlas review
 
-**Updated 2026-12-13 · #16.** The [single chart](ATLAS_MAP.md), [admission](ATLAS.md#planning-contract), [profile v4](profile-schema.md) and [supply](ATLAS_SUPPLY.md) are ready for design review only. Basic I is free. Recover lost tickets from below. Recheck story evidence and the exact offer before a confirmed paid opening. No current approvals.
+**Updated 2026-12-13 · #16.** The [single chart](ATLAS_MAP.md), [Atlas v5](ATLAS.md#planning-contract), [external profile v5](profile-schema.md) and [supply](ATLAS_SUPPLY.md) are ready for offline review. Every live opening remains on hold.
 
-- **Offline evidence.** [Five portable checks](ATLAS.md#reproduce-offline) cover the historical 24/2 comparison, six paths, 14 schedules, 28 edition pairs, 24 layout schedules, 48 layout choices with editions, supply outages, interruption and one-time settlement. The owner now targets 320 in eight packs of 40 at 20 earlier survivors, peak 60. The new load and actual active time are unverified.
-- **Next.** Rejoin matching objective, tier, reward, site and progression revisions as a set. The #46 reverse checker still expects older tileset and Atlas schemas. Recheck every geometry, risk, reward and saved offer. Keep the overlay until the native chart and fourth Skills tab pass independently.
-- **Open.** Verify story completion, especially absent base quest proof, safe arrival and revival, #47 crime isolation, #48 replacement ownership and #19 single delivery. Review shared local ownership, charged interruptions, backup divergence, point awards, ticket yield and the cost of returning from I. Only the maintainer can verify runtime behavior.
+- **Checked.** [Five portable checks](ATLAS.md#reproduce-offline) join objectives v5, tiers and modifiers v4, rewards v4 `overlap.2` and sites v4. Six effect draws, 14 schedules, 28 editions and 48 layout choices cover eight full packs of 40. The checker reproduces both hashes, rejects 48 ordered pair swaps and replays a full loss and recovery. No active duration, contact count or live load at 60 is established.
+- **Next.** Both free starts miss the proposed retreat allowance. Verify arrival, movement and return first. Keep history and stock if both starts are held or if #29 blocks II. Recheck [the #46 consumer](ATLAS.md#review-inputs) when it accepts current objectives and Atlas data. Preserve the overlay until the native chart and fourth Skills page each pass.
+- **Open.** [Maintainer tests](ATLAS.md#maintainer-handoff) cover story proof, safe control and revival, crime isolation, replacement ownership, deadlines, settlement and single delivery. Decide shared local ownership, charged interruptions, backup divergence, point awards, ticket yield and the cost of returning from I. Keep all numerical proposals on hold.
 
 **Separate follow-up risk.** A required target might never spawn, disappear without a death event or remain alive beyond a gate while the player stays in bounds. PoC 2 observed a self-death and zero spawn failures. Design owns a scenario matrix including a reachable control for the maintainer to test. Recovery, credit, attempts and payout in those cases remain open. [#24 Missing or unreachable targets](https://github.com/alkimiya-works/celestial-path/issues/24) · [PoC 2 observations](../reports/poc2-live-verification-2026-12-12.md)

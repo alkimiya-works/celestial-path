@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "vectors": [
     {
       "value": {},
@@ -29,5 +29,17 @@
       "utf8_hex": "7b22707265666978223a22666f6c646564222c227261646975735f6d223a31332e352c227370726561645f6d223a362e32352c22737566666978223a6e756c6c7d",
       "sha256": "281d04d218a7c7960bb9e41d924ed2322630737e74c7fee9a21729f4c6e97627"
     }
-  ]
+  ],
+  "selection": {
+    "key": [
+      "sunrise",
+      "normal",
+      "material",
+      1
+    ],
+    "content": "base",
+    "generation": "9c5c51d4f7aa23993c702f6d9d6347be2635980a5032de6bc97797039903384c",
+    "comparison": "4072b9213e6af0dfb2b144da65ef322b9978141f0ba138aff5457e9ac131dfad",
+    "accepted": "36338fbbd537149d2bcfd602ef5d7dcd3a1ec8cf87fe2e2e897987342cfc8fb2"
+  }
 }

@@ -1,6 +1,6 @@
 {
-  "schema_version": 4,
-  "graph_revision": "alpha-4",
+  "schema_version": 5,
+  "graph_revision": "alpha-5",
   "status": "pending_playtest",
   "field": "RoguelikeField",
   "access": {
@@ -16,7 +16,7 @@
     "sandbox_override": "story_gate_only"
   },
   "pacing_target": {
-    "status": "hold_pending_matched_drafts_and_live_tests",
+    "status": "hold_pending_live_tests",
     "total": 320, "stress_total": 400,
     "wave_size": 40, "next_wave_at": 20,
     "ring": 6, "radius_m": 16, "spread_m": 10,
@@ -36,24 +36,28 @@
   },
   "route": {
     "kind": "ordinary",
-    "scope": "historical_comparison_only",
-    "objective_schema_version": 4,
-    "tier_schema_version": 3,
-    "tileset_schema_version": 3,
+    "scope": "offline_trials_only",
+    "objective_schema_version": 5,
+    "tier_schema_version": 4,
+    "modifier_schema_version": 4,
+    "tileset_schema_version": 4,
     "reward_schema_version": 4,
-    "reward_revision": "overlap.1",
+    "reward_revision": "overlap.2",
     "progression_schema_version": 2,
     "terminal": "last_objective_and_confirmed_departures",
     "settlement_identity": ["kind", "run"],
     "chapters": ["Opening", "Pressure", "Turn", "Final approach"],
     "minimum_active_s": 300,
-    "preferred_faced": [100, 300],
+    "contact_ceiling": null,
+    "draw": {"revision": "ink.3", "mode": "effect", "seed": 17},
     "final_boss_count": 0
   },
   "nodes": [
     {
       "site": "stone_altar",
       "region": "Region_Node_Crim_DesolateStoneAltar",
+      "risk": "standard",
+      "radius_spread_m": [[16, 10]],
       "tier": 1,
       "after_any": [],
       "objective": "purge",
@@ -63,6 +67,8 @@
     {
       "site": "stonemire",
       "region": "Region_Node_Del_StonemireRuins",
+      "risk": "standard",
+      "radius_spread_m": [[16, 10]],
       "tier": 1,
       "after_any": [],
       "objective": "hunt",
@@ -72,6 +78,8 @@
     {
       "site": "sunrise",
       "region": "Region_Sunrise_Plain",
+      "risk": "standard",
+      "radius_spread_m": [[15, 10], [18, 10]],
       "tier": 2,
       "after_any": ["stone_altar", "stonemire"],
       "objective": "twisted_chronicle",
@@ -81,6 +89,8 @@
     {
       "site": "abyss_0089",
       "region": "Region_Node_Abyssone_0089",
+      "risk": "standard",
+      "radius_spread_m": [[15, 10], [18, 10]],
       "tier": 2,
       "after_any": ["stone_altar", "stonemire"],
       "objective": "twisted_chronicle",
@@ -90,6 +100,8 @@
     {
       "site": "icemoor",
       "region": "Region_Node_Her_IcemoorCastleRuins",
+      "risk": "standard",
+      "radius_spread_m": [[16, 9], [16, 11]],
       "tier": 3,
       "after_any": ["sunrise", "abyss_0089"],
       "objective": "purge",
@@ -99,6 +111,8 @@
     {
       "site": "red_mountain",
       "region": "Region_Node_Crim_RedMountainFort",
+      "risk": "higher",
+      "radius_spread_m": [[14, 9]],
       "tier": 4,
       "after_any": ["icemoor"],
       "objective": "hunt",
@@ -108,6 +122,8 @@
     {
       "site": "abyss_0009",
       "region": "Region_Node_Abyssone_0009",
+      "risk": "higher",
+      "radius_spread_m": [[13, 9], [18, 12], [19, 11]],
       "tier": 5,
       "after_any": ["red_mountain"],
       "objective": "purge",

@@ -29,7 +29,7 @@ Boss stock belongs to [#41](https://github.com/alkimiya-works/celestial-path/iss
 
 ## How long can recovery take?
 
-**Sensitivity comparison only.** These elapsed budgets are illustrative inputs independent of either pack model. No active duration has been established. Start just after losing the last III. Stop at the first usable III replacement, before opening it. Start at II with one remaining II ticket, or at basic I with neither. Assume connected, always eligible cards, independent final successes after aid, 8 minutes per seal, 4 per loss and 30 seconds per start. Those budgets include no extra travel, loading, crafting or boss detour. One step is a whole run. Independent test draws on success give a same-tier replacement at II and a separate promotion at I or II. No fallback or guaranteed number of tries.
+**Sensitivity comparison only.** These elapsed budgets are independent test inputs. No rate comes from the density controls. No active duration has been established. Start just after losing the last III. Stop at the first usable III replacement, before opening it. Start at II with one remaining II ticket, or at basic I with neither. Assume connected, always eligible cards, independent final successes after aid, 8 minutes per seal, 4 per loss and 30 seconds per start. Those budgets include no extra travel, loading, crafting or boss detour. One step is a whole run. Independent test draws on success give a same-tier replacement at II and a separate promotion at I or II. No fallback or guaranteed number of tries.
 
 | Final success | Extra tier on seal | II return on seal | Start | Mean starts | Mean min | Variance min² | SD min | 90th min | Still missing after 10 starts |
 | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -47,7 +47,16 @@ The [recovery check](../analysis/design/check_recovery.py) solves the first and 
 
 ## Offline coverage
 
-The [topology test](../analysis/design/check_supply.py) removes specific sites, schedules, layouts, editions and shared dependencies. The [opening replay](../analysis/design/check_supply_loop.py) covers all 48 historical choices and four combinations of same-tier and higher-tier hits per choice. It interrupts each after admission, tries an empty destination pool and repeats recovery from I through V. The [profile test](../analysis/design/check_atlas_profile.py) exercises the six-step loss example and the independent boss loss. All inputs are hypothetical. The 40/20 migration must re-establish every eligible destination.
+The [topology test](../analysis/design/check_supply.py) removes sites, schedules, layouts, editions and shared dependencies. The [opening replay](../analysis/design/check_supply_loop.py) covers all 48 held choices and four combinations of same-tier and higher-tier hits per choice. It interrupts each after admission, tries an empty destination pool and repeats recovery from I through V. The [profile test](../analysis/design/check_atlas_profile.py) exercises the six-step loss example and independent boss loss. All approvals and rolls are synthetic.
+
+| Zero-based layout index | Ticket debit per valid start | Choices |
+| ---: | ---: | ---: |
+| 0 | 0 | 8 |
+| 0 | 1 | 20 |
+| 1 | 1 | 16 |
+| 2 | 1 | 4 |
+
+Every refusal costs zero, including an unsafe landing, stale proof and all 48 same-risk substitutions. On a fresh profile and after losing V with no reserves, hold both Tier I roots. Show the [retreat problem](ATLAS.md#where-the-chart-stops) and retain all prior progress. Reopen each root one choice at a time in the test. Free I becomes available again. Only a seal with a successful promotion draw and eligible II earns a II ticket. Never switch editions to hide a break.
 
 ## Historical counterfactuals
 
