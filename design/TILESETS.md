@@ -124,6 +124,19 @@ Start with R/S = 14/6 m. Take the tier's prefix and suffix quotas once per card.
 
 Across 24 site-layout schedules before editions, the checker replays **282 packs and 6,588 slots**. For each pack it tests a stationary frame and two synthetic traces starting at Q/2 and Q, advancing 4 m along +Z while turning 90° and 180° respectively. Hold earlier occupants fixed at selected points, two from pack one at the first transition and one each from the preceding two packs thereafter. Keep earlier requests fixed for the spacing screen. **548 of 564** moving traces contain at least one pair closer than 1.4 m. This measures constructed conflicts, never their frequency in play. Every one of the 258 transitions also has a forced overlap under the separate −60° test.
 
+### Which movement changes spacing?
+
+Repeat the same 564 traces per row. Change only how the planner would place the current pack. A fixed value uses the player's pose at the first request of that pack. The player can still move and turn. Each trace counts once if any pair falls below 1.4 m.
+
+| Origin used for placement | Heading used for placement | Traces below the spacing threshold |
+| --- | --- | ---: |
+| Current | Current | 548 |
+| Current | Initial | 462 |
+| Initial | Current | 552 |
+| Initial | Initial | 48 |
+
+**Test a fixed origin and heading together.** All 48 remaining conflicts involve an earlier survivor. The check verifies spacing within the incoming pack and within the surviving pair separately. A frozen formation could preserve an escape lane while the player turns, but an old enemy can occupy that lane or the player can move into it. For [#37](https://github.com/alkimiya-works/celestial-path/issues/37#issuecomment-7656839718), compare both moving and fixed placement with the same player movement and zero, one or two survivors. Record the first obstruction and whether the player can still see and avoid the incoming group. No live support for fixed placement is assumed.
+
 **Hold at every request** unless position, facing, pending placements, older opponents, props, camera, connected ground and escape space are safe. Record the first rejected pack/group/slot, pose, obstruction and last safe state. Cancel unsafe queued work, account for earlier actors, preserve Abort and require explicit reconciliation. Never project across a wall, recenter, drop a goal or turn a rejected placement into a seal.
 
 ## Field cards

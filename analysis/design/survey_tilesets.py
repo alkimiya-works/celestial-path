@@ -304,14 +304,19 @@ def replay(trial, sizes, setup, survey):
             if p >= 6:
                 require(not spaced(still, [offset(r, s, p-6, 0)]), "missed repeated sector")
             for start, yaw in ((q/2, math.pi/2), (q, math.pi)):
-                trace = []
-                for j in range(size):
-                    f = j/(size-1)
-                    point = offset(r, s, p, j, f*yaw, (0, start+drift*f))
-                    require(math.hypot(*point)+pursuit <= w+1e-9, "escaped survey")
-                    trace.append(point)
-                events["crowded"] += int(not spaced(trace, old))
+                # Same player trace and survivors. Vary only the pose used to issue slots.
                 events["moving"] += 1
+                for mode, travel, turn_by in (("crowded", drift, yaw), ("fixed_heading", drift, 0),
+                                              ("fixed_origin", 0, yaw), ("fixed_both", 0, 0)):
+                    trace = []
+                    for j in range(size):
+                        f = j/(size-1)
+                        point = offset(r, s, p, j, f*turn_by, (0, start+travel*f))
+                        require(math.hypot(*point)+pursuit <= w+1e-9, "escaped survey")
+                        trace.append(point)
+                    if mode == "fixed_both":
+                        require(spaced(trace) and spaced(old), "conflict within a fixed group")
+                    events[mode] += int(not spaced(trace, old))
             # A translation opposite to one chord can erase spacing inside any single pack.
             dx, dz = (a-b for a, b in zip(*still[:2]))
             require(not spaced([still[0], offset(r, s, p, 1, shift=(dx, dz))]), "missed compression")
@@ -414,7 +419,8 @@ def verify(data, actual):
                 offers[sid, variant, edition] = (withdrawal, COMPONENT in family["items"],
                                                 plan["max_withdrawals"], len(trial["radius_spread_m"]))
     losses(offers)
-    same(events, dict(packs=282, slots=6588, crowded=548, moving=564, turns=258), "survey totals")
+    same(events, dict(packs=282, slots=6588, crowded=548, moving=564, turns=258,
+                      fixed_heading=462, fixed_origin=552, fixed_both=48), "survey totals")
     return plans, events
 
 
