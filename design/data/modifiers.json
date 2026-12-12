@@ -1,20 +1,36 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "status": "hold_for_live_verification",
   "selection": {
     "scope": "whole_schedule_before_entry",
-    "order": ["prefix", "suffix"],
-    "sort_by": ["radius_m", "spread_m"],
+    "order": [
+      "prefix",
+      "suffix"
+    ],
+    "sort_by": [
+      "radius_m",
+      "spread_m"
+    ],
     "weight_per_legal_tuple": 1,
-    "excluded_pairs": [["unfurled", "tight_binding"]],
+    "excluded_pairs": [
+      ["unfurled", "tight_binding"]
+    ],
     "on_empty": "withhold_chronicle",
     "on_stale": "withhold_chronicle"
   },
   "limits": {
-    "radius_m": [9, 16],
-    "spread_m": [1.5, 5],
-    "min_radius_minus_spread_m": 6,
-    "max_radius_plus_spread_m": 20
+    "radius_m": [
+      12.5,
+      18
+    ],
+    "spread_m": [
+      5.5,
+      8
+    ],
+    "min_radius_minus_spread_m": 7,
+    "max_radius_plus_spread_m": 26,
+    "min_member_chord_m": 1.4,
+    "min_adjacent_circle_gap_m": 1.5
   },
   "modifiers": [
     {
@@ -22,32 +38,39 @@
       "slot": "prefix",
       "name": "Converging",
       "set": "radius_m",
-      "values_by_tier": [[], [10], [], [10], [9]],
-      "preview": "Packs start closer to you. Leave a gap to retreat through."
+      "values_by_tier": [[], [13.5], [], [13], [12.5]],
+      "preview": "The next pack starts closer. Keep the cleared side open."
     },
     {
       "id": "unfurled",
       "slot": "prefix",
       "name": "Receding",
       "set": "radius_m",
-      "values_by_tier": [[], [14], [], [14], [15, 16]],
-      "preview": "Packs start farther from you. Reach one flank before the others close in."
+      "values_by_tier": [[], [16], [], [16], [17, 18]],
+      "preview": "The next pack starts farther out. Cut across its flank before chasing."
     },
     {
       "id": "tight_binding",
       "slot": "suffix",
       "name": "of Close Ranks",
       "set": "spread_m",
-      "values_by_tier": [[], [], [1.5], [1.5], [1.5]],
-      "preview": "Fighters in each pack stand close together. Circle to reach a guarded target."
+      "values_by_tier": [[], [], [5.5], [5.5], [5.5]],
+      "preview": "Fighters stand closer together. Circle the edge to see past them."
     },
     {
       "id": "loose_leaves",
       "slot": "suffix",
       "name": "of Open Ranks",
       "set": "spread_m",
-      "values_by_tier": [[], [], [4], [4], [4, 5]],
-      "preview": "Fighters in each pack spread out. Watch both sides as you turn."
+      "values_by_tier": [[], [], [6.25], [6.5, 7], [7.5, 8]],
+      "preview": "Fighters spread out. Check the far flank before you turn."
     }
-  ]
+  ],
+  "risk": {
+    "default": "standard",
+    "higher_if_any": {
+      "radius_at_most_m": 13,
+      "outer_reach_at_least_m": 25
+    }
+  }
 }

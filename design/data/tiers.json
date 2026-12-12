@@ -1,82 +1,148 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "status": "hold_for_live_verification",
   "shared": {
     "field": "RoguelikeField",
-    "objective_schema_version": 2,
-    "active_encounters": 1,
-    "primary_limit_per_encounter": 12,
+    "objective_schema_version": 4,
     "minimum_active_s": 300,
     "preferred_faced": [100, 300],
-    "elite_role": "leader",
-    "layout": {
-      "type": "player_relative_ring",
-      "radius_m": 12,
-      "spread_m": 2.5,
-      "interval_ms": 150
+    "setup": {
+      "layout": "player_relative_ring",
+      "wave_size": 24,
+      "next_wave_at": 2,
+      "ring": 6,
+      "radius_m": 14,
+      "spread_m": 6,
+      "interval_ms": 150,
+      "wave_gap_ms": 2000,
+      "min_fps": 15,
+      "track_max": 1024,
+      "track_reserve": 16,
+      "tracks_per_primary": 2,
+      "ordinary_test_boss": 0,
+      "run_limit_s": null
     },
-    "boss_count": 1,
+    "contacts": {
+      "source": "timecoded_footage_only",
+      "count_once": "first_live_exchange_with_bound_primary",
+      "actual_faced": null,
+      "actual_active_s": null
+    },
+    "terminal": {
+      "kind": "ordinary",
+      "clear": "last_objective_and_confirmed_departures",
+      "boss_count": 0,
+      "boss_requests": 0,
+      "settlements_per_clear": 1,
+      "settlement_identity": ["kind", "run"],
+      "max_delivery_intents_per_clear": 1,
+      "requires": ["every_pack_bound", "all_goals_met", "every_primary_dead_or_departed", "no_pending_requests", "dependents_accounted"]
+    },
     "all_actors": {
       "hp_stat": "Hp",
       "max_hp_add": 0,
       "refill_current": false,
-      "multipliers": { "hp": 1, "damage": 1, "defence": 1, "speed": 1 }
-    }
+      "multipliers": {
+        "hp": 1,
+        "damage": 1,
+        "defence": 1,
+        "speed": 1
+      }
+    },
+    "storage": "external_profile_only",
+    "test_clock": "elapsed_since_run_start",
+    "live_allowlist": []
   },
   "routes": [
     {
       "id": "purge",
       "variant": "normal",
-      "encounters": 23,
-      "pack_count": 65,
-      "encounters_by_shape": { "2x3": 2, "2x4": 2, "3x3": 6, "3x4": 13 },
-      "elites": { "count": 0, "out_of": 238 },
-      "active_s": { "fast": 356.08, "typical": 499.40, "slow": 631.83, "combined_stress": 276.12 }
+      "pack_count": 10,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 22],
+      "group_count": 60,
+      "planned_primaries": 238,
+      "minimum_target_deaths": 238,
+      "max_withdrawals": 0,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "0cea80f5a56af936a1568c1ea49d07017e3b8d1380eae01670c09606aa77aa02",
+      "resolved_sha256": "2f38b679ed3a47883c198df94b6643d03425fa45aca840eec1059a4c193f7e77"
+    },
+    {
+      "id": "hunt",
+      "variant": "normal",
+      "pack_count": 13,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+      "group_count": 75,
+      "planned_primaries": 300,
+      "minimum_target_deaths": 238,
+      "max_withdrawals": 62,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "c0a71f7482fbf1fbffcd5f76bb4903081ea45070ee763a3402853b2bf4f09e15",
+      "resolved_sha256": "cee501f3c84102851f8dfe22464511acf8b681a3edaeead62887a92b26632c7c"
+    },
+    {
+      "id": "twisted_chronicle",
+      "variant": "normal",
+      "pack_count": 13,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+      "group_count": 75,
+      "planned_primaries": 300,
+      "minimum_target_deaths": 238,
+      "max_withdrawals": 62,
+      "pacts": 12,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "37b768ed27f51664b39a099be8fc9c941dee27701c42fc725bee189e2abfb52b",
+      "resolved_sha256": "509c51ec46d98e530ff50f51778cd8dd93a88745e2029e39cb14005f4b1570bd"
     },
     {
       "id": "purge",
       "variant": "crossroads",
-      "encounters": 26,
-      "pack_count": 71,
-      "encounters_by_shape": { "2x3": 3, "2x4": 4, "3x3": 6, "3x4": 13 },
-      "elites": { "count": 0, "out_of": 260 },
-      "active_s": { "fast": 388.25, "typical": 542.30, "slow": 685.45, "combined_stress": 301.86 }
-    },
-    {
-      "id": "hunt",
-      "variant": "normal",
-      "encounters": 28,
-      "pack_count": 78,
-      "encounters_by_shape": { "2x3": 0, "2x4": 6, "3x3": 4, "3x4": 18 },
-      "elites": { "count": 67, "out_of": 300 },
-      "active_s": { "fast": 356.08, "typical": 559.85, "slow": 782.95, "combined_stress": 276.12 }
+      "pack_count": 11,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 20],
+      "group_count": 65,
+      "planned_primaries": 260,
+      "minimum_target_deaths": 260,
+      "max_withdrawals": 0,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "0545d31a1eb254a4d9c572b4c5c254d55570d44375787063a33f190bbbbfd18f",
+      "resolved_sha256": "8eb0ba9d1d21cc4fbb6a096afc4d2e60d57e189255eeb95fef3cd42edeb00eba"
     },
     {
       "id": "hunt",
       "variant": "dispatch",
-      "encounters": 28,
-      "pack_count": 78,
-      "encounters_by_shape": { "2x3": 0, "2x4": 6, "3x3": 4, "3x4": 18 },
-      "elites": { "count": 70, "out_of": 300 },
-      "active_s": { "fast": 391.18, "typical": 583.25, "slow": 782.95, "combined_stress": 304.20 }
-    },
-    {
-      "id": "twisted_chronicle",
-      "variant": "normal",
-      "encounters": 28,
-      "pack_count": 77,
-      "encounters_by_shape": { "2x3": 1, "2x4": 6, "3x3": 2, "3x4": 19 },
-      "elites": { "count": 0, "out_of": 300 },
-      "active_s": { "fast": 356.08, "typical": 573.80, "slow": 806.20, "combined_stress": 276.12 }
+      "pack_count": 13,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+      "group_count": 75,
+      "planned_primaries": 300,
+      "minimum_target_deaths": 262,
+      "max_withdrawals": 38,
+      "pacts": 0,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "2db2121198831c2dae451cb78d4f17f3964cd3ce03fa712a42534f87dd6a19bf",
+      "resolved_sha256": "c66db4a12bf42ce5033cfb1ae66de95b65128ed4b5f28e2e2ab352d20183b528"
     },
     {
       "id": "twisted_chronicle",
       "variant": "broken_ranks",
-      "encounters": 28,
-      "pack_count": 77,
-      "encounters_by_shape": { "2x3": 1, "2x4": 6, "3x3": 2, "3x4": 19 },
-      "elites": { "count": 0, "out_of": 300 },
-      "active_s": { "fast": 388.25, "typical": 590.30, "slow": 797.95, "combined_stress": 301.86 }
+      "pack_count": 13,
+      "pack_sizes": [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 12],
+      "group_count": 75,
+      "planned_primaries": 300,
+      "minimum_target_deaths": 260,
+      "max_withdrawals": 40,
+      "pacts": 8,
+      "marked_groups": 6,
+      "marked_primaries": 24,
+      "route_sha256": "f803c8c86f55508cb065183be3b991ac50f72771405acd110b349c3247e9a938",
+      "resolved_sha256": "b8bef324a6e031fd4dbb6fa6886746e4bf508cc76963e930482d88ed7e781132"
     }
   ],
   "tiers": [
@@ -84,57 +150,41 @@
       "tier": 1,
       "prefixes": 0,
       "suffixes": 0,
-      "boss_band": "Historical v2 only · Opening duel",
-      "candidates": [
-        "MiddleBoss_Sizlek_DualDagger_50801",
-        "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
-      ],
-      "reward_band": "I"
+      "reward_band": "I",
+      "entry_tickets": 0,
+      "test_limit_s": 1200
     },
     {
       "tier": 2,
       "prefixes": 1,
       "suffixes": 0,
-      "boss_band": "Historical v2 only · Opening duel",
-      "candidates": [
-        "MiddleBoss_Sizlek_DualDagger_50801",
-        "MiddleBoss_Walter_Lanford_OneHandShotgun_54101"
-      ],
-      "reward_band": "II"
+      "reward_band": "II",
+      "entry_tickets": 1,
+      "test_limit_s": 1500
     },
     {
       "tier": 3,
       "prefixes": 0,
       "suffixes": 1,
-      "boss_band": "Historical v2 only · Reach and pursuit",
-      "candidates": [
-        "MiddleBoss_KarzulDeathchime_TwoHandGiantAxe_54151",
-        "MiddleBoss_Gregor_TwoHandHalberd_50807",
-        "Boss_Satyros"
-      ],
-      "reward_band": "III"
+      "reward_band": "III",
+      "entry_tickets": 1,
+      "test_limit_s": 1500
     },
     {
       "tier": 4,
       "prefixes": 1,
       "suffixes": 1,
-      "boss_band": "Historical v2 only · Sustained duel",
-      "candidates": [
-        "MiddleBoss_Gregor_TwoHandHalberd_50807",
-        "Boss_Void_Knight_1"
-      ],
-      "reward_band": "IV"
+      "reward_band": "IV",
+      "entry_tickets": 1,
+      "test_limit_s": 1800
     },
     {
       "tier": 5,
       "prefixes": 1,
       "suffixes": 1,
-      "boss_band": "Historical v2 only · Air or charge",
-      "candidates": [
-        "Boss_AncientPriscus_60014",
-        "Boss_GearhornRENW_55510"
-      ],
-      "reward_band": "V"
+      "reward_band": "V",
+      "entry_tickets": 1,
+      "test_limit_s": 1800
     }
   ]
 }
