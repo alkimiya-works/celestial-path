@@ -7,14 +7,14 @@ The design track specifies what players choose, fight, earn and remember on a re
 | [Overview](OVERVIEW.md) | Play through a Starpath and its return to the Atlas. |
 | [Engine contract](ENGINE_CONTRACT.md) | Check what has worked in game, which candidates qualify for testing and what still needs engine work. |
 | [Decisions](DECISIONS.md) | Find the rationale and evidence behind an established design choice. |
-| [Current pacing](DENSITY.md) · [reference check](../analysis/design/check_density_reference.py) | Plan 320 opponents in eight overlapping packs. Reproduce the 20-survivor gate and the close pair across adjacent packs. Treat 400 as stress only. |
-| [Ordinary objectives](OBJECTIVES.md) · [v4 data](data/objectives.json) | Compare six [overlapping pack routes](OBJECTIVES.md#six-test-routes), [matched builds](OBJECTIVES.md#matched-build-trials) and the [downstream interface](OBJECTIVES.md#handoff-across-iv). All routes are held. |
-| [Objective checker](../analysis/design/check_objectives.py) | Run `python -IB -X utf8 analysis/design/check_objectives.py --trace` offline. See [evidence import](OBJECTIVES.md#import-observations) and [maintainer tests](OBJECTIVES.md#maintainer-playtest). |
+| [Current pacing](DENSITY.md) · [reference check](../analysis/design/check_density_reference.py) | Plan 320 opponents in eight overlapping packs. Reproduce the 20-occupant gate including queued replacements and the close pair across adjacent packs. Treat 400 as stress only. |
+| [Ordinary objectives](OBJECTIVES.md) · [v5 data](data/objectives.json) | Compare six [overlapping pack routes](OBJECTIVES.md#six-test-routes), [matched builds](OBJECTIVES.md#matched-build-trials) and the [downstream interface](OBJECTIVES.md#handoff-across-iv). All routes are held. |
+| [Objective checker](../analysis/design/check_objectives.py) | Run `python -IB -X utf8 analysis/design/check_objectives.py --trace` offline. Test [replacement and withdrawal](OBJECTIVES.md#stranded-targets), [evidence import](OBJECTIVES.md#import-observations) and [maintainer tests](OBJECTIVES.md#maintainer-playtest). |
 | [Status](STATUS.md) | Pick up the ordered issue queue, evidence requests and unresolved questions. |
 | [Map boss candidates](BOSS_CANDIDATES.md) · [boss draft](data/bosses.json) | Find eight named opponents, their archive evidence, proposed tiers and the player decision to test. |
 | [Maintainer playtest](BOSS_PLAYTEST.md) | Run the unscaled control and candidates in `RoguelikeField`, record kill and abort results, and decide which encounters advance. |
 
-The remaining planned drafts in `design/data/` are `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json` and `atlas.json`. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
+The remaining planned drafts in `design/data/` are `tiers.json`, `modifiers.json`, `rewards.json`, `tilesets.json`, `atlas.json` and `progression.json` on their respective branches. The Atlas issue also calls for `design/profile-schema.md`. Each JSON draft carries a `schema_version`. The engine team uses these drafts to build a run definition and gives design feedback on the format. [Run definitions](https://github.com/alkimiya-works/celestial-path/issues/17)
 
 ## Responsibilities and evidence
 
