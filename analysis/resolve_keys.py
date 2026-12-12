@@ -8,12 +8,17 @@ archives is an error.
     python -I analysis/resolve_keys.py [--ini source/CelestialPath.ini] [--write] [--json out.json]
 
 Name -> key lines handled (section: names line -> keys line, table):
-    [Spawn]  PackNames    -> PackKeys     characterinfo (spawnable: _spawnActorType in {3, 5, 6}, not blocked)
+    [Spawn]  PackNames    -> PackKeys     characterinfo (spawnable: _spawnActorType in {3, 5, 6}, not blocked,
+                                                         and the mercenary/summon screen below)
     [Spawn]  TwistedNames -> TwistedKeys  characterinfo
     [Boss]   Name         -> Key          characterinfo
     [Boss]   HpStatName   -> HpStatKey    statusinfo
     [Reward] ItemName     -> ItemKey      iteminfo (not blocked; Count must fit _maxStackCount)
     [TestSpawn] Names     -> Keys         characterinfo (spawnable; spawn verification harness, at most 16)
+
+Mercenary/summon screen (every characterinfo name, every archive copy): _spawnActorType 4 (hirable companions) is
+refused, and _isHirable=0, _mercenaryInfo=255, _ownedMercenaryCharacterInfo=0 and _vehicleInfo=0 are required, so no
+spawn can reach the persisted mercenary, pet or mount structures.
 
 Environment overrides: CD_MODING_SCRIPTS (folder holding cdmw_env.py), CDMW_ROOT (unpacked CDMW alpha.8),
 CRIMSON_DESERT_EXE (bin64\\CrimsonDesert.exe; the game folder is two levels up).
@@ -47,6 +52,13 @@ GAME = GAME_EXE.parent.parent
 PRE = 'gamedata/binarystaticinfo__/bin/'
 DLC = 'dlc_01'
 SPAWNABLE_ACTOR_TYPES = {3, 5, 6}
+# Mercenary/summon exclusion ("nativeType 4" in RESEARCH.md). In the 2.06.1 tables all 317 characterinfo rows with
+# _spawnActorType 4 are hirable companions (Damian, Oongka, Yann, Nairah, hirable townsfolk), so type 4 is refused
+# outright. Every other row must also carry no hire, mercenary, owned-mercenary or vehicle link; in 2.06.1 this
+# leaves type 3 only (all type 5 rows have a vehicle and mercenary profile, all type 6 rows are hirable).
+COMPANION_ACTOR_TYPE = 4
+COMPANION_SCREEN = {'_isHirable': 0, '_mercenaryInfo': 255, '_ownedMercenaryCharacterInfo': 0, '_vehicleInfo': 0}
+NAME_MAX = 63      # CP_TEST_NAME_LEN - 1: longer [TestSpawn] names would be cut in the log and the Atlas list
 
 # (section, names key, keys key, table, multi)
 MAPPINGS = (
@@ -109,9 +121,22 @@ def resolve(table, name, problems):
         problems.append(f'{table}: "{name}" ({key}) is blocked (_isBlocked)')
     if table == 'characterinfo':
         kind = fields.get('_spawnActorType')
-        if kind not in SPAWNABLE_ACTOR_TYPES:
+        if kind == COMPANION_ACTOR_TYPE:
+            problems.append(f'characterinfo: "{name}" ({key}) _spawnActorType=4 is a hirable companion '
+                            '(mercenary/summon type 4); never spawn it')
+        elif kind not in SPAWNABLE_ACTOR_TYPES:
             problems.append(f'characterinfo: "{name}" ({key}) _spawnActorType={kind} is not spawnable {sorted(SPAWNABLE_ACTOR_TYPES)}')
+        for stem, _, row in hits:                     # every archive copy must pass the companion screen
+            bad = companion_screen(row)
+            if bad:
+                problems.append(f'{stem}: "{name}" ({key}) fails the mercenary/summon screen: {", ".join(bad)}')
     return key, [stem for stem, _, _ in hits], fields
+
+
+def companion_screen(fields):
+    """Fields that tie a character row to the mercenary, pet or mount systems (persisted save structures).
+    Returns the failing `field=value` strings; empty when the row is safe to cheat-spawn."""
+    return [f'{field}={fields.get(field)}' for field, want in COMPANION_SCREEN.items() if fields.get(field) != want]
 
 
 def read_ini(path):
@@ -197,6 +222,9 @@ def main():
             entry = {'section': section, 'name': name, 'key': key, 'table': table, 'archives': stems}
             if table == 'characterinfo':
                 entry['spawn_actor_type'] = fields.get('_spawnActorType')
+                entry['companion_screen'] = {field: fields.get(field) for field in COMPANION_SCREEN}
+            if (section, names_key) == ('TestSpawn', 'Names') and len(name) > NAME_MAX:
+                problems.append(f'[TestSpawn] "{name}" is longer than {NAME_MAX} characters')
             if table == 'iteminfo':
                 entry['max_stack'] = fields.get('_maxStackCount')
                 count = int(ini.get('Reward', {}).get('Count', '0') or 0)
